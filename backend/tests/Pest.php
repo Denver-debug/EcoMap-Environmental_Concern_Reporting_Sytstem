@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Barangay;
+use App\Models\MenroOffice;
+use App\Models\Municipality;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -37,14 +40,32 @@ expect()->extend('toBeOne', function () {
 |--------------------------------------------------------------------------
 | Functions
 |--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
 */
 
-function something()
+/**
+ * An onboarded municipality with its MENRO office and one barangay.
+ *
+ * @return array{municipality: Municipality, office: MenroOffice, barangay: Barangay}
+ */
+function createTenant(): array
 {
-    // ..
+    $municipality = Municipality::factory()->create();
+    $office = MenroOffice::factory()->create([
+        'municipality_id' => $municipality->id,
+        'name' => 'MENRO '.$municipality->name,
+    ]);
+    $barangay = Barangay::factory()->create(['municipality_id' => $municipality->id]);
+
+    return ['municipality' => $municipality, 'office' => $office, 'barangay' => $barangay];
+}
+
+/**
+ * Headers that make Sanctum treat a test request as coming from the SPA,
+ * so the session middleware runs.
+ *
+ * @return array<string, string>
+ */
+function spaHeaders(): array
+{
+    return ['Referer' => 'http://localhost:5173/', 'Origin' => 'http://localhost:5173'];
 }

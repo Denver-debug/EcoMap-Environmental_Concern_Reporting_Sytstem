@@ -2,10 +2,17 @@
 
 namespace App\Providers;
 
+use App\Enums\RoleSlug;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
+        $this->configureAuthorization();
     }
 
     /**
@@ -46,5 +55,36 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(
+            Str::transliterate(Str::lower($request->string('email')->toString()).'|'.$request->ip()),
+        ));
+
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        RateLimiter::for('reports', fn (Request $request) => Limit::perHour(10)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+
+        RateLimiter::for('workflow', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+    }
+
+    /**
+     * Area-level gates. Record-level rules live in app/Policies.
+     */
+    protected function configureAuthorization(): void
+    {
+        Gate::define('manage-platform', fn (User $user) => $user->isSystemAdmin());
+
+        Gate::define('view-district', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin));
+
+        Gate::define('access-menro', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin, RoleSlug::MenroStaff));
+
+        Gate::define('manage-office', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin));
+
+        Gate::define('view-analytics', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin, RoleSlug::MenroAdmin, RoleSlug::MenroStaff));
     }
 }

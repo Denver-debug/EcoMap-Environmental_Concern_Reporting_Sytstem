@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Enums\RoleSlug;
+use App\Models\Municipality;
+use App\Models\RoleAssignment;
+use App\Models\User;
+use App\Services\Jurisdiction;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * The authenticated user with the role context the SPA needs to build its
+ * navigation. These flags drive the interface only; every endpoint
+ * enforces authorization on the server.
+ *
+ * @mixin User
+ */
+class CurrentUserResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $jurisdiction = app(Jurisdiction::class);
+        $isPersonnel = $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin, RoleSlug::MenroStaff);
+        $canViewAnalytics = $isPersonnel || $this->hasRole(RoleSlug::DistrictAdmin);
+
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'status' => $this->status->value,
+            'is_demo' => $this->is_demo,
+            'municipality' => $this->municipality ? [
+                'id' => $this->municipality->id,
+                'name' => $this->municipality->name,
+                'slug' => $this->municipality->slug,
+                'timezone' => $this->municipality->timezone,
+                'is_demo' => $this->municipality->is_demo,
+            ] : null,
+            'barangay' => $this->barangay ? ['id' => $this->barangay->id, 'name' => $this->barangay->name] : null,
+            'roles' => $this->assignments()->map(fn (RoleAssignment $assignment) => [
+                'slug' => $assignment->role->slug->value,
+                'label' => $assignment->role->slug->label(),
+                'office' => $assignment->office ? [
+                    'id' => $assignment->office->id,
+                    'name' => $assignment->office->name,
+                    'municipality_id' => $assignment->office->municipality_id,
+                ] : null,
+                'district_id' => $assignment->district_id,
+            ])->values()->all(),
+            'abilities' => [
+                'manage_platform' => $this->isSystemAdmin(),
+                'view_district' => $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin),
+                'access_menro' => $isPersonnel,
+                'manage_office' => $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin),
+                'manage_challenges' => $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin),
+                'view_analytics' => $canViewAnalytics,
+            ],
+            'home' => $this->homeArea(),
+            'staff_municipalities' => $isPersonnel
+                ? $this->municipalitySummaries($jurisdiction->officeMunicipalityIds($this->resource))
+                : [],
+            'analytics_municipalities' => $canViewAnalytics
+                ? $this->municipalitySummaries($jurisdiction->analyticsMunicipalityIds($this->resource))
+                : [],
+        ];
+    }
+
+    private function homeArea(): string
+    {
+        return match (true) {
+            $this->isSystemAdmin() => 'admin',
+            $this->hasRole(RoleSlug::MenroAdmin, RoleSlug::MenroStaff) => 'menro',
+            $this->hasRole(RoleSlug::DistrictAdmin) => 'district',
+            default => 'community',
+        };
+    }
+
+    /**
+     * @param  list<int>|null  $ids  null means every active municipality
+     * @return list<array<string, mixed>>
+     */
+    private function municipalitySummaries(?array $ids): array
+    {
+        $query = Municipality::query()->orderBy('name');
+
+        if ($ids === null) {
+            $query->active();
+        } else {
+            $query->whereIn('id', $ids);
+        }
+
+        return array_values($query->get(['id', 'name', 'slug', 'timezone', 'is_demo', 'is_active'])
+            ->map(fn (Municipality $municipality) => [
+                'id' => $municipality->id,
+                'name' => $municipality->name,
+                'slug' => $municipality->slug,
+                'timezone' => $municipality->timezone,
+                'is_demo' => $municipality->is_demo,
+                'is_active' => $municipality->is_active,
+            ])->all());
+    }
+}

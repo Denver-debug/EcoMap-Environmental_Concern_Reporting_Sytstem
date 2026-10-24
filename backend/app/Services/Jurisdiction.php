@@ -122,6 +122,55 @@ class Jurisdiction
     }
 
     /**
+     * Instance-level counterpart of {@see scopeConcerns()}.
+     */
+    public function canViewConcern(User $user, EnvironmentalConcern $concern): bool
+    {
+        return $concern->reporter_id === $user->id || $this->isPersonnelFor($user, $concern);
+    }
+
+    /**
+     * MENRO personnel with a working relationship to the report: system
+     * administrators, the municipality's administrators, and staff who are or
+     * were assigned to it. Personnel may see internal notes and evidence.
+     */
+    public function isPersonnelFor(User $user, EnvironmentalConcern $concern): bool
+    {
+        if ($this->managesMunicipality($user, $concern->municipality_id)) {
+            return true;
+        }
+
+        if (! in_array($concern->municipality_id, $user->officeMunicipalityIdsFor(RoleSlug::MenroStaff), true)) {
+            return false;
+        }
+
+        return $concern->assigned_to_id === $user->id
+            || $concern->assignments()->where('assigned_to_id', $user->id)->exists();
+    }
+
+    /**
+     * Verification, rejection, assignment, priority, and reopening.
+     */
+    public function canManageConcern(User $user, EnvironmentalConcern $concern): bool
+    {
+        return $this->managesMunicipality($user, $concern->municipality_id);
+    }
+
+    /**
+     * Recording responses, starting work, and resolving: administrators of
+     * the municipality, or the staff member currently assigned.
+     */
+    public function canRespondToConcern(User $user, EnvironmentalConcern $concern): bool
+    {
+        if ($this->managesMunicipality($user, $concern->municipality_id)) {
+            return true;
+        }
+
+        return $concern->assigned_to_id === $user->id
+            && in_array($concern->municipality_id, $user->officeMunicipalityIdsFor(RoleSlug::MenroStaff), true);
+    }
+
+    /**
      * Restrict a query on a municipality-owned table to the given scope.
      *
      * @template TModel of \Illuminate\Database\Eloquent\Model
