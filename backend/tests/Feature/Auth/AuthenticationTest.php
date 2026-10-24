@@ -148,6 +148,7 @@ describe('session', function () {
             ->assertJsonPath('data.home', 'menro')
             ->assertJsonPath('data.abilities.manage_office', true)
             ->assertJsonPath('data.abilities.manage_platform', false)
+            ->assertJsonPath('data.default_municipality_id', null)
             ->assertJsonCount(1, 'data.staff_municipalities')
             ->assertJsonPath('data.staff_municipalities.0.id', $municipality->id);
     });

@@ -149,3 +149,16 @@ it('lets a MENRO administrator update their office details', function () {
         'phone' => '0917 000 0000',
     ])->assertOk()->assertJsonPath('data.office.email', 'menro@gloria.example.org');
 });
+
+it('lists residents of the administrator municipality with their balances', function () {
+    $resident = User::factory()->community($this->municipality)->create(['name' => 'Ana Reyes']);
+    User::factory()->community($this->foreignMunicipality)->create(['name' => 'Ana Outsider']);
+    User::factory()->menroStaff($this->office)->create(['name' => 'Ana Staff']);
+    app(PointLedger::class)->adjust($resident, 15, 'Recognition', $this->systemAdmin);
+
+    $this->actingAs($this->menroAdmin)->getJson(route('api.menro.residents.index', ['search' => 'Ana']))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $resident->id)
+        ->assertJsonPath('data.0.balance', 15);
+});

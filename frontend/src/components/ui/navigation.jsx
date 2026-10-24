@@ -1,6 +1,6 @@
 import clsx from 'clsx'
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
-import { useId } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useId, useState } from 'react'
 import { formatNumber } from '../../lib/format'
 
 export function PageHeader({ title, subtitle, eyebrow, actions, className }) {
@@ -118,12 +118,33 @@ export function SearchInput({ value, onChange, placeholder = 'Search', label = '
   )
 }
 
-/** Responsive grid for filter controls. */
-export function FilterBar({ children, actions, className }) {
+/**
+ * Responsive grid for filter controls. On phones the controls fold behind a
+ * toggle so results are visible without scrolling past every filter.
+ */
+export function FilterBar({ children, actions, className, activeCount = 0 }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+
   return (
     <div className={clsx('card p-3 sm:p-4', className)}>
-      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">{children}</div>
-      {actions && <div className="mt-3 flex flex-wrap justify-end gap-2">{actions}</div>}
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-ink-soft md:hidden"
+      >
+        <span className="inline-flex items-center gap-2">
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
+          Filters{activeCount > 0 ? ` · ${activeCount} active` : ''}
+        </span>
+        <ChevronDown aria-hidden="true" className={clsx('size-4 transition-transform', open && 'rotate-180')} />
+      </button>
+      <div id={id} className={clsx(open ? 'mt-3 block' : 'hidden', 'md:mt-0 md:block')}>
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">{children}</div>
+        {actions && <div className="mt-3 flex flex-wrap justify-end gap-2">{actions}</div>}
+      </div>
     </div>
   )
 }

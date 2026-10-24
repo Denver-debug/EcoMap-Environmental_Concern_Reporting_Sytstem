@@ -62,6 +62,8 @@ class CurrentUserResource extends JsonResource
                 'view_analytics' => $canViewAnalytics,
             ],
             'home' => $this->homeArea(),
+            // Initial deployment office, preselected for platform-wide users.
+            'default_municipality_id' => Municipality::query()->where('slug', config('ecomap.default_municipality_slug'))->value('id'),
             'staff_municipalities' => $isPersonnel
                 ? $this->municipalitySummaries($jurisdiction->officeMunicipalityIds($this->resource))
                 : [],

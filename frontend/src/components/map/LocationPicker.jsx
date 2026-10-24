@@ -35,7 +35,7 @@ function FlyTo({ position }) {
  * Pick a report location: use the device location (only after the user
  * asks), tap the map, drag the pin, or type coordinates.
  */
-export function LocationPicker({ config, value, onChange, error }) {
+export function LocationPicker({ config, value, onChange, error, label }) {
   const geolocation = useGeolocation()
   const [flyTarget, setFlyTarget] = useState(null)
   const [showManual, setShowManual] = useState(false)
@@ -72,7 +72,7 @@ export function LocationPicker({ config, value, onChange, error }) {
       <MunicipalityMap
         config={config}
         className="h-64 sm:h-80"
-        label={coverageLabel(config)}
+        label={label ?? coverageLabel(config)}
       >
         <ClickToPlace onPick={(latlng) => onChange({ lat: Number(latlng.lat.toFixed(7)), lng: Number(latlng.lng.toFixed(7)) }, 'manual')} />
         <FlyTo position={flyTarget} />

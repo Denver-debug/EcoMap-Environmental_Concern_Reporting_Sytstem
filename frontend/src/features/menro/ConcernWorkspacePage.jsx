@@ -1,0 +1,613 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, ArrowRight, CircleCheck, Lock, Mail, MapPin, Phone, RotateCcw, TriangleAlert, UserRound } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { MapLegend } from '../../components/map/MapLegend'
+import { MunicipalityMap } from '../../components/map/MunicipalityMap'
+import { Badge, StatusBadge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { FileDropzone } from '../../components/ui/FileDropzone'
+import { DemoBanner, ErrorState, Notice, PageLoader } from '../../components/ui/feedback'
+import { Checkbox, SelectField, TextareaField, TextField } from '../../components/ui/inputs'
+import { ConfirmDialog, Modal } from '../../components/ui/Modal'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useToast } from '../../hooks/useToast'
+import { api, toFormData } from '../../lib/api'
+import { formatDate, formatDateTime, toDateInput } from '../../lib/format'
+import { mapConfigQuery, staffQuery } from '../../lib/queries'
+import { EvidenceGallery } from '../reports/EvidenceGallery'
+import { ReportJourney } from '../reports/ReportJourney'
+
+function useConcernAction(concernId, successMessage) {
+  const queryClient = useQueryClient()
+  const toast = useToast()
+
+  return useMutation({
+    mutationFn: ({ path, body, method = 'post' }) => api[method](`/menro/concerns/${concernId}${path}`, body),
+    onSuccess: (response) => {
+      queryClient.setQueryData(['menro', 'concern', Number(concernId)], response.data)
+      queryClient.invalidateQueries({ queryKey: ['menro'], refetchType: 'none' })
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      if (successMessage) toast.success(typeof successMessage === 'function' ? successMessage(response.data) : successMessage)
+    },
+    onError: (error) => {
+      if (!Object.keys(error.errors ?? {}).length) toast.error(error.message)
+    },
+  })
+}
+
+function errorFor(mutation, ...fields) {
+  for (const field of fields) {
+    const message = mutation.error?.field?.(field)
+    if (message) return message
+  }
+  return undefined
+}
+
+function VerificationPanel({ concern, actions, points }) {
+  const action = useConcernAction(concern.id, (data) => `${data.reference} is now ${data.status.label}.`)
+  const [internalNote, setInternalNote] = useState('')
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+  const [duplicating, setDuplicating] = useState(false)
+
+  const transition = (status, extra = {}) =>
+    action.mutate({ path: '/transitions', body: { status, internal_note: internalNote || null, ...extra } }, { onSuccess: () => setInternalNote('') })
+
+  return (
+    <Card title="Verification" description="Review the report details and evidence before deciding.">
+      <div className="space-y-3">
+        {(actions.includes('verify') || actions.includes('start_verification')) && (
+          <TextareaField
+            label="Verification note (MENRO only)"
+            rows={2}
+            value={internalNote}
+            onChange={(event) => setInternalNote(event.target.value)}
+            placeholder="e.g. Photo matches the barangay road drainage"
+          />
+        )}
+        <div className="flex flex-wrap gap-2">
+          {actions.includes('start_verification') && (
+            <Button onClick={() => transition('under_verification')} loading={action.isPending} iconRight={ArrowRight}>
+              Start verification
+            </Button>
+          )}
+          {actions.includes('verify') && (
+            <Button onClick={() => transition('verified')} loading={action.isPending} icon={CircleCheck}>
+              Verify report
+            </Button>
+          )}
+          {actions.includes('reject') && (
+            <Button variant="danger-outline" onClick={() => setRejecting(true)}>
+              Reject
+            </Button>
+          )}
+          {actions.includes('mark_duplicate') && (
+            <Button variant="secondary" onClick={() => setDuplicating(true)}>
+              Mark duplicate
+            </Button>
+          )}
+        </div>
+        {actions.includes('verify') && (
+          <p className="text-xs text-muted">
+            Verifying credits the reporter {points > 0 ? `+${points} EcoPoints` : 'any configured EcoPoints'} once. Rejected and duplicate reports earn nothing.
+          </p>
+        )}
+        {errorFor(action, 'status') && <Notice tone="danger">{errorFor(action, 'status')}</Notice>}
+      </div>
+
+      <Modal
+        open={rejecting}
+        onClose={() => setRejecting(false)}
+        title={`Reject ${concern.reference}`}
+        description="The reporter sees this reason in their report history."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRejecting(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={action.isPending}
+              onClick={() =>
+                action.mutate(
+                  { path: '/transitions', body: { status: 'rejected', note: reason, internal_note: internalNote || null } },
+                  { onSuccess: () => setRejecting(false) },
+                )
+              }
+            >
+              Reject report
+            </Button>
+          </>
+        }
+      >
+        <TextareaField label="Reason for the reporter" required rows={3} value={reason} onChange={(event) => setReason(event.target.value)} error={errorFor(action, 'note')} />
+      </Modal>
+
+      <DuplicateDialog concern={concern} open={duplicating} onClose={() => setDuplicating(false)} action={action} />
+    </Card>
+  )
+}
+
+function DuplicateDialog({ concern, open, onClose, action }) {
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState(null)
+  const term = useDebouncedValue(search)
+
+  const candidates = useQuery({
+    queryKey: ['menro', 'concerns', 'duplicates', concern.municipality.id, term],
+    queryFn: () =>
+      api.get('/menro/concerns', {
+        municipality_id: concern.municipality.id,
+        search: term || undefined,
+        status: 'verified,assigned,in_progress,resolved,submitted,under_verification',
+        per_page: 8,
+      }),
+    enabled: open,
+  })
+
+  const options = (candidates.data?.data ?? []).filter((item) => item.id !== concern.id)
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Mark as duplicate"
+      description="Link this report to the original report from the same municipality."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            disabled={!selected}
+            loading={action.isPending}
+            onClick={() =>
+              action.mutate(
+                { path: '/transitions', body: { status: 'duplicate', duplicate_of_id: selected, note: 'This concern is already being handled under an earlier report.' } },
+                { onSuccess: onClose },
+              )
+            }
+          >
+            Link duplicate
+          </Button>
+        </>
+      }
+    >
+      <TextField label="Find the original report" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Reference or description" />
+      <fieldset className="mt-3 space-y-2">
+        <legend className="sr-only">Original report</legend>
+        {options.map((item) => (
+          <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+            <input type="radio" name="duplicate_of" className="mt-1 accent-brand-600" checked={selected === item.id} onChange={() => setSelected(item.id)} />
+            <span className="min-w-0 text-sm">
+              <span className="font-mono">{item.reference}</span> · {item.category?.name}
+              <span className="block text-xs text-muted">
+                {item.barangay?.name ?? 'No barangay'} · {formatDate(item.submitted_at)} · {item.status.label}
+              </span>
+            </span>
+          </label>
+        ))}
+        {!options.length && <p className="text-sm text-muted">{candidates.isLoading ? 'Searching…' : 'No matching reports.'}</p>}
+      </fieldset>
+      {errorFor(action, 'duplicate_of_id') && <p className="mt-2 text-xs font-medium text-danger-700">{errorFor(action, 'duplicate_of_id')}</p>}
+    </Modal>
+  )
+}
+
+function AssignmentPanel({ concern, actions, timeZone }) {
+  const action = useConcernAction(concern.id, (data) => `${data.reference} assigned to ${data.assignee?.name}.`)
+  const staff = useQuery({ ...staffQuery(concern.municipality.id), enabled: actions.includes('assign') || actions.includes('reassign') })
+  const [values, setValues] = useState({ assigned_to_id: '', target_date: '', note: '' })
+  const current = concern.current_assignment
+  const canAssign = actions.includes('assign') || actions.includes('reassign')
+
+  return (
+    <Card title="Assignment">
+      {current ? (
+        <div className="space-y-1">
+          <p className="font-semibold text-ink">{current.assignee.name}</p>
+          <p className="text-sm text-muted">
+            Assigned by {current.assigned_by ?? 'MENRO'} · {formatDateTime(current.assigned_at, timeZone)}
+          </p>
+          <p className="text-sm text-muted">
+            {concern.office_name}
+            {current.target_date ? ` · Target: ${formatDate(current.target_date, 'UTC')}` : ''}
+          </p>
+          {current.note && <p className="mt-2 rounded-lg bg-canvas-raised p-2 text-sm text-ink-soft">{current.note}</p>}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">{concern.status.value === 'verified' ? 'Verified and ready for assignment.' : 'Not assigned yet.'}</p>
+      )}
+
+      {canAssign && (
+        <form
+          className="mt-4 space-y-3 border-t border-line pt-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            action.mutate(
+              { path: '/assignments', body: { ...values, assigned_to_id: Number(values.assigned_to_id) || null, target_date: values.target_date || null } },
+              { onSuccess: () => setValues({ assigned_to_id: '', target_date: '', note: '' }) },
+            )
+          }}
+        >
+          <SelectField
+            label={current ? 'Reassign to' : 'Assign to'}
+            required
+            placeholder="Select staff"
+            value={values.assigned_to_id}
+            onChange={(event) => setValues({ ...values, assigned_to_id: event.target.value })}
+            options={(staff.data ?? [])
+              .filter((member) => member.id !== current?.assignee.id)
+              .map((member) => ({ value: member.id, label: `${member.name} · ${member.open_assignments} open` }))}
+            error={errorFor(action, 'assigned_to_id')}
+          />
+          <TextField
+            label="Target date"
+            type="date"
+            min={toDateInput(new Date(), timeZone)}
+            value={values.target_date}
+            onChange={(event) => setValues({ ...values, target_date: event.target.value })}
+            error={errorFor(action, 'target_date')}
+          />
+          <TextareaField label="Instructions (MENRO only)" rows={2} value={values.note} onChange={(event) => setValues({ ...values, note: event.target.value })} />
+          <Button type="submit" loading={action.isPending} className="w-full sm:w-auto">
+            {current ? 'Reassign' : 'Assign report'}
+          </Button>
+        </form>
+      )}
+
+      {concern.assignments.length > 1 && (
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer font-semibold text-brand-700">Assignment history ({concern.assignments.length})</summary>
+          <ul className="mt-2 space-y-1.5">
+            {concern.assignments.map((assignment) => (
+              <li key={assignment.id} className="text-muted">
+                {assignment.assignee.name} · {formatDateTime(assignment.assigned_at, timeZone)}
+                {assignment.ended_at ? ` → ${formatDateTime(assignment.ended_at, timeZone)}` : ' (current)'}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Card>
+  )
+}
+
+function ResponsePanel({ concern, actions, timeZone }) {
+  const action = useConcernAction(concern.id, 'Response note saved.')
+  const [values, setValues] = useState({ notes: '', visibility: 'public', start_work: true })
+  const [photos, setPhotos] = useState([])
+  const canRespond = actions.includes('record_response')
+
+  return (
+    <>
+      <Card title="Response notes">
+        {concern.responses.length ? (
+          <ol className="space-y-4">
+            {concern.responses.map((response) => (
+              <li key={response.id}>
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                  {formatDateTime(response.responded_at, timeZone)} — {response.responder}
+                  {response.visibility === 'internal' && (
+                    <Badge tone="neutral">
+                      <Lock aria-hidden="true" className="mr-0.5 inline size-3" />
+                      MENRO only
+                    </Badge>
+                  )}
+                </p>
+                <p className="mt-1 text-sm break-words whitespace-pre-line text-ink-soft">{response.notes}</p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted">No response activity recorded yet.</p>
+        )}
+      </Card>
+
+      {canRespond && (
+        <Card title="Update response" description={`Current status · ${concern.status.label}`}>
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault()
+              action.mutate(
+                {
+                  path: '/responses',
+                  body: toFormData({ ...values, start_work: actions.includes('start_work') ? values.start_work : false, photos }),
+                },
+                {
+                  onSuccess: () => {
+                    setValues({ notes: '', visibility: 'public', start_work: true })
+                    setPhotos([])
+                  },
+                },
+              )
+            }}
+          >
+            <TextareaField
+              label="Action note"
+              required
+              rows={3}
+              value={values.notes}
+              onChange={(event) => setValues({ ...values, notes: event.target.value })}
+              placeholder="What was done on site, and what happens next?"
+              error={errorFor(action, 'notes')}
+            />
+            <SelectField
+              label="Visibility"
+              value={values.visibility}
+              onChange={(event) => setValues({ ...values, visibility: event.target.value })}
+              options={[
+                { value: 'public', label: 'Visible to the reporter' },
+                { value: 'internal', label: 'MENRO only' },
+              ]}
+            />
+            {actions.includes('start_work') && (
+              <Checkbox label="Mark the report as In Progress" checked={values.start_work} onChange={(event) => setValues({ ...values, start_work: event.target.checked })} />
+            )}
+            <FileDropzone files={photos} onChange={setPhotos} label="Response photos" error={errorFor(action, 'photos', 'photos.0')} />
+            <Button type="submit" variant="secondary" loading={action.isPending} iconRight={ArrowRight}>
+              Save response note
+            </Button>
+          </form>
+        </Card>
+      )}
+    </>
+  )
+}
+
+function ResolutionPanel({ concern }) {
+  const action = useConcernAction(concern.id, (data) => `${data.reference} marked resolved. The resident has been notified.`)
+  const [description, setDescription] = useState('')
+  const [photos, setPhotos] = useState([])
+  const [checks, setChecks] = useState({ evidence: false, location: false })
+
+  return (
+    <Card title="Complete the resolution" description="Required evidence and confirmation before the report is marked Resolved.">
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          action.mutate({
+            path: '/resolution',
+            body: toFormData({ description, photos, evidence_confirmed: checks.evidence, location_confirmed: checks.location }),
+          })
+        }}
+      >
+        <TextareaField
+          label="Resolution description"
+          required
+          rows={4}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder="What was removed or fixed, and how is follow-up handled?"
+          error={errorFor(action, 'description')}
+        />
+        <FileDropzone files={photos} onChange={setPhotos} label="Resolution evidence" required error={errorFor(action, 'photos', 'photos.0')} />
+        <div className="space-y-1">
+          <Checkbox label="Evidence shows the completed work" checked={checks.evidence} onChange={(event) => setChecks({ ...checks, evidence: event.target.checked })} error={errorFor(action, 'evidence_confirmed')} />
+          <Checkbox label="Location and completion details confirmed" checked={checks.location} onChange={(event) => setChecks({ ...checks, location: event.target.checked })} error={errorFor(action, 'location_confirmed')} />
+        </div>
+        <Notice tone="success" title="Completion will notify the resident" icon={CircleCheck}>
+          The existing verification credit is not awarded again.
+        </Notice>
+        {errorFor(action, 'status') && <Notice tone="danger">{errorFor(action, 'status')}</Notice>}
+        <Button type="submit" loading={action.isPending} iconRight={ArrowRight} className="w-full sm:w-auto">
+          Confirm resolution
+        </Button>
+      </form>
+    </Card>
+  )
+}
+
+function ReopenPanel({ concern }) {
+  const action = useConcernAction(concern.id, (data) => `${data.reference} reopened as ${data.status.label}.`)
+  const [reason, setReason] = useState('')
+  const [confirming, setConfirming] = useState(false)
+
+  return (
+    <Card title="Reopen report" description="History and previous resolutions are kept.">
+      <TextareaField label="Reason" required rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errorFor(action, 'reason')} />
+      <Button variant="secondary" icon={RotateCcw} className="mt-3" disabled={reason.trim().length < 5} onClick={() => setConfirming(true)}>
+        Reopen
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={`Reopen ${concern.reference}?`}
+        message="The report returns to the workflow and the reporter is notified with your reason."
+        confirmLabel="Reopen report"
+        loading={action.isPending}
+        onConfirm={() => action.mutate({ path: '/reopen', body: { reason } }, { onSettled: () => setConfirming(false) })}
+      />
+    </Card>
+  )
+}
+
+function PriorityControl({ concern }) {
+  const action = useConcernAction(concern.id, (data) => `Priority set to ${data.priority}.`)
+  const high = concern.priority === 'high'
+
+  return (
+    <Button
+      variant={high ? 'secondary' : 'ghost'}
+      size="sm"
+      icon={TriangleAlert}
+      loading={action.isPending}
+      onClick={() => action.mutate({ method: 'patch', path: '', body: { priority: high ? 'normal' : 'high' } })}
+    >
+      {high ? 'Clear high priority' : 'Flag high priority'}
+    </Button>
+  )
+}
+
+export function ConcernWorkspacePage() {
+  const { id } = useParams()
+  const concern = useQuery({
+    queryKey: ['menro', 'concern', Number(id)],
+    queryFn: () => api.get(`/menro/concerns/${id}`).then((response) => response.data),
+  })
+  const config = useQuery(mapConfigQuery(concern.data?.municipality?.id))
+  useDocumentTitle(concern.data ? `${concern.data.reference} · Response` : 'Report')
+
+  if (concern.isLoading) return <PageLoader label="Loading report" />
+  if (concern.isError) return <ErrorState error={concern.error} onRetry={concern.refetch} />
+
+  const data = concern.data
+  const actions = data.permissions.actions
+  const timeZone = config.data?.timezone
+  const reportPhotos = data.evidence.filter((item) => item.purpose === 'report')
+  const workPhotos = data.evidence.filter((item) => item.purpose !== 'report')
+  const verificationActions = ['start_verification', 'verify', 'reject', 'mark_duplicate'].filter((action) => actions.includes(action))
+  const showAssignment = ['verified', 'assigned', 'in_progress', 'resolved'].includes(data.status.value)
+
+  return (
+    <div className="space-y-5">
+      <Link to="/menro/concerns" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-800">
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Concern management
+      </Link>
+
+      <header className="space-y-1">
+        <DemoBanner show={data.is_demo} scope={`${data.municipality.name} coverage enforced`} />
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.7rem]">
+          {data.status.value === 'submitted' || data.status.value === 'under_verification' ? 'Verification' : 'Response & resolution'}
+        </h1>
+        <p className="flex items-center gap-1.5 text-sm text-muted">
+          {data.office_name} · <Lock aria-hidden="true" className="size-3.5" /> Locked to {data.municipality.name}
+        </p>
+      </header>
+
+      {data.status.value === 'in_progress' && (
+        <Notice tone="attention" title={`In progress · ${data.current_assignment ? `assigned to ${data.current_assignment.assignee.name}` : 'response under way'}`}>
+          Completion is not confirmed until the resolution is documented; the report remains In Progress.
+        </Notice>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="min-w-0 space-y-5">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-sm text-muted">{data.reference}</p>
+              {data.priority === 'high' && <Badge tone="attention">High priority</Badge>}
+            </div>
+            <div className="mt-2">
+              <StatusBadge status={data.status} />
+            </div>
+            <h2 className="mt-2 text-xl font-semibold">{data.category.name}</h2>
+            <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
+              <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0 break-words">
+                {data.barangay ? `Brgy. ${data.barangay.name}, ` : ''}
+                {data.municipality.name}
+                {data.location_description ? ` · ${data.location_description}` : ''}
+              </span>
+            </p>
+            {reportPhotos.length > 0 && (
+              <div className="mt-3">
+                <EvidenceGallery items={reportPhotos} timeZone={timeZone} label="Report photo" columns="grid-cols-1 sm:grid-cols-2" />
+              </div>
+            )}
+            <p className="mt-3 text-sm leading-6 break-words whitespace-pre-line text-ink-soft">{data.description}</p>
+            <p className="mt-2 text-xs text-muted">
+              Submitted {formatDateTime(data.submitted_at, timeZone, { withYear: true })} · {data.location_source === 'gps' ? 'Device location' : 'Placed on map'}
+            </p>
+            {data.reporter && (
+              <div className="mt-3 space-y-1 rounded-lg bg-canvas-raised p-3 text-sm">
+                <p className="flex items-center gap-2 font-semibold text-ink">
+                  <UserRound aria-hidden="true" className="size-4 text-muted" />
+                  {data.reporter.name}
+                </p>
+                {data.reporter.email && (
+                  <p className="flex items-center gap-2 break-all text-muted">
+                    <Mail aria-hidden="true" className="size-4 shrink-0" />
+                    {data.reporter.email}
+                  </p>
+                )}
+                {data.reporter.phone && (
+                  <p className="flex items-center gap-2 text-muted">
+                    <Phone aria-hidden="true" className="size-4 shrink-0" />
+                    {data.reporter.phone}
+                  </p>
+                )}
+              </div>
+            )}
+            {actions.includes('set_priority') && (
+              <div className="mt-3">
+                <PriorityControl concern={data} />
+              </div>
+            )}
+            {data.duplicate_of && (
+              <p className="mt-3 text-sm">
+                Duplicate of{' '}
+                <Link to={`/menro/concerns/${data.duplicate_of.id}`} className="font-mono font-semibold text-brand-700 hover:underline">
+                  {data.duplicate_of.reference}
+                </Link>
+              </p>
+            )}
+          </Card>
+
+          <Card title="Location">
+            <MunicipalityMap
+              config={config.data}
+              markers={[{ id: data.id, lat: data.latitude, lng: data.longitude, status: data.status, category: data.category, is_mine: true }]}
+              focus={{ lat: data.latitude, lng: data.longitude }}
+              className="h-56"
+            />
+            <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
+          </Card>
+
+          <Card title="Previous status events">
+            <ReportJourney timeline={data.timeline} currentStatus={data.status.value} points={data.points_awarded} timeZone={timeZone} showActors />
+          </Card>
+        </div>
+
+        <div className="min-w-0 space-y-5">
+          {verificationActions.length > 0 && <VerificationPanel concern={data} actions={actions} points={config.data?.verification_points ?? 0} />}
+          {showAssignment && <AssignmentPanel concern={data} actions={actions} timeZone={timeZone} />}
+          {(showAssignment || data.responses.length > 0) && <ResponsePanel concern={data} actions={actions} timeZone={timeZone} />}
+        </div>
+
+        <div className="min-w-0 space-y-5 lg:col-span-2 xl:col-span-1">
+          {actions.includes('resolve') && <ResolutionPanel concern={data} />}
+          {data.resolution && (
+            <Card title="Resolution">
+              <p className="text-sm leading-6 break-words text-ink">{data.resolution.description}</p>
+              <p className="mt-2 text-xs text-muted">
+                {data.resolution.resolved_by} · {formatDateTime(data.resolution.resolved_at, timeZone, { withYear: true })}
+              </p>
+            </Card>
+          )}
+          {data.previous_resolutions?.length > 0 && (
+            <Card title="Earlier resolutions" description="Superseded when the report was reopened">
+              <ul className="space-y-3 text-sm">
+                {data.previous_resolutions.map((resolution) => (
+                  <li key={resolution.id}>
+                    <p className="text-ink-soft">{resolution.description}</p>
+                    <p className="text-xs text-muted">
+                      {resolution.resolved_by} · {formatDateTime(resolution.resolved_at, timeZone)} · reopened {formatDateTime(resolution.superseded_at, timeZone)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {workPhotos.length > 0 && (
+            <Card title="Response & resolution evidence">
+              <EvidenceGallery items={workPhotos} timeZone={timeZone} label="Evidence" />
+            </Card>
+          )}
+          {actions.includes('reopen') && <ReopenPanel concern={data} />}
+          {!actions.length && (
+            <Notice tone="info" title="Read-only">
+              You can view this report, but its current status has no actions available to you.
+            </Notice>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

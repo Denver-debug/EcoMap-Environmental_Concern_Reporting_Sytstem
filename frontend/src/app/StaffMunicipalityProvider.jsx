@@ -39,6 +39,8 @@ export function StaffMunicipalityProvider({ source = 'staff', children }) {
     () =>
       municipalities.find((item) => item.id === selectedId) ??
       municipalities.find((item) => item.id === user?.municipality?.id) ??
+      municipalities.find((item) => item.id === user?.default_municipality_id) ??
+      municipalities.find((item) => item.is_active) ??
       municipalities[0] ??
       null,
     [municipalities, selectedId, user],

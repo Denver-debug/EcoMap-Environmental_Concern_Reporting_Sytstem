@@ -160,6 +160,7 @@ function MunicipalitySwitcher() {
           <option key={item.id} value={item.id}>
             {item.name}
             {item.is_demo ? ' (demo)' : ''}
+            {item.is_active ? '' : ' (not onboarded)'}
           </option>
         ))}
       </select>

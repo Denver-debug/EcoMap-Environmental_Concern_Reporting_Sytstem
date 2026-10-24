@@ -1,0 +1,40 @@
+import { formatNumber } from '../../lib/format'
+
+/**
+ * Horizontal bars for one series (counts by category, status, barangay).
+ * One hue, 10px bars with a rounded data end, the value at the tip, and
+ * text in text tokens. Labels and values are always visible, so the list
+ * doubles as its own table view.
+ */
+export function BarList({ items, label, emptyText = 'No data for this period.', max: maxOverride, valueSuffix = '' }) {
+  if (!items?.length) return <p className="text-sm text-muted">{emptyText}</p>
+
+  const max = maxOverride ?? Math.max(1, ...items.map((item) => item.count))
+
+  return (
+    <ul aria-label={label} className="space-y-2">
+      {items.map((item) => {
+        const width = item.count > 0 ? Math.max(2, (item.count / max) * 100) : 0
+
+        return (
+          <li
+            key={item.key ?? item.label}
+            className="grid grid-cols-[minmax(0,45%)_minmax(0,1fr)] items-center gap-3 rounded-md px-1 py-0.5 text-sm hover:bg-canvas-raised"
+            title={`${item.label}: ${formatNumber(item.count)}${valueSuffix}`}
+          >
+            <span className="truncate text-ink-soft">{item.label}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="h-2.5 min-w-0 flex-1" aria-hidden="true">
+                <span className="block h-full rounded-r-[4px] bg-brand-600" style={{ width: `${width}%` }} />
+              </span>
+              <span className="tabular w-10 shrink-0 text-right font-semibold text-ink">
+                {formatNumber(item.count)}
+                {valueSuffix}
+              </span>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

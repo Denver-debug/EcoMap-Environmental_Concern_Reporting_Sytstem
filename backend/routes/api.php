@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\Menro\ConcernResponseController;
 use App\Http\Controllers\Api\Menro\ConcernTransitionController;
 use App\Http\Controllers\Api\Menro\DashboardController;
 use App\Http\Controllers\Api\Menro\OfficeController;
+use App\Http\Controllers\Api\Menro\ResidentController;
 use App\Http\Controllers\Api\Menro\StaffController;
 use App\Http\Controllers\Api\MunicipalityController;
 use App\Http\Controllers\Api\NotificationController;
@@ -171,6 +172,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         });
 
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::get('/residents', [ResidentController::class, 'index'])->name('residents.index');
         Route::get('/office', [OfficeController::class, 'show'])->name('office.show');
         Route::put('/office', [OfficeController::class, 'update'])->name('office.update');
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
