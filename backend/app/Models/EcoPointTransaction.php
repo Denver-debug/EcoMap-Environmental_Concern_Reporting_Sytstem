@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PointTransactionType;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use LogicException;
+
+/**
+ * Immutable EcoPoints ledger entry. Balances are always the sum of entries;
+ * corrections are recorded as new adjustment entries.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property int|null $municipality_id
+ * @property int $points
+ * @property PointTransactionType $type
+ * @property int|null $environmental_concern_id
+ * @property int|null $challenge_id
+ * @property string $reason
+ * @property string $idempotency_key
+ * @property int|null $created_by_id
+ * @property Carbon $created_at
+ * @property-read User $user
+ * @property-read EnvironmentalConcern|null $concern
+ * @property-read Challenge|null $challenge
+ * @property-read User|null $createdBy
+ */
+#[Fillable([
+    'user_id', 'municipality_id', 'points', 'type', 'environmental_concern_id', 'challenge_id',
+    'reason', 'idempotency_key', 'created_by_id', 'created_at',
+])]
+class EcoPointTransaction extends Model
+{
+    public const UPDATED_AT = null;
+
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new LogicException('Point transactions are immutable.'));
+        static::deleting(fn () => throw new LogicException('Point transactions are immutable.'));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'points' => 'integer',
+            'type' => PointTransactionType::class,
+            'created_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<EnvironmentalConcern, $this>
+     */
+    public function concern(): BelongsTo
+    {
+        return $this->belongsTo(EnvironmentalConcern::class, 'environmental_concern_id');
+    }
+
+    /**
+     * @return BelongsTo<Challenge, $this>
+     */
+    public function challenge(): BelongsTo
+    {
+        return $this->belongsTo(Challenge::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_id');
+    }
+}

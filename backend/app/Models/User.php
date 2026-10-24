@@ -3,25 +3,41 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\RoleSlug;
+use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $phone
+ * @property int|null $municipality_id
+ * @property int|null $barangay_id
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property UserStatus $status
+ * @property bool $is_demo
+ * @property Carbon|null $last_login_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Municipality|null $municipality
+ * @property-read Barangay|null $barangay
+ * @property-read Collection<int, RoleAssignment> $roleAssignments
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'municipality_id', 'barangay_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -38,6 +54,196 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'status' => UserStatus::class,
+            'is_demo' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Municipality, $this>
+     */
+    public function municipality(): BelongsTo
+    {
+        return $this->belongsTo(Municipality::class);
+    }
+
+    /**
+     * @return BelongsTo<Barangay, $this>
+     */
+    public function barangay(): BelongsTo
+    {
+        return $this->belongsTo(Barangay::class);
+    }
+
+    /**
+     * @return HasMany<RoleAssignment, $this>
+     */
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(RoleAssignment::class);
+    }
+
+    /**
+     * @return HasMany<EnvironmentalConcern, $this>
+     */
+    public function reportedConcerns(): HasMany
+    {
+        return $this->hasMany(EnvironmentalConcern::class, 'reporter_id');
+    }
+
+    /**
+     * @return HasMany<EnvironmentalConcern, $this>
+     */
+    public function assignedConcerns(): HasMany
+    {
+        return $this->hasMany(EnvironmentalConcern::class, 'assigned_to_id');
+    }
+
+    /**
+     * @return HasMany<EcoPointTransaction, $this>
+     */
+    public function pointTransactions(): HasMany
+    {
+        return $this->hasMany(EcoPointTransaction::class);
+    }
+
+    /**
+     * @return BelongsToMany<Badge, $this>
+     */
+    public function badges(): BelongsToMany
+    {
+        return $this->belongsToMany(Badge::class, 'user_badges')
+            ->withPivot(['earned_at', 'challenge_id']);
+    }
+
+    /**
+     * @return HasMany<ChallengeParticipation, $this>
+     */
+    public function challengeParticipations(): HasMany
+    {
+        return $this->hasMany(ChallengeParticipation::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === UserStatus::Active;
+    }
+
+    /**
+     * Role assignments with their role, loaded once per request.
+     *
+     * @return Collection<int, RoleAssignment>
+     */
+    public function assignments(): Collection
+    {
+        $this->loadMissing(['roleAssignments.role', 'roleAssignments.office']);
+
+        return $this->roleAssignments;
+    }
+
+    public function hasRole(RoleSlug ...$roles): bool
+    {
+        return $this->assignments()->contains(
+            fn (RoleAssignment $assignment) => in_array($assignment->role->slug, $roles, true),
+        );
+    }
+
+    public function isSystemAdmin(): bool
+    {
+        return $this->hasRole(RoleSlug::SystemAdmin);
+    }
+
+    public function isStaffMember(): bool
+    {
+        return $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin, RoleSlug::MenroAdmin, RoleSlug::MenroStaff);
+    }
+
+    /**
+     * @return list<RoleSlug>
+     */
+    public function roleSlugs(): array
+    {
+        return array_values($this->assignments()
+            ->map(fn (RoleAssignment $assignment) => $assignment->role->slug)
+            ->unique()
+            ->all());
+    }
+
+    /**
+     * IDs of the MENRO offices where the user holds one of the given roles.
+     *
+     * @return list<int>
+     */
+    public function officeIdsFor(RoleSlug ...$roles): array
+    {
+        return array_values($this->assignments()
+            ->filter(fn (RoleAssignment $assignment) => $assignment->menro_office_id !== null
+                && in_array($assignment->role->slug, $roles, true))
+            ->map(fn (RoleAssignment $assignment) => (int) $assignment->menro_office_id)
+            ->unique()
+            ->all());
+    }
+
+    /**
+     * IDs of the municipalities whose office the user serves in one of the given roles.
+     *
+     * @return list<int>
+     */
+    public function officeMunicipalityIdsFor(RoleSlug ...$roles): array
+    {
+        return array_values($this->assignments()
+            ->filter(fn (RoleAssignment $assignment) => $assignment->office !== null
+                && in_array($assignment->role->slug, $roles, true))
+            ->map(fn (RoleAssignment $assignment) => (int) $assignment->office?->municipality_id)
+            ->unique()
+            ->all());
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function districtIdsFor(RoleSlug ...$roles): array
+    {
+        return array_values($this->assignments()
+            ->filter(fn (RoleAssignment $assignment) => $assignment->district_id !== null
+                && in_array($assignment->role->slug, $roles, true))
+            ->map(fn (RoleAssignment $assignment) => (int) $assignment->district_id)
+            ->unique()
+            ->all());
+    }
+
+    public function assignRole(
+        RoleSlug $slug,
+        ?MenroOffice $office = null,
+        ?District $district = null,
+        ?User $assignedBy = null,
+    ): RoleAssignment {
+        $assignment = $this->roleAssignments()->firstOrCreate([
+            'role_id' => Role::for($slug)->id,
+            'menro_office_id' => $slug->isOfficeRole() ? $office?->id : null,
+            'district_id' => $slug === RoleSlug::DistrictAdmin ? $district?->id : null,
+        ], [
+            'assigned_by_id' => $assignedBy?->id,
+        ]);
+
+        $this->unsetRelation('roleAssignments');
+
+        return $assignment;
+    }
+
+    /**
+     * Name shown on public leaderboards: first name and last initial.
+     */
+    public function publicName(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $first = $parts[0] ?? 'Resident';
+
+        if (count($parts) < 2) {
+            return $first;
+        }
+
+        return $first.' '.Str::upper(Str::substr((string) end($parts), 0, 1)).'.';
     }
 }
