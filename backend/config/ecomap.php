@@ -44,6 +44,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Resolution evidence
+    |--------------------------------------------------------------------------
+    |
+    | When true, a report can only be marked Resolved with at least one photo
+    | documenting the completed work.
+    |
+    */
+
+    'resolution_requires_evidence' => (bool) env('ECOMAP_RESOLUTION_REQUIRES_EVIDENCE', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Report location rules
     |--------------------------------------------------------------------------
     |

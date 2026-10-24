@@ -103,6 +103,74 @@ class EnvironmentalConcern extends Model
     }
 
     /**
+     * Reports that need MENRO attention, using the documented criteria in
+     * config/ecomap.php (attention.*).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function needsAttention(Builder $query): void
+    {
+        $verificationCutoff = now()->subHours((int) config('ecomap.attention.verification_hours', 48));
+        $responseCutoff = now()->subHours((int) config('ecomap.attention.response_hours', 72));
+        $working = [ConcernStatus::Assigned->value, ConcernStatus::InProgress->value];
+
+        $query->where(function (Builder $attention) use ($verificationCutoff, $responseCutoff, $working) {
+            $attention
+                ->where(fn (Builder $overdue) => $overdue
+                    ->whereIn('status', array_map(fn (ConcernStatus $status) => $status->value, ConcernStatus::pendingVerification()))
+                    ->where('submitted_at', '<', $verificationCutoff))
+                ->orWhere(fn (Builder $pastTarget) => $pastTarget
+                    ->whereIn('status', $working)
+                    ->whereHas('currentAssignment', fn (Builder $assignment) => $assignment->whereDate('target_date', '<', now()->toDateString())))
+                ->orWhere(fn (Builder $silent) => $silent
+                    ->whereIn('status', $working)
+                    ->whereHas('currentAssignment', fn (Builder $assignment) => $assignment->where('assigned_at', '<', $responseCutoff))
+                    ->whereDoesntHave('responses', fn (Builder $response) => $response->where('responded_at', '>=', $responseCutoff)))
+                ->orWhere(fn (Builder $priority) => $priority
+                    ->where('priority', ConcernPriority::High->value)
+                    ->whereNotIn('status', [ConcernStatus::Resolved->value, ConcernStatus::Rejected->value, ConcernStatus::Duplicate->value]));
+        });
+    }
+
+    /**
+     * Human-readable reasons this report needs attention. Expects
+     * currentAssignment and responses to be loaded.
+     *
+     * @return list<string>
+     */
+    public function attentionReasons(): array
+    {
+        $reasons = [];
+        $now = now();
+
+        if (in_array($this->status, ConcernStatus::pendingVerification(), true)
+            && $this->submitted_at->lt($now->subHours((int) config('ecomap.attention.verification_hours', 48)))) {
+            $reasons[] = 'Verification overdue';
+        }
+
+        if (in_array($this->status, [ConcernStatus::Assigned, ConcernStatus::InProgress], true) && $this->currentAssignment !== null) {
+            if ($this->currentAssignment->target_date !== null && $this->currentAssignment->target_date->lt($now->startOfDay())) {
+                $reasons[] = 'Past target date';
+            }
+
+            $responseCutoff = $now->subHours((int) config('ecomap.attention.response_hours', 72));
+            $recentResponse = $this->responses->contains(fn (ConcernResponse $response) => $response->responded_at->gte($responseCutoff));
+
+            if ($this->currentAssignment->assigned_at->lt($responseCutoff) && ! $recentResponse) {
+                $reasons[] = 'No recent response';
+            }
+        }
+
+        if ($this->priority === ConcernPriority::High
+            && ! in_array($this->status, [ConcernStatus::Resolved, ConcernStatus::Rejected, ConcernStatus::Duplicate], true)) {
+            $reasons[] = 'High priority';
+        }
+
+        return $reasons;
+    }
+
+    /**
      * @return BelongsTo<Municipality, $this>
      */
     public function municipality(): BelongsTo
