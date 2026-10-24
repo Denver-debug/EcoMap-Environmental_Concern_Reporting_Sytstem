@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\Auth\SessionController;
 use App\Http\Controllers\Api\ConcernCategoryController;
 use App\Http\Controllers\Api\EvidenceController;
+use App\Http\Controllers\Api\GamificationController;
 use App\Http\Controllers\Api\Menro\ConcernAssignmentController;
 use App\Http\Controllers\Api\Menro\ConcernController as MenroConcernController;
 use App\Http\Controllers\Api\Menro\ConcernReopenController;
@@ -57,6 +58,12 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/reports/{concern}', [ReportController::class, 'show'])->name('api.reports.show');
 
     Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
+
+    // EcoPoints, badges, and leaderboards. All values are server-calculated.
+    Route::get('/gamification/summary', [GamificationController::class, 'summary'])->name('api.gamification.summary');
+    Route::get('/gamification/transactions', [GamificationController::class, 'transactions'])->name('api.gamification.transactions');
+    Route::get('/badges', [GamificationController::class, 'badges'])->name('api.badges.index');
+    Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('api.notifications.index');
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('api.notifications.unread');
