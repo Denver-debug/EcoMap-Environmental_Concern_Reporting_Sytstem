@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Coins } from 'lucide-react'
+import { Award, BadgeCheck, Coins, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Card, StatCard } from '../../components/ui/Card'
@@ -70,10 +70,10 @@ export function ProfilePage() {
       <PageHeader title="Profile" subtitle={user?.municipality ? `${user.municipality.name}${user.barangay ? ` · Brgy. ${user.barangay.name}` : ''}` : 'Community member'} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        <StatCard label="EcoPoints" value={formatNumber(summary.data?.balance ?? 0)} tone="dark" />
-        <StatCard label="Verified reports" value={formatNumber(summary.data?.verified_reports ?? 0)} />
-        <StatCard label="Challenges completed" value={formatNumber(summary.data?.challenges_completed ?? 0)} />
-        <StatCard label="Badges" value={formatNumber(earned)} />
+        <StatCard label="EcoPoints" value={formatNumber(summary.data?.balance ?? 0)} tone="points" icon={Coins} />
+        <StatCard label="Verified reports" value={formatNumber(summary.data?.verified_reports ?? 0)} icon={BadgeCheck} />
+        <StatCard label="Challenges completed" value={formatNumber(summary.data?.challenges_completed ?? 0)} icon={Trophy} accent="coral" />
+        <StatCard label="Badges" value={formatNumber(earned)} icon={Award} accent="sun" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

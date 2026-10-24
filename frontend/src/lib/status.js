@@ -50,6 +50,7 @@ export const TONE_CLASSES = {
   water: 'bg-water-50 text-water-700 ring-water-100',
   danger: 'bg-danger-50 text-danger-700 ring-danger-100',
   dark: 'bg-forest-900 text-white ring-forest-800',
+  sun: 'bg-sun-50 text-sun-800 ring-sun-200',
 }
 
 /**
@@ -57,9 +58,9 @@ export const TONE_CLASSES = {
  * verified/resolved (green), pending/active (amber), water/coastal (blue).
  */
 export const MARKER_COLORS = {
-  resolved: '#1f7a52',
-  pending: '#c98a1a',
-  water: '#2f6690',
+  resolved: '#05825a',
+  pending: '#e0950b',
+  water: '#1f8ad6',
   closed: '#8a9690',
 }
 

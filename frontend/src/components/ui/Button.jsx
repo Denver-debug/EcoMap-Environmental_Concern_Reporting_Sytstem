@@ -3,13 +3,15 @@ import { LoaderCircle } from 'lucide-react'
 import { Link } from 'react-router'
 
 const VARIANTS = {
-  primary: 'bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800',
-  secondary: 'bg-white text-brand-700 ring-1 ring-line-strong ring-inset hover:bg-brand-50',
-  ghost: 'text-ink-soft hover:bg-canvas hover:text-ink',
+  primary:
+    'bg-brand-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),var(--shadow-glow)] hover:bg-brand-700 active:bg-brand-800',
+  secondary: 'bg-white text-brand-700 shadow-sm ring-1 ring-line-strong ring-inset hover:bg-brand-50 hover:ring-brand-200',
+  ghost: 'text-ink-soft hover:bg-brand-50 hover:text-ink',
   danger: 'bg-danger-600 text-white shadow-sm hover:bg-danger-700',
   'danger-outline': 'bg-white text-danger-700 ring-1 ring-danger-100 ring-inset hover:bg-danger-50',
-  dark: 'bg-forest-900 text-white hover:bg-forest-800',
-  light: 'bg-white/10 text-white ring-1 ring-white/25 ring-inset hover:bg-white/15',
+  dark: 'bg-forest-900 text-white shadow-sm hover:bg-forest-800',
+  light: 'bg-white/10 text-white ring-1 ring-white/30 ring-inset hover:bg-white/20',
+  white: 'bg-white text-brand-700 shadow-[0_8px_20px_-10px_rgb(3_43_36/0.45)] hover:bg-brand-50',
 }
 
 const SIZES = {
@@ -33,7 +35,9 @@ export function Button({
   ...props
 }) {
   const classes = clsx(
-    'inline-flex items-center justify-center rounded-lg text-center font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-60',
+    'group/button inline-flex items-center justify-center rounded-xl text-center font-semibold select-none',
+    'transition-[background-color,box-shadow,color,transform] duration-150 ease-out not-disabled:hover:-translate-y-px not-disabled:active:translate-y-0 not-disabled:active:scale-[0.98]',
+    'disabled:cursor-not-allowed disabled:opacity-60',
     VARIANTS[variant],
     SIZES[size],
     className,
@@ -47,7 +51,9 @@ export function Button({
         Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />
       )}
       {children}
-      {IconRight && !loading && <IconRight aria-hidden="true" className="size-4 shrink-0" />}
+      {IconRight && !loading && (
+        <IconRight aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 group-hover/button:translate-x-0.5" />
+      )}
     </>
   )
 
@@ -81,8 +87,8 @@ export function IconButton({ icon: Icon, label, className, variant = 'ghost', ..
       aria-label={label}
       title={label}
       className={clsx(
-        'inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-50',
-        variant === 'ghost' && 'text-ink-soft hover:bg-canvas hover:text-ink',
+        'inline-flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-50',
+        variant === 'ghost' && 'text-ink-soft hover:bg-brand-50 hover:text-ink',
         variant === 'light' && 'text-white/90 hover:bg-white/10 hover:text-white',
         className,
       )}

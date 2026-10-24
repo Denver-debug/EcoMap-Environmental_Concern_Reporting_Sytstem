@@ -62,7 +62,7 @@ export function RegisterPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Create a community account</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Create a community account</h1>
       <p className="mt-1 text-sm text-muted">Report environmental concerns to your MENRO office and track the response.</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>

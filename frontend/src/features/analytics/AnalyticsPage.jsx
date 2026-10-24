@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Download } from 'lucide-react'
+import { CircleCheck, ClipboardList, Download, Hourglass, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CircleMarker, Tooltip } from 'react-leaflet'
 import { BarList } from '../../components/charts/BarList'
@@ -134,17 +134,21 @@ export function AnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Reports in period" value={formatNumber(totals.total)} hint={`${formatNumber(totals.pending_verification)} pending verification`} />
-        <StatCard label="Resolved" value={formatNumber(totals.resolved)} hint={accepted > 0 ? `${formatPercent((totals.resolved / accepted) * 100)} of accepted reports` : 'No accepted reports'} />
+        <StatCard label="Reports in period" value={formatNumber(totals.total)} hint={`${formatNumber(totals.pending_verification)} pending verification`} icon={ClipboardList} accent="water" />
+        <StatCard label="Resolved" value={formatNumber(totals.resolved)} hint={accepted > 0 ? `${formatPercent((totals.resolved / accepted) * 100)} of accepted reports` : 'No accepted reports'} icon={CircleCheck} />
         <StatCard
           label="Median time to verify"
           value={formatDuration(data.response_times.verification.median_hours)}
           hint={`${formatNumber(data.response_times.verification.count)} verified reports`}
+          icon={Timer}
+          accent="sun"
         />
         <StatCard
           label="Median time to resolve"
           value={formatDuration(data.response_times.resolution.median_hours)}
           hint={`${formatNumber(data.response_times.resolution.count)} resolved reports`}
+          icon={Hourglass}
+          accent="coral"
         />
       </div>
 
@@ -159,7 +163,7 @@ export function AnalyticsPage() {
                 key={`${spot.lat}-${spot.lng}`}
                 center={[spot.lat, spot.lng]}
                 radius={10 + Math.min(18, spot.count * 2)}
-                pathOptions={{ color: '#103d30', weight: 1.5, fillColor: '#103d30', fillOpacity: 0.12, dashArray: '4 4' }}
+                pathOptions={{ color: '#063d33', weight: 1.5, fillColor: '#063d33', fillOpacity: 0.12, dashArray: '4 4' }}
               >
                 <Tooltip>
                   {spot.count} reports · {spot.top_category ?? 'Mixed'}

@@ -1,12 +1,13 @@
+import clsx from 'clsx'
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { ToastContext } from './contexts'
 
 const ICONS = { success: CircleCheck, error: CircleAlert, info: Info }
 const TONES = {
-  success: 'border-brand-200 bg-white text-ink [&_svg]:text-brand-600',
-  error: 'border-danger-100 bg-white text-ink [&_svg]:text-danger-600',
-  info: 'border-water-100 bg-white text-ink [&_svg]:text-water-600',
+  success: { border: 'border-brand-200', icon: 'bg-brand-100 text-brand-700', bar: 'bg-gradient-to-r from-brand-400 to-lagoon-400' },
+  error: { border: 'border-danger-100', icon: 'bg-danger-50 text-danger-600', bar: 'bg-gradient-to-r from-coral-400 to-danger-600' },
+  info: { border: 'border-water-100', icon: 'bg-water-50 text-water-600', bar: 'bg-gradient-to-r from-water-300 to-water-500' },
 }
 
 export function ToastProvider({ children }) {
@@ -19,8 +20,9 @@ export function ToastProvider({ children }) {
     (tone, message) => {
       counter.current += 1
       const id = counter.current
-      setToasts((current) => [...current.slice(-3), { id, tone, message }])
-      setTimeout(() => dismiss(id), tone === 'error' ? 6500 : 4000)
+      const duration = tone === 'error' ? 6500 : 4000
+      setToasts((current) => [...current.slice(-3), { id, tone, message, duration }])
+      setTimeout(() => dismiss(id), duration)
     },
     [dismiss],
   )
@@ -43,14 +45,20 @@ export function ToastProvider({ children }) {
       >
         {toasts.map((toast) => {
           const Icon = ICONS[toast.tone]
+          const tone = TONES[toast.tone]
           return (
             <div
               key={toast.id}
               role={toast.tone === 'error' ? 'alert' : 'status'}
-              className={`pointer-events-auto flex w-full max-w-sm animate-slide-up items-start gap-3 rounded-xl border px-4 py-3 shadow-[var(--shadow-raised)] ${TONES[toast.tone]}`}
+              className={clsx(
+                'pointer-events-auto relative flex w-full max-w-sm animate-slide-up items-start gap-3 overflow-hidden rounded-2xl border bg-white px-4 py-3 text-ink shadow-[var(--shadow-raised)]',
+                tone.border,
+              )}
             >
-              <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-              <p className="min-w-0 flex-1 text-sm leading-5 break-words">{toast.message}</p>
+              <span className={clsx('inline-flex size-8 shrink-0 items-center justify-center rounded-full', tone.icon)}>
+                <Icon aria-hidden="true" className="size-4.5" />
+              </span>
+              <p className="min-w-0 flex-1 self-center text-sm leading-5 break-words">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
@@ -59,6 +67,7 @@ export function ToastProvider({ children }) {
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
+              <span aria-hidden="true" className={clsx('toast-timer absolute inset-x-0 bottom-0 h-1', tone.bar)} style={{ animationDuration: `${toast.duration}ms` }} />
             </div>
           )
         })}

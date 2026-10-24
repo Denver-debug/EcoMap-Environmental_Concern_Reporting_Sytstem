@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, ChartColumn, ClipboardCheck, Download, TriangleAlert, Wrench } from 'lucide-react'
+import { ArrowRight, BadgeCheck, ChartColumn, CircleCheck, ClipboardCheck, ClipboardList, Download, Hourglass, TriangleAlert, UserCheck, Wrench } from 'lucide-react'
 import { Link } from 'react-router'
 import { BarList } from '../../components/charts/BarList'
 import { MapLegend } from '../../components/map/MapLegend'
@@ -72,18 +72,20 @@ export function MenroOverviewPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-        <StatCard label="Total reports" value={formatNumber(stats.total)} hint={`${formatNumber(stats.this_month)} this month`} to="/menro/concerns" />
+        <StatCard label="Total reports" value={formatNumber(stats.total)} hint={`${formatNumber(stats.this_month)} this month`} icon={ClipboardList} accent="water" to="/menro/concerns" />
         <StatCard
           label="Pending verification"
           value={formatNumber(stats.pending_verification)}
           hint={`${formatNumber(stats.needs_attention)} need attention`}
           tone={stats.pending_verification ? 'attention' : 'default'}
+          icon={Hourglass}
+          accent="attention"
           to={managing ? '/menro/verification' : undefined}
         />
-        <StatCard label="Verified" value={formatNumber(stats.verified)} hint="Ready for assignment" to="/menro/concerns?status=verified" />
-        <StatCard label="Assigned" value={formatNumber(stats.assigned)} hint="Awaiting field response" to="/menro/concerns?status=assigned" />
-        <StatCard label="In progress" value={formatNumber(stats.in_progress)} hint="Response under way" to="/menro/concerns?status=in_progress" />
-        <StatCard label="Resolved" value={formatNumber(stats.resolved)} hint={resolvedShare === null ? 'No reports yet' : `${formatPercent(resolvedShare)} of all reports`} to="/menro/concerns?status=resolved" />
+        <StatCard label="Verified" value={formatNumber(stats.verified)} hint="Ready for assignment" icon={BadgeCheck} accent="lagoon" to="/menro/concerns?status=verified" />
+        <StatCard label="Assigned" value={formatNumber(stats.assigned)} hint="Awaiting field response" icon={UserCheck} accent="water" to="/menro/concerns?status=assigned" />
+        <StatCard label="In progress" value={formatNumber(stats.in_progress)} hint="Response under way" icon={Wrench} accent="sun" to="/menro/concerns?status=in_progress" />
+        <StatCard label="Resolved" value={formatNumber(stats.resolved)} hint={resolvedShare === null ? 'No reports yet' : `${formatPercent(resolvedShare)} of all reports`} icon={CircleCheck} to="/menro/concerns?status=resolved" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)]">

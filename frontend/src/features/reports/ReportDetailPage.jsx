@@ -12,6 +12,7 @@ import { formatDateTime, formatNumber } from '../../lib/format'
 import { gamificationSummaryQuery, mapConfigQuery } from '../../lib/queries'
 import { EvidenceGallery } from './EvidenceGallery'
 import { ReportJourney } from './ReportJourney'
+import { PointsPanel } from '../gamification/PointsPanel'
 
 export function ReportDetailPage() {
   const { id } = useParams()
@@ -116,17 +117,13 @@ export function ReportDetailPage() {
             <ReportJourney timeline={data.timeline} currentStatus={data.status.value} points={data.points_awarded} timeZone={timeZone} />
           </Card>
 
-          <section className="rounded-[var(--radius-card)] bg-forest-900 p-5 text-white">
-            <p className="text-sm text-white/80">Your EcoPoints</p>
-            <p className="tabular mt-1 text-3xl font-semibold text-white">{formatNumber(points.data?.balance ?? 0)}</p>
-            <p className="mt-2 text-sm text-white/80">
-              {data.points_awarded > 0
-                ? `+${formatNumber(data.points_awarded)} from this report · Credited once on verification.`
-                : ['rejected', 'duplicate'].includes(data.status.value)
-                  ? 'Rejected and duplicate reports do not earn points.'
-                  : 'No reward until MENRO verifies this report.'}
-            </p>
-          </section>
+          <PointsPanel balance={points.data?.balance} loading={points.isLoading}>
+            {data.points_awarded > 0
+              ? `+${formatNumber(data.points_awarded)} from this report · Credited once on verification.`
+              : ['rejected', 'duplicate'].includes(data.status.value)
+                ? 'Rejected and duplicate reports do not earn points.'
+                : 'No reward until MENRO verifies this report.'}
+          </PointsPanel>
 
           <Card title="Pinned location">
             <MunicipalityMap

@@ -40,8 +40,8 @@ function Recenter({ center, zoom }) {
   return null
 }
 
-const BOUNDARY_STYLE = { color: '#103d30', weight: 2, dashArray: '6 6', fillColor: '#2a8f62', fillOpacity: 0.04 }
-const BARANGAY_STYLE = { color: '#2a8f62', weight: 1, dashArray: '3 5', fillOpacity: 0 }
+const BOUNDARY_STYLE = { color: '#063d33', weight: 2, dashArray: '6 6', fillColor: '#10a56f', fillOpacity: 0.05 }
+const BARANGAY_STYLE = { color: '#10a56f', weight: 1, dashArray: '3 5', fillOpacity: 0 }
 
 /**
  * Municipality map. Everything shown comes from the API's geographic

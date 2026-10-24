@@ -89,7 +89,7 @@ export function ResponsiveTable({ columns, rows, rowKey = (row) => row.id, rowLi
           return (
             <li key={rowKey(row)}>
               {rowLink ? (
-                <Link to={rowLink(row)} className="card block p-3.5 transition-colors hover:border-brand-200">
+                <Link to={rowLink(row)} className="card card-interactive block p-3.5">
                   {content}
                 </Link>
               ) : (

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { formatNumber } from '../../lib/format'
 
 export function PageHeader({ title, subtitle, eyebrow, actions, className }) {
@@ -8,7 +8,7 @@ export function PageHeader({ title, subtitle, eyebrow, actions, className }) {
     <div className={clsx('flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0">
         {eyebrow && <div className="mb-1">{eyebrow}</div>}
-        <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[1.7rem]">{title}</h1>
+        <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-[1.75rem]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -16,10 +16,41 @@ export function PageHeader({ title, subtitle, eyebrow, actions, className }) {
   )
 }
 
+/**
+ * Segmented tabs. A pill slides to the selected tab; it is positioned
+ * directly on the DOM so resizing never causes a re-render.
+ */
 export function Tabs({ tabs, value, onChange, label = 'Sections', className }) {
+  const list = useRef(null)
+  const pill = useRef(null)
+
+  useLayoutEffect(() => {
+    const listNode = list.current
+    const pillNode = pill.current
+    if (!listNode || !pillNode) return undefined
+
+    const place = () => {
+      const selected = listNode.querySelector('[aria-selected="true"]')
+      pillNode.style.opacity = selected ? '1' : '0'
+      if (!selected) return
+      pillNode.style.transform = `translateX(${selected.offsetLeft}px)`
+      pillNode.style.width = `${selected.offsetWidth}px`
+    }
+
+    place()
+    const observer = new ResizeObserver(place)
+    listNode.querySelectorAll('[role="tab"]').forEach((tab) => observer.observe(tab))
+    return () => observer.disconnect()
+  }, [value, tabs])
+
   return (
     <div className={clsx('-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
-      <div role="tablist" aria-label={label} className="inline-flex min-w-full gap-1 rounded-xl bg-white p-1 ring-1 ring-line sm:min-w-0">
+      <div ref={list} role="tablist" aria-label={label} className="relative inline-flex min-w-full gap-1 rounded-xl bg-white p-1 shadow-[var(--shadow-card)] ring-1 ring-line sm:min-w-0">
+        <span
+          ref={pill}
+          aria-hidden="true"
+          className="absolute inset-y-1 left-0 rounded-lg bg-brand-600 opacity-0 shadow-[var(--shadow-glow)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
+        />
         {tabs.map((tab) => {
           const selected = tab.value === value
           return (
@@ -30,13 +61,13 @@ export function Tabs({ tabs, value, onChange, label = 'Sections', className }) {
               aria-selected={selected}
               onClick={() => onChange(tab.value)}
               className={clsx(
-                'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors',
-                selected ? 'bg-forest-900 text-white' : 'text-ink-soft hover:bg-canvas',
+                'relative inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200',
+                selected ? 'text-white' : 'text-ink-soft hover:bg-brand-50 hover:text-ink',
               )}
             >
               {tab.label}
               {tab.count !== undefined && (
-                <span className={clsx('tabular rounded-full px-1.5 text-xs', selected ? 'bg-white/15' : 'bg-canvas text-muted')}>
+                <span className={clsx('tabular rounded-full px-1.5 text-xs transition-colors', selected ? 'bg-white/20' : 'bg-canvas text-muted')}>
                   {formatNumber(tab.count)}
                 </span>
               )}

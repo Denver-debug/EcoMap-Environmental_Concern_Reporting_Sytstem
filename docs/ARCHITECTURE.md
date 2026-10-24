@@ -201,8 +201,9 @@ frontend/src/
 │   ├── layout/      community shell (bottom nav on phones), staff shell (sidebar/drawer)
 │   ├── map/         MunicipalityMap, LocationPicker, MapLegend
 │   └── charts/      BarList, TrendChart (palette validated for colour-vision deficiency)
-├── features/        auth, community, reports, map, gamification, notifications,
-│                    menro, analytics, challenges, admin
+├── features/        landing (public page at / for signed-out visitors), auth, community,
+│                    reports, map, gamification, notifications, menro, analytics,
+│                    challenges, admin
 ├── hooks/           useAuth, useStaffMunicipality, useGeolocation, ...
 └── lib/             API client, formatting, status vocabulary, shared queries
 ```
@@ -211,4 +212,6 @@ frontend/src/
 - Community users get a bottom navigation on phones; staff get a drawer below 1024 px and a persistent sidebar above.
 - Wide tables become stacked cards below 768 px, and filter panels fold away on phones.
 - Maps resize with their container.
-- Playwright verifies that there is no horizontal overflow at 320 to 1440 px.
+- Playwright verifies that there is no horizontal overflow at 320 to 1440 px, for every role and for signed-out visitors.
+
+**Visual language.** Design tokens live in `src/index.css`: leaf green for primary actions, lagoon and sky blue for water, sunshine gold for EcoPoints and rewards, coral for warmth, and deep lagoon greens for the staff sidebar. Text tokens keep WCAG AA contrast on white. Motion (count-up stats, scroll reveals, page transitions, the landing page's auto-advancing previews) is switched off under `prefers-reduced-motion`.

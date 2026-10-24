@@ -41,8 +41,9 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/auth/logout')
     } finally {
-      queryClient.clear()
+      // Keep the ['me'] query: clear() would detach the observer above and leave the old user showing.
       queryClient.setQueryData(['me'], null)
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
       await ensureCsrfCookie(true)
     }
   }, [queryClient])

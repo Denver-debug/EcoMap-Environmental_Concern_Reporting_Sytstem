@@ -79,7 +79,7 @@ export function MissionsPage() {
 
       {section === 'badges' && (
         <Card title="Badges" description="Earned from server-verified activity">
-          {summary.isLoading ? <SkeletonList rows={2} /> : <BadgeGrid badges={summary.data?.badges} timeZone={timeZone} />}
+          {summary.isLoading ? <SkeletonList rows={2} /> : <BadgeGrid badges={summary.data?.badges} timeZone={timeZone} wide />}
         </Card>
       )}
     </div>

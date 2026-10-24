@@ -2,11 +2,13 @@ import { expect, test } from '@playwright/test'
 import { authFile, horizontalOverflow, screenshotDir, settle, VIEWPORTS, viewportFor } from './support'
 
 /**
- * Every key screen for every role, at every supported width: the page must
- * render without errors and without horizontal overflow. Screenshots are
- * kept in e2e/screenshots for visual review.
+ * Every key screen for every role (and signed-out visitors), at every
+ * supported width: the page must render without errors and without
+ * horizontal overflow. Screenshots are kept in e2e/screenshots for visual
+ * review.
  */
 const AREAS = {
+  guest: ['/', '/login', '/register'],
   community: ['/app', '/app/report', '/app/reports', '/app/reports/1', '/app/map', '/app/missions', '/app/missions/1', '/app/profile', '/app/notifications'],
   menroAdmin: ['/menro', '/menro/concerns', '/menro/concerns/4', '/menro/verification', '/menro/analytics', '/menro/municipality', '/menro/participation', '/menro/challenges', '/menro/challenges/1', '/menro/challenges/new'],
   menroStaff: ['/menro', '/menro/response', '/menro/account'],
@@ -16,7 +18,7 @@ const AREAS = {
 
 for (const [role, paths] of Object.entries(AREAS)) {
   test.describe(`${role} screens`, () => {
-    test.use({ storageState: authFile(role) })
+    test.use({ storageState: role === 'guest' ? { cookies: [], origins: [] } : authFile(role) })
 
     for (const width of VIEWPORTS) {
       test(`render without overflow at ${width}px`, async ({ page }) => {

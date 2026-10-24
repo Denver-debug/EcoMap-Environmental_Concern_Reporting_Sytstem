@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowLeft, Copy, Pause, Pencil, Play, Send, Square, Undo2 } from 'lucide-react'
+import { Archive, ArrowLeft, CircleCheck, Coins, Copy, Gift, Pause, Pencil, Play, Send, Square, Undo2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
@@ -242,10 +242,10 @@ export function ChallengeManageDetailPage({ basePath }) {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Participants" value={formatNumber(data.participants_count ?? 0)} />
-        <StatCard label="Completed" value={formatNumber(data.completed_count ?? 0)} />
-        <StatCard label="Rewarded" value={formatNumber(data.rewarded_count ?? 0)} hint={data.max_rewarded_participants ? `Limit ${formatNumber(data.max_rewarded_participants)}` : 'No limit'} />
-        <StatCard label="Reward" value={data.reward_points ? `+${formatNumber(data.reward_points)}` : '—'} hint={data.reward_badge ? `${data.reward_badge.name} badge` : 'EcoPoints'} />
+        <StatCard label="Participants" value={formatNumber(data.participants_count ?? 0)} icon={Users} accent="water" />
+        <StatCard label="Completed" value={formatNumber(data.completed_count ?? 0)} icon={CircleCheck} />
+        <StatCard label="Rewarded" value={formatNumber(data.rewarded_count ?? 0)} hint={data.max_rewarded_participants ? `Limit ${formatNumber(data.max_rewarded_participants)}` : 'No limit'} icon={Gift} accent="coral" />
+        <StatCard label="Reward" value={data.reward_points ? `+${formatNumber(data.reward_points)}` : '—'} hint={data.reward_badge ? `${data.reward_badge.name} badge` : 'EcoPoints'} icon={Coins} accent="sun" />
       </div>
 
       <Tabs

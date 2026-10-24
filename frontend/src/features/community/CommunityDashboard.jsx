@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Bell, ClipboardList, Flag, MapPin } from 'lucide-react'
+import { ArrowRight, Bell, CircleCheck, ClipboardList, Flag, Leaf, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card, CardLink, StatCard } from '../../components/ui/Card'
@@ -11,8 +11,10 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { api } from '../../lib/api'
 import { firstName, formatNumber, formatRelative, greeting } from '../../lib/format'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
+import { Scenery } from '../../components/ui/Scenery'
 import { gamificationSummaryQuery, mapConfigQuery, reportSummaryQuery } from '../../lib/queries'
 import { ChallengeCard } from '../gamification/ChallengeCard'
+import { PointsPanel } from '../gamification/PointsPanel'
 import { ReportListItem } from '../reports/ReportListItem'
 import { coverageLabel } from '../../lib/map'
 
@@ -50,8 +52,8 @@ export function CommunityDashboard() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-[1.65rem] leading-tight font-semibold tracking-tight sm:text-3xl">
-          {greeting(timeZone)}, {firstName(user?.name)}.
+        <h1 className="text-[1.65rem] leading-tight font-bold tracking-tight sm:text-3xl">
+          {greeting(timeZone)}, <span className="text-gradient">{firstName(user?.name)}</span>.
         </h1>
         <p className="mt-1 text-sm text-muted">{municipality ? `${municipality.name} · Community` : 'Community member'}</p>
         <DemoBanner show={showDemo} className="mt-1" />
@@ -66,14 +68,21 @@ export function CommunityDashboard() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
-          <section className="rounded-[var(--radius-card)] bg-forest-900 p-5 text-white sm:p-6">
-            <h2 className="text-xl leading-snug font-semibold text-white sm:text-2xl">
-              A cleaner {municipality?.name ?? 'community'} starts with us.
-            </h2>
-            <p className="mt-2 text-sm text-white/80">See a concern? Help your MENRO team respond.</p>
-            <Button to="/app/report" size="lg" className="mt-4 w-full sm:w-auto" iconRight={ArrowRight}>
-              Report Environmental Concern
-            </Button>
+          <section className="surface-hero rounded-[var(--radius-card)] p-5 shadow-[var(--shadow-raised)] sm:p-7">
+            <Scenery className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[58%] sm:block" />
+            <div className="max-w-sm">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold text-white ring-1 ring-white/25">
+                <Leaf aria-hidden="true" className="size-3.5" />
+                Community action
+              </p>
+              <h2 className="mt-3 text-xl leading-snug font-bold text-white sm:text-2xl">
+                A cleaner {municipality?.name ?? 'community'} starts with us.
+              </h2>
+              <p className="mt-2 text-sm text-white/90">See a concern? Help your MENRO team respond.</p>
+              <Button to="/app/report" variant="white" size="lg" className="mt-5 w-full sm:w-auto" iconRight={ArrowRight}>
+                Report Environmental Concern
+              </Button>
+            </div>
           </section>
 
           {municipality && (
@@ -128,26 +137,22 @@ export function CommunityDashboard() {
               label="My reports"
               value={summary.isLoading ? '–' : formatNumber(counts?.total)}
               hint={counts ? `${formatNumber(counts.in_review)} in review` : ' '}
+              icon={ClipboardList}
+              accent="water"
               to="/app/reports"
             />
             <StatCard
               label="Resolved"
               value={summary.isLoading ? '–' : formatNumber(counts?.resolved)}
               hint="Your local impact"
+              icon={CircleCheck}
               to="/app/reports?status=resolved"
             />
           </div>
 
-          <section className="rounded-[var(--radius-card)] bg-forest-900 p-5 text-white">
-            <p className="text-sm text-white/80">Your EcoPoints</p>
-            <p className="tabular mt-1 text-4xl font-semibold tracking-tight text-white">{points.isLoading ? '–' : formatNumber(points.data?.balance)}</p>
-            <p className="mt-2 text-sm text-white/75">
-              {counts?.in_review > 0 ? 'Reports in review: no reward until verified.' : 'Points are credited once MENRO verifies a report.'}
-            </p>
-            <Link to="/app/profile" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-200 hover:text-white">
-              Points history <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </section>
+          <PointsPanel balance={points.data?.balance} loading={points.isLoading} linkTo="/app/profile">
+            {counts?.in_review > 0 ? 'Reports in review: no reward until verified.' : 'Points are credited once MENRO verifies a report.'}
+          </PointsPanel>
 
           <Card title="Active missions" actions={<CardLink to="/app/missions">All missions</CardLink>}>
             {challenges.data?.length ? (
@@ -165,9 +170,12 @@ export function CommunityDashboard() {
             {earnedBadges.length ? (
               <ul className="flex flex-wrap gap-2">
                 {earnedBadges.map((badge) => (
-                    <li key={badge.id} className="inline-flex items-center gap-2 rounded-full bg-brand-50 py-1 pr-3 pl-1 text-sm font-semibold text-brand-800 ring-1 ring-brand-200">
-                      <span className="inline-flex size-7 items-center justify-center rounded-full bg-white">
-                        <DynamicIcon name={badge.icon} className="size-4 text-brand-700" />
+                    <li
+                      key={badge.id}
+                      className="group inline-flex items-center gap-2 rounded-full bg-sun-50 py-1 pr-3 pl-1 text-sm font-semibold text-sun-900 ring-1 ring-sun-200 transition-transform duration-200 hover:-translate-y-0.5"
+                    >
+                      <span className="inline-flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-sun-200 to-sun-400 shadow-sm transition-transform duration-300 group-hover:rotate-12">
+                        <DynamicIcon name={badge.icon} className="size-4 text-sun-900" />
                       </span>
                       {badge.name}
                     </li>
@@ -183,9 +191,15 @@ export function CommunityDashboard() {
               <ul className="space-y-3">
                 {notifications.data.map((notification) => (
                   <li key={notification.id} className="flex gap-3">
-                    <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                      {notification.kind?.startsWith('concern') ? <MapPin aria-hidden="true" className="size-4" /> : <Bell aria-hidden="true" className="size-4" />}
-                    </span>
+                    {notification.kind?.startsWith('concern') ? (
+                      <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-water-50 text-water-600">
+                        <MapPin aria-hidden="true" className="size-4" />
+                      </span>
+                    ) : (
+                      <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-sun-100 text-sun-700">
+                        <Bell aria-hidden="true" className="size-4" />
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <Link to={notification.link ?? '/app/notifications'} className="block truncate text-sm font-semibold text-ink hover:text-brand-700">
                         {notification.title}

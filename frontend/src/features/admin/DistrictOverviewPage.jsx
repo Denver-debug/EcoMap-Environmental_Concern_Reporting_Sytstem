@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { CircleCheck, ClipboardList, Landmark, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { BarList } from '../../components/charts/BarList'
 import { Card, StatCard } from '../../components/ui/Card'
@@ -34,10 +35,10 @@ export function DistrictOverviewPage({ title = 'District overview' }) {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Onboarded municipalities" value={`${formatNumber(data.totals.onboarded)} / ${formatNumber(data.totals.municipalities)}`} />
-        <StatCard label="Reports (12 months)" value={formatNumber(data.totals.total)} hint={`${formatNumber(data.totals.pending_verification)} pending verification`} />
-        <StatCard label="Resolved" value={formatNumber(data.totals.resolved)} hint={`${formatNumber(data.totals.ongoing)} ongoing`} />
-        <StatCard label="Participants" value={formatNumber(data.totals.participants)} hint="Residents who earned EcoPoints" />
+        <StatCard label="Onboarded municipalities" value={`${formatNumber(data.totals.onboarded)} / ${formatNumber(data.totals.municipalities)}`} icon={Landmark} />
+        <StatCard label="Reports (12 months)" value={formatNumber(data.totals.total)} hint={`${formatNumber(data.totals.pending_verification)} pending verification`} icon={ClipboardList} accent="water" />
+        <StatCard label="Resolved" value={formatNumber(data.totals.resolved)} hint={`${formatNumber(data.totals.ongoing)} ongoing`} icon={CircleCheck} accent="lagoon" />
+        <StatCard label="Participants" value={formatNumber(data.totals.participants)} hint="Residents who earned EcoPoints" icon={Users} accent="sun" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">

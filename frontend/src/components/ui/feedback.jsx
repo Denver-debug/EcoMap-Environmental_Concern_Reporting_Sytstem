@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CircleAlert, Info, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleAlert, CircleCheck, Info, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from './Button'
 
 export function Spinner({ label = 'Loading', className }) {
@@ -20,7 +20,7 @@ export function PageLoader({ label = 'Loading' }) {
 }
 
 export function Skeleton({ className }) {
-  return <div aria-hidden="true" className={clsx('animate-pulse rounded-lg bg-line/70', className)} />
+  return <div aria-hidden="true" className={clsx('skeleton rounded-lg', className)} />
 }
 
 export function SkeletonList({ rows = 4 }) {
@@ -37,11 +37,12 @@ export function EmptyState({ icon: Icon, title, description, action, className }
   return (
     <div className={clsx('flex flex-col items-center px-4 py-10 text-center', className)}>
       {Icon && (
-        <span className="mb-3 inline-flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+        <span className="relative mb-4 inline-flex size-14 animate-float items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-lagoon-100 text-brand-700 shadow-[var(--shadow-card)] ring-4 ring-white">
+          <span aria-hidden="true" className="absolute -top-1 -right-1 size-3 rounded-full bg-sun-300 ring-2 ring-white" />
           <Icon aria-hidden="true" className="size-6" />
         </span>
       )}
-      <p className="text-base font-semibold text-ink">{title}</p>
+      <p className="font-display text-base font-bold text-ink">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -72,7 +73,7 @@ const NOTICE_TONES = {
   success: 'border-brand-200 bg-brand-50 text-brand-800',
 }
 
-const NOTICE_ICONS = { info: Info, attention: TriangleAlert, danger: CircleAlert, success: Info }
+const NOTICE_ICONS = { info: Info, attention: TriangleAlert, danger: CircleAlert, success: CircleCheck }
 
 export function Notice({ tone = 'info', title, children, className, icon }) {
   const Icon = icon ?? NOTICE_ICONS[tone]

@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { StaffMunicipalityProvider } from '../../app/StaffMunicipalityProvider'
 import { useAuth } from '../../hooks/useAuth'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
@@ -74,7 +74,7 @@ function ScopeSummary({ area }) {
 
   if (area === 'admin') {
     return (
-      <div className="rounded-xl bg-white/5 px-3 py-3">
+      <div className="rounded-xl bg-white/10 px-3 py-3 ring-1 ring-white/10">
         <p className="text-sm font-semibold text-white">System administration</p>
         <p className="mt-0.5 text-xs text-white/70">All municipalities and offices</p>
       </div>
@@ -84,7 +84,7 @@ function ScopeSummary({ area }) {
   const office = user?.roles?.find((role) => role.office?.municipality_id === municipality?.id)?.office?.name
 
   return (
-    <div className="rounded-xl bg-white/5 px-3 py-3">
+    <div className="rounded-xl bg-white/10 px-3 py-3 ring-1 ring-white/10">
       <p className="truncate text-sm font-semibold text-white">{office ?? (municipality ? `MENRO ${municipality.name}` : 'No municipality')}</p>
       <p className="mt-1 flex items-center gap-1.5 text-xs text-white/75">
         <Lock aria-hidden="true" className="size-3.5 shrink-0" />
@@ -99,8 +99,12 @@ function SidebarContent({ area, onNavigate }) {
   const items = NAVIGATION[area].filter((item) => !item.ability || can(item.ability))
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto px-4 py-5">
-      <div className="px-1">
+    <div className="relative isolate flex h-full flex-col gap-5 overflow-y-auto px-4 py-5">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute -bottom-24 -left-16 size-64 rounded-full bg-lagoon-400/20 blur-3xl" />
+        <div className="absolute -top-20 -right-20 size-48 rounded-full bg-sun-300/15 blur-3xl" />
+      </div>
+      <div className="group px-1">
         <Logo tone="light" />
       </div>
       <ScopeSummary area={area} />
@@ -114,19 +118,28 @@ function SidebarContent({ area, onNavigate }) {
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   clsx(
-                    'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                    isActive ? 'bg-forest-700 text-white' : 'text-white/80 hover:bg-white/5 hover:text-white',
+                    'group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all duration-200',
+                    isActive
+                      ? 'bg-white font-semibold text-forest-900 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.5)]'
+                      : 'text-white/80 hover:translate-x-0.5 hover:bg-white/10 hover:text-white',
                   )
                 }
               >
-                <item.icon aria-hidden="true" className="size-4.5 shrink-0" />
-                <span className="min-w-0 truncate">{item.label}</span>
+                {({ isActive }) => (
+                  <>
+                    <item.icon
+                      aria-hidden="true"
+                      className={clsx('size-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110', isActive ? 'text-brand-600' : 'text-brand-200')}
+                    />
+                    <span className="min-w-0 truncate">{item.label}</span>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}
         </ul>
       </nav>
-      <p className="px-1 text-xs leading-5 text-white/60">
+      <p className="relative px-1 text-xs leading-5 text-white/65">
         Signed in as {user?.name}. Access is limited to your assigned jurisdiction.
       </p>
     </div>
@@ -170,6 +183,7 @@ function MunicipalitySwitcher() {
 
 function StaffShell({ area }) {
   const { user } = useAuth()
+  const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
@@ -191,18 +205,18 @@ function StaffShell({ area }) {
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-[1001] hidden w-64 bg-forest-900 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-[1001] hidden w-64 overflow-hidden bg-gradient-to-b from-forest-900 via-forest-900 to-forest-800 lg:block">
         <SidebarContent area={area} />
       </aside>
 
       {drawerOpen && (
         <div className="fixed inset-0 z-[1200] lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <button type="button" className="absolute inset-0 animate-fade-in bg-forest-950/50" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] animate-slide-up bg-forest-900 shadow-[var(--shadow-raised)]">
+          <button type="button" className="absolute inset-0 animate-fade-in bg-forest-950/50 backdrop-blur-[2px]" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] animate-slide-up overflow-hidden bg-gradient-to-b from-forest-900 via-forest-900 to-forest-800 shadow-[var(--shadow-raised)]">
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="absolute top-4 right-3 inline-flex size-10 items-center justify-center rounded-lg text-white/80 hover:bg-white/10"
+              className="absolute top-4 right-3 z-10 inline-flex size-10 items-center justify-center rounded-lg text-white/80 hover:bg-white/10"
               aria-label="Close navigation"
             >
               <X aria-hidden="true" className="size-5" />
@@ -212,12 +226,13 @@ function StaffShell({ area }) {
         </div>
       )}
 
-      <header className="sticky top-0 z-[1000] border-b border-line bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-[1000] border-b border-line bg-white/90 backdrop-blur-md">
+        <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-brand-500 via-lagoon-400 to-sun-400" />
         <div className="flex h-16 items-center gap-2 px-3 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex size-10 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas lg:hidden"
+            className="inline-flex size-10 items-center justify-center rounded-xl text-ink-soft hover:bg-brand-50 lg:hidden"
             aria-label="Open navigation"
             aria-expanded={drawerOpen}
           >
@@ -235,7 +250,9 @@ function StaffShell({ area }) {
 
       <main id="main" className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <Suspense fallback={<PageLoader />}>
-          <Outlet />
+          <div key={location.pathname} className="animate-page-in">
+            <Outlet />
+          </div>
         </Suspense>
       </main>
     </div>

@@ -1,61 +1,106 @@
 @import 'tailwindcss';
 
 /*
- * EcoMap design tokens. Colours follow the reference screens: deep forest
- * green navigation and hero cards, emerald primary actions, a pale
- * green-grey canvas, amber for attention, blue for water, red for errors.
+ * EcoMap design tokens. A sunlit, tropical palette: saturated leaf green for
+ * primary actions, lagoon teal and sky blue for water, sunshine gold for
+ * EcoPoints and rewards, and coral for warmth. Deep lagoon greens remain for
+ * navigation surfaces. Text colours keep WCAG AA contrast on white.
  */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --color-forest-950: #0a2a21;
-  --color-forest-900: #103d30;
-  --color-forest-800: #165040;
-  --color-forest-700: #1d604d;
-  --color-forest-600: #2a7360;
+  --color-forest-950: #032b24;
+  --color-forest-900: #063d33;
+  --color-forest-800: #0a5244;
+  --color-forest-700: #0d6655;
+  --color-forest-600: #117a66;
 
-  --color-brand-800: #145c3e;
-  --color-brand-700: #18694a;
-  --color-brand-600: #1f7a52;
-  --color-brand-500: #2a8f62;
-  --color-brand-200: #bfe3cd;
-  --color-brand-100: #dcefe4;
-  --color-brand-50: #eef7f1;
+  --color-brand-900: #064430;
+  --color-brand-800: #075539;
+  --color-brand-700: #066a4a;
+  --color-brand-600: #05825a;
+  --color-brand-500: #10a56f;
+  --color-brand-400: #34c98a;
+  --color-brand-300: #6fe0ae;
+  --color-brand-200: #a7f0cd;
+  --color-brand-100: #d2f8e4;
+  --color-brand-50: #ecfcf3;
 
-  --color-canvas: #eef3ef;
-  --color-canvas-raised: #f6f8f6;
-  --color-line: #dbe4de;
-  --color-line-strong: #c5d2c9;
+  --color-lagoon-700: #0f6e69;
+  --color-lagoon-600: #0b7f78;
+  --color-lagoon-500: #13ab9e;
+  --color-lagoon-400: #2cc9b8;
+  --color-lagoon-300: #5fe3cf;
+  --color-lagoon-100: #cdf9f0;
+  --color-lagoon-50: #ecfdfa;
 
-  --color-ink: #1b2a24;
-  --color-ink-soft: #33443c;
-  --color-muted: #5b6b63;
-  --color-faint: #7d8c84;
+  --color-sun-900: #773c10;
+  --color-sun-800: #91480f;
+  --color-sun-700: #b35d09;
+  --color-sun-600: #d97f06;
+  --color-sun-500: #f5a30b;
+  --color-sun-400: #ffc021;
+  --color-sun-300: #ffd44d;
+  --color-sun-200: #ffe58a;
+  --color-sun-100: #fff2c2;
+  --color-sun-50: #fffbea;
 
-  --color-attention-50: #fdf5e6;
-  --color-attention-100: #fae8c3;
-  --color-attention-500: #c98a1a;
-  --color-attention-600: #a86d0b;
-  --color-attention-700: #87560a;
+  --color-coral-600: #e2491f;
+  --color-coral-500: #f96540;
+  --color-coral-400: #ff8664;
+  --color-coral-300: #ffab92;
+  --color-coral-100: #ffe2d8;
+  --color-coral-50: #fff3ef;
 
-  --color-water-50: #e9f2f9;
-  --color-water-100: #cfe2f1;
-  --color-water-500: #3a7cb0;
-  --color-water-600: #2f6690;
-  --color-water-700: #245276;
+  --color-canvas: #f3f8f3;
+  --color-canvas-raised: #f8fbf8;
+  --color-line: #dfe9e2;
+  --color-line-strong: #c7d7cc;
 
-  --color-danger-50: #fdeeec;
-  --color-danger-100: #f9d4cf;
-  --color-danger-600: #b42318;
-  --color-danger-700: #912018;
+  --color-ink: #10241c;
+  --color-ink-soft: #2c4338;
+  --color-muted: #566b61;
+  --color-faint: #7a8f85;
 
-  --radius-card: 0.875rem;
-  --shadow-card: 0 1px 2px rgb(16 61 48 / 0.05), 0 1px 1px rgb(16 61 48 / 0.03);
-  --shadow-raised: 0 8px 24px -12px rgb(16 61 48 / 0.28), 0 2px 6px rgb(16 61 48 / 0.06);
+  --color-attention-50: #fff7e8;
+  --color-attention-100: #ffebc2;
+  --color-attention-500: #e0950b;
+  --color-attention-600: #b97606;
+  --color-attention-700: #925a08;
+
+  --color-water-50: #ebf6fe;
+  --color-water-100: #cfe9fc;
+  --color-water-300: #7cc4f4;
+  --color-water-400: #45a8eb;
+  --color-water-500: #1f8ad6;
+  --color-water-600: #1570b3;
+  --color-water-700: #135a8f;
+
+  --color-danger-50: #fff0ee;
+  --color-danger-100: #ffd8d2;
+  --color-danger-600: #c42b1c;
+  --color-danger-700: #9d2316;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(6 61 51 / 0.05), 0 1px 3px rgb(6 61 51 / 0.04);
+  --shadow-raised: 0 14px 30px -16px rgb(6 61 51 / 0.32), 0 2px 6px rgb(6 61 51 / 0.06);
+  --shadow-glow: 0 10px 24px -10px rgb(5 130 90 / 0.6);
 
   --animate-fade-in: fade-in 160ms ease-out;
-  --animate-slide-up: slide-up 200ms ease-out;
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-page-in: page-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-hero-in: hero-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-grow-x: grow-x 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-wiggle: wiggle 500ms ease-in-out;
+  --animate-ping-soft: ping-soft 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-spin-slow: spin 24s linear infinite;
+  --animate-drop-pin: drop-pin 600ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 
   @keyframes fade-in {
     from {
@@ -76,45 +121,151 @@
       transform: translateY(0);
     }
   }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+    }
+  }
+
+  @keyframes hero-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes wiggle {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    25% {
+      transform: rotate(-14deg);
+    }
+    50% {
+      transform: rotate(10deg);
+    }
+    75% {
+      transform: rotate(-6deg);
+    }
+  }
+
+  @keyframes ping-soft {
+    75%,
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+
+  @keyframes drop-pin {
+    from {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.8);
+    }
+  }
+
+}
+
+@keyframes timer {
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @layer base {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  html:has(.landing) {
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-canvas font-sans text-ink antialiased;
     min-height: 100dvh;
+    /* Morning light: a warm glow top right, fresh mint top left. */
+    background-image:
+      radial-gradient(60rem 28rem at 110% -8%, rgb(255 229 138 / 0.3), transparent 70%),
+      radial-gradient(48rem 26rem at -12% -6%, rgb(167 240 205 / 0.4), transparent 70%);
+    background-repeat: no-repeat;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    @apply text-ink;
+    @apply font-display text-ink;
     text-wrap: balance;
+    /* The display face sets narrow spaces; open them up a touch. */
+    word-spacing: 0.06em;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-brand-500);
+    outline: 3px solid var(--color-brand-400);
     outline-offset: 2px;
     border-radius: 0.375rem;
   }
 
   ::selection {
-    background: var(--color-brand-100);
+    background: var(--color-sun-200);
   }
 
   dialog::backdrop {
-    background: rgb(10 42 33 / 0.45);
+    background: rgb(3 43 36 / 0.45);
+    backdrop-filter: blur(3px);
   }
 }
 
 @layer components {
   .card {
     @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+  }
+
+  /* Clickable cards lift slightly and pick up a green edge. */
+  .card-interactive {
+    @apply transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[var(--shadow-raised)] active:translate-y-0;
   }
 
   .eyebrow {
@@ -128,12 +279,84 @@
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }
+
+  /* Bright feature surface: leaf to lagoon to sky, with a touch of sun. */
+  .surface-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: white;
+    background:
+      radial-gradient(90% 120% at 105% -10%, rgb(255 212 77 / 0.32), transparent 45%),
+      linear-gradient(135deg, var(--color-brand-600) 0%, var(--color-lagoon-600) 55%, var(--color-water-600) 100%);
+  }
+
+  /* Warm reward surface for EcoPoints and achievements. */
+  .surface-sun {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--color-ink);
+    background:
+      radial-gradient(80% 120% at 100% 0%, rgb(255 255 255 / 0.55), transparent 50%),
+      linear-gradient(135deg, var(--color-sun-200) 0%, var(--color-sun-300) 45%, var(--color-coral-300) 100%);
+  }
+
+  .text-gradient {
+    color: transparent;
+    background: linear-gradient(100deg, var(--color-brand-600) 0%, var(--color-lagoon-600) 50%, var(--color-water-600) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  .bg-dots {
+    background-image: radial-gradient(circle at 1px 1px, rgb(6 61 51 / 0.09) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-line) 0%, #eef6f0 40%, var(--color-line) 80%);
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+
+  /* Scroll-triggered entrance; see components/ui/Reveal.jsx. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 650ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
+      transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
+  }
+
+  .reveal[data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .toast-timer {
+    transform-origin: left;
+    animation: timer linear forwards;
+  }
+
+  /* Smooth open/close where the browser supports animating <details>. */
+  .accordion::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 260ms ease,
+      content-visibility 260ms allow-discrete;
+  }
+
+  .accordion[open]::details-content {
+    block-size: auto;
+  }
 }
 
 /* Leaflet controls follow the design tokens. */
 .leaflet-container {
   font-family: var(--font-sans);
-  background: #e8efe9;
+  background: #e4f1ea;
 }
 
 .leaflet-control-zoom a {
@@ -141,7 +364,7 @@
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   box-shadow: var(--shadow-raised);
 }
 
@@ -162,5 +385,10 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }

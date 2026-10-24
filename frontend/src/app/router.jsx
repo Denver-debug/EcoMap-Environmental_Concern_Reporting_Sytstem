@@ -6,10 +6,12 @@ import { AuthLayout } from '../features/auth/AuthLayout'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { RouteError } from './RouteError'
-import { GuestOnly, HomeRedirect, RequireAbility, RequireAuth } from './guards'
+import { GuestOnly, HomeRoute, RequireAbility, RequireAuth } from './guards'
 
 /** Lazy-load a named page export so each area ships as its own chunk. */
 const page = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })))
+
+const LandingPage = page(() => import('../features/landing/LandingPage'), 'LandingPage')
 
 const CommunityDashboard = page(() => import('../features/community/CommunityDashboard'), 'CommunityDashboard')
 const CommunityMapPage = page(() => import('../features/map/CommunityMapPage'), 'CommunityMapPage')
@@ -54,7 +56,7 @@ export const router = createBrowserRouter([
   {
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <HomeRedirect /> },
+      { index: true, element: <HomeRoute landing={<LandingPage />} /> },
       {
         element: <GuestOnly />,
         children: [

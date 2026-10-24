@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { CalendarClock, Gift, Users } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
@@ -16,14 +17,20 @@ export function ProgressBar({ value, max, label }) {
         </span>
       </div>
       <div
-        className="mt-1.5 h-2 overflow-hidden rounded-full bg-canvas"
+        className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-canvas ring-1 ring-line ring-inset"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={Math.min(value, max)}
         aria-label={label}
       >
-        <div className="h-full rounded-full bg-brand-600 transition-[width]" style={{ width: `${percent}%` }} />
+        <div
+          className={clsx(
+            'h-full origin-left animate-grow-x rounded-full transition-[width] duration-500',
+            reached ? 'bg-gradient-to-r from-sun-400 to-coral-400' : 'bg-gradient-to-r from-brand-500 to-lagoon-500',
+          )}
+          style={{ width: `${percent}%` }}
+        />
       </div>
     </div>
   )
@@ -34,7 +41,7 @@ export function ChallengeCard({ challenge, to, timeZone }) {
   const ranked = challenge.scoring_method?.value !== 'goal_completion'
 
   return (
-    <Link to={to} className="card flex min-w-0 flex-col gap-3 p-4 transition-shadow hover:shadow-[var(--shadow-raised)]">
+    <Link to={to} className="card card-interactive flex min-w-0 flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={challenge.status} />
         <Badge tone={challenge.is_mission ? 'water' : 'neutral'}>{challenge.is_mission ? 'Mission' : challenge.type.label}</Badge>

@@ -43,7 +43,7 @@ export function LoginPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Sign in to EcoMap</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Sign in to EcoMap</h1>
       <p className="mt-1 text-sm text-muted">Report concerns and follow your MENRO office&apos;s response.</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Landmark, Plus } from 'lucide-react'
+import { ClipboardList, Flag, Landmark, Plus, Users } from 'lucide-react'
 import { BarList } from '../../components/charts/BarList'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -37,9 +37,9 @@ export function AdminOverviewPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Active municipalities" value={`${formatNumber(data.municipalities.active)} / ${formatNumber(data.municipalities.total)}`} icon={Landmark} to="/admin/municipalities" />
-        <StatCard label="Accounts" value={formatNumber(data.users.total)} hint={`${formatNumber(data.users.suspended)} suspended`} to="/admin/users" />
-        <StatCard label="Reports" value={formatNumber(data.reports.total)} hint={`${formatNumber(data.reports.pending_verification)} pending verification`} />
-        <StatCard label="Active challenges" value={formatNumber(data.active_challenges)} to="/admin/challenges" />
+        <StatCard label="Accounts" value={formatNumber(data.users.total)} hint={`${formatNumber(data.users.suspended)} suspended`} icon={Users} accent="water" to="/admin/users" />
+        <StatCard label="Reports" value={formatNumber(data.reports.total)} hint={`${formatNumber(data.reports.pending_verification)} pending verification`} icon={ClipboardList} accent="sun" />
+        <StatCard label="Active challenges" value={formatNumber(data.active_challenges)} icon={Flag} accent="coral" to="/admin/challenges" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">

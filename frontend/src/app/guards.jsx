@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { PageLoader } from '../components/ui/feedback'
 import { useAuth } from '../hooks/useAuth'
@@ -35,10 +36,12 @@ export function GuestOnly() {
   return <Outlet />
 }
 
-export function HomeRedirect() {
+/** Signed-in users go to their area; guests see the public landing page. */
+export function HomeRoute({ landing }) {
   const { user, isLoading } = useAuth()
 
   if (isLoading) return <PageLoader />
+  if (user) return <Navigate to={homePath(user)} replace />
 
-  return <Navigate to={user ? homePath(user) : '/login'} replace />
+  return <Suspense fallback={<PageLoader />}>{landing}</Suspense>
 }

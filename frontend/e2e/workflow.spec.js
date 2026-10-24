@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { authFile, settle, SPA_HEADERS } from './support'
+import { ACCOUNTS, authFile, settle, SPA_HEADERS } from './support'
 
 const PHOTO = resolve(import.meta.dirname, 'fixtures/sample-photo.jpg')
 
@@ -115,4 +115,25 @@ test('a MENRO administrator cannot read another municipality\'s report', async (
   await expect(page.getByText('We could not find that record.')).toBeVisible()
 
   await Promise.all([context.close(), adminContext.close()])
+})
+
+test('signing out ends the session and returns to the sign-in page', async ({ browser }) => {
+  // Sign in fresh so the shared stored sessions stay valid for other tests.
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto('/login')
+  await page.locator('input[name=email]').fill(ACCOUNTS.community)
+  await page.locator('input[name=password]').fill('password')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/app$/)
+
+  await page.getByRole('button', { name: /Account menu/ }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+
+  await page.goto('/app')
+  await expect(page).toHaveURL(/\/login\?redirect=/)
+
+  await context.close()
 })
