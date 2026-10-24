@@ -7,6 +7,7 @@ use App\Enums\ChallengeScope;
 use App\Enums\ChallengeStatus;
 use App\Enums\ChallengeType;
 use App\Enums\ScoringMethod;
+use Carbon\CarbonImmutable;
 use Database\Factories\ChallengeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,7 +16,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -26,8 +26,8 @@ use Illuminate\Support\Carbon;
  * @property ChallengeScope $scope
  * @property int|null $municipality_id
  * @property ChallengeStatus $status
- * @property Carbon $starts_at
- * @property Carbon $ends_at
+ * @property CarbonImmutable $starts_at
+ * @property CarbonImmutable $ends_at
  * @property bool $requires_enrollment
  * @property ChallengeMetric $metric
  * @property int $target_value
@@ -40,12 +40,12 @@ use Illuminate\Support\Carbon;
  * @property bool $is_demo
  * @property int|null $created_by_id
  * @property int|null $updated_by_id
- * @property Carbon|null $published_at
- * @property Carbon|null $paused_at
- * @property Carbon|null $completed_at
- * @property Carbon|null $archived_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $published_at
+ * @property CarbonImmutable|null $paused_at
+ * @property CarbonImmutable|null $completed_at
+ * @property CarbonImmutable|null $archived_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read Municipality|null $municipality
  * @property-read Badge|null $rewardBadge
  * @property-read User|null $createdBy

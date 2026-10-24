@@ -6,6 +6,7 @@ use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
 use App\Enums\LocationSource;
 use App\Services\Jurisdiction;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\EnvironmentalConcernFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,7 +18,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -35,12 +35,12 @@ use Illuminate\Support\Carbon;
  * @property ConcernPriority $priority
  * @property int|null $assigned_to_id
  * @property int|null $duplicate_of_id
- * @property Carbon $submitted_at
- * @property Carbon|null $verified_at
- * @property Carbon|null $resolved_at
+ * @property CarbonImmutable $submitted_at
+ * @property CarbonImmutable|null $verified_at
+ * @property CarbonImmutable|null $resolved_at
  * @property bool $is_demo
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read Municipality $municipality
  * @property-read Barangay|null $barangay
  * @property-read User $reporter

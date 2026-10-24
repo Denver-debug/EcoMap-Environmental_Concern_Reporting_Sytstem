@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use App\Enums\PointTransactionType;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -23,7 +23,7 @@ use LogicException;
  * @property string $reason
  * @property string $idempotency_key
  * @property int|null $created_by_id
- * @property Carbon $created_at
+ * @property CarbonImmutable $created_at
  * @property-read User $user
  * @property-read EnvironmentalConcern|null $concern
  * @property-read Challenge|null $challenge

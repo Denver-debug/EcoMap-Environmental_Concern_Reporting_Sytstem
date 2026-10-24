@@ -2,24 +2,24 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $challenge_id
  * @property int $user_id
  * @property int|null $barangay_id
- * @property Carbon $enrolled_at
+ * @property CarbonImmutable $enrolled_at
  * @property int $progress
- * @property Carbon|null $completed_at
- * @property Carbon|null $rewarded_at
+ * @property CarbonImmutable|null $completed_at
+ * @property CarbonImmutable|null $rewarded_at
  * @property int|null $final_rank
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read Challenge $challenge
  * @property-read User $user
  * @property-read Barangay|null $barangay

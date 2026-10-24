@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Enums\ResponseVisibility;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -16,9 +16,9 @@ use Illuminate\Support\Carbon;
  * @property int $responder_id
  * @property string $notes
  * @property ResponseVisibility $visibility
- * @property Carbon $responded_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable $responded_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read EnvironmentalConcern $concern
  * @property-read User $responder
  * @property-read Collection<int, ConcernEvidence> $evidence

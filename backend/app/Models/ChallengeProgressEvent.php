@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * Auditable source event behind a participant's progress. Unique per
@@ -18,8 +18,8 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property int|null $barangay_id
  * @property int $value
- * @property Carbon $occurred_at
- * @property Carbon $created_at
+ * @property CarbonImmutable $occurred_at
+ * @property CarbonImmutable $created_at
  * @property-read Challenge $challenge
  * @property-read EnvironmentalConcern $concern
  */

@@ -2,22 +2,22 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $environmental_concern_id
  * @property int $assigned_to_id
  * @property int|null $assigned_by_id
- * @property Carbon|null $target_date
+ * @property CarbonImmutable|null $target_date
  * @property string|null $note
- * @property Carbon $assigned_at
- * @property Carbon|null $ended_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable $assigned_at
+ * @property CarbonImmutable|null $ended_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read EnvironmentalConcern $concern
  * @property-read User $assignee
  * @property-read User|null $assignedBy

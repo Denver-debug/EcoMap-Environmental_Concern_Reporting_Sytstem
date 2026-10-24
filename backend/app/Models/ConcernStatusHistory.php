@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use App\Enums\ConcernStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -19,7 +19,7 @@ use LogicException;
  * @property int|null $changed_by_id
  * @property string|null $note
  * @property string|null $internal_note
- * @property Carbon $created_at
+ * @property CarbonImmutable $created_at
  * @property-read EnvironmentalConcern $concern
  * @property-read User|null $changedBy
  */

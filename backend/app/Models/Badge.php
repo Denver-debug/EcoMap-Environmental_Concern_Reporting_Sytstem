@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BadgeCriteria;
+use Carbon\CarbonImmutable;
 use Database\Factories\BadgeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -10,7 +11,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -21,8 +21,8 @@ use Illuminate\Support\Carbon;
  * @property BadgeCriteria $criteria_type
  * @property int $threshold
  * @property bool $is_active
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['name', 'slug', 'description', 'icon', 'criteria_type', 'threshold', 'is_active'])]
 class Badge extends Model

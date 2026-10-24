@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -19,7 +19,7 @@ use LogicException;
  * @property int|null $changed_by_id
  * @property array<string, mixed>|null $changes
  * @property array<string, mixed> $snapshot
- * @property Carbon $created_at
+ * @property CarbonImmutable $created_at
  * @property-read Challenge $challenge
  * @property-read User|null $changedBy
  */

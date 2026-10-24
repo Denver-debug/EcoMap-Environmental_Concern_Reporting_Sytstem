@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use App\Enums\RoleSlug;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * Lookup table for the fixed set of platform roles. Rows are seeded from
@@ -17,8 +17,8 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $scope
  * @property string|null $description
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['slug', 'name', 'scope', 'description'])]
 class Role extends Model

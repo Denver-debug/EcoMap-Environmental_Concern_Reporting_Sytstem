@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -21,7 +21,7 @@ use LogicException;
  * @property int|null $subject_id
  * @property array<string, mixed>|null $properties
  * @property string|null $ip_address
- * @property Carbon $created_at
+ * @property CarbonImmutable $created_at
  * @property-read User|null $actor
  * @property-read Municipality|null $municipality
  */
