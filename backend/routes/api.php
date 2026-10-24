@@ -3,9 +3,12 @@
 use App\Http\Controllers\Api\Auth\CurrentUserController;
 use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\Auth\SessionController;
+use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ConcernCategoryController;
 use App\Http\Controllers\Api\EvidenceController;
 use App\Http\Controllers\Api\GamificationController;
+use App\Http\Controllers\Api\Manage\ChallengeActivityController;
+use App\Http\Controllers\Api\Manage\ChallengeController as ManageChallengeController;
 use App\Http\Controllers\Api\Menro\ConcernAssignmentController;
 use App\Http\Controllers\Api\Menro\ConcernController as MenroConcernController;
 use App\Http\Controllers\Api\Menro\ConcernReopenController;
@@ -64,6 +67,25 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/gamification/transactions', [GamificationController::class, 'transactions'])->name('api.gamification.transactions');
     Route::get('/badges', [GamificationController::class, 'badges'])->name('api.badges.index');
     Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
+
+    // Challenges and missions open to the signed-in user.
+    Route::get('/challenges', [ChallengeController::class, 'index'])->name('api.challenges.index');
+    Route::get('/challenges/{challenge}', [ChallengeController::class, 'show'])->name('api.challenges.show');
+    Route::post('/challenges/{challenge}/participation', [ChallengeController::class, 'enroll'])->name('api.challenges.enroll');
+    Route::delete('/challenges/{challenge}/participation', [ChallengeController::class, 'withdraw'])->name('api.challenges.withdraw');
+
+    // Challenge administration (system and MENRO administrators).
+    Route::prefix('manage')->name('api.manage.')->group(function () {
+        Route::get('/challenges', [ManageChallengeController::class, 'index'])->name('challenges.index');
+        Route::post('/challenges', [ManageChallengeController::class, 'store'])->name('challenges.store');
+        Route::get('/challenges/{challenge}', [ManageChallengeController::class, 'show'])->name('challenges.show');
+        Route::put('/challenges/{challenge}', [ManageChallengeController::class, 'update'])->name('challenges.update');
+        Route::post('/challenges/{challenge}/transitions', [ChallengeActivityController::class, 'transition'])->name('challenges.transitions.store');
+        Route::post('/challenges/{challenge}/duplicate', [ChallengeActivityController::class, 'duplicate'])->name('challenges.duplicate');
+        Route::get('/challenges/{challenge}/participants', [ChallengeActivityController::class, 'participants'])->name('challenges.participants');
+        Route::get('/challenges/{challenge}/revisions', [ChallengeActivityController::class, 'revisions'])->name('challenges.revisions');
+        Route::get('/challenges/{challenge}/rewards', [ChallengeActivityController::class, 'rewards'])->name('challenges.rewards');
+    });
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('api.notifications.index');
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('api.notifications.unread');
