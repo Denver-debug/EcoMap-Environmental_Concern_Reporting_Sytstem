@@ -93,7 +93,7 @@ export function CommunityMapPage() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className={`${showFilters ? 'block' : 'hidden'} lg:block`} aria-label="Map filters">
           <Card bodyClassName="space-y-3 p-4">
             <FilterSelect

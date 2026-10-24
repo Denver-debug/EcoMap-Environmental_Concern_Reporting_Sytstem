@@ -82,7 +82,7 @@ export function PointAdjustmentForm({ municipalityId }) {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
         <TextField
           label="Points"
           type="number"

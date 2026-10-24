@@ -212,11 +212,11 @@ function MunicipalityForm({ municipality, geography, onSaved }) {
       className="space-y-5"
     >
       <FormError error={save.error} />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Municipality" actions={<Button variant="ghost" size="sm" icon={Plus} onClick={() => setAdding(true)}>Province / district</Button>}>
           <div className="space-y-4">
             <TextField label="Name" required value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} error={fieldError('name')} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SelectField
                 label="Province"
                 required
@@ -249,7 +249,7 @@ function MunicipalityForm({ municipality, geography, onSaved }) {
         <Card title="MENRO office">
           <div className="space-y-4">
             <TextField label="Office name" required value={values.office.name} onChange={(event) => setValues({ ...values, office: { ...values.office, name: event.target.value } })} error={fieldError('office.name')} placeholder={`MENRO ${values.name}`} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label="Email" type="email" value={values.office.email} onChange={(event) => setValues({ ...values, office: { ...values.office, email: event.target.value } })} error={fieldError('office.email')} />
               <TextField label="Phone" type="tel" value={values.office.phone} onChange={(event) => setValues({ ...values, office: { ...values.office, phone: event.target.value } })} error={fieldError('office.phone')} />
             </div>

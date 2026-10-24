@@ -224,7 +224,7 @@ function RolesModal({ user, onClose, roleOptions, geography, defaultOffice }) {
 
       <div className="mt-5 space-y-3 border-t border-line pt-4">
         <h3 className="text-sm font-semibold">Grant a role</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SelectField label="Role" value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} options={roleOptions} error={errors('role')} />
           <RoleScopeFields role={values.role} values={values} setValues={setValues} geography={geography} errors={errors} />
         </div>

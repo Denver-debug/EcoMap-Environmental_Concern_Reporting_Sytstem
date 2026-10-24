@@ -49,7 +49,7 @@ export function ProfileForm({ showResidence = true }) {
           save.mutate()
         }}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="Full name" required autoComplete="name" value={values.name} onChange={set('name')} error={fieldError('name')} />
           <TextField label="Email" type="email" required autoComplete="email" value={values.email} onChange={set('email')} error={fieldError('email')} />
           <TextField label="Mobile number" type="tel" autoComplete="tel" value={values.phone} onChange={set('phone')} error={fieldError('phone')} />
@@ -110,7 +110,7 @@ export function PasswordForm() {
         }}
       >
         <TextField label="Current password" type="password" autoComplete="current-password" required value={values.current_password} onChange={set('current_password')} error={fieldError('current_password')} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="New password" type="password" autoComplete="new-password" required value={values.password} onChange={set('password')} error={fieldError('password')} />
           <TextField label="Confirm new password" type="password" autoComplete="new-password" required value={values.password_confirmation} onChange={set('password_confirmation')} />
         </div>

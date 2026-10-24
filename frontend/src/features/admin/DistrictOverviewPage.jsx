@@ -40,7 +40,7 @@ export function DistrictOverviewPage({ title = 'District overview' }) {
         <StatCard label="Participants" value={formatNumber(data.totals.participants)} hint="Residents who earned EcoPoints" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Card title="Report volume by municipality">
           <BarList items={onboarded.map((row) => ({ key: row.id, label: row.name, count: row.total }))} label="Reports by municipality" emptyText="No onboarded municipalities yet." />
         </Card>

@@ -42,7 +42,7 @@ export function AdminOverviewPage() {
         <StatCard label="Active challenges" value={formatNumber(data.active_challenges)} to="/admin/challenges" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Card title="Accounts by role" actions={<CardLink to="/admin/users">Manage users</CardLink>}>
           <BarList items={data.users.by_role.map((role) => ({ key: role.slug, label: role.label, count: role.count }))} label="Accounts by role" />
         </Card>

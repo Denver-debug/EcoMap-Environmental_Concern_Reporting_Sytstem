@@ -153,7 +153,7 @@ export function ReportFormPage() {
 
         <Card title="Location" description={municipalityName && values.barangay_id ? `${barangays.data?.find((item) => String(item.id) === String(values.barangay_id))?.name ?? ''}, ${municipalityName}` : undefined}>
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SelectField
                 label="Municipality"
                 required

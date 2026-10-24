@@ -46,7 +46,7 @@ export function ReportDetailPage() {
         <DemoBanner show={data.is_demo} className="mt-1" />
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2">

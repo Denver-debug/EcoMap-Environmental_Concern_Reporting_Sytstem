@@ -111,7 +111,9 @@ async function request(method, path, { body, params, signal, retry = true } = {}
     const message =
       response.status >= 500
         ? 'Something went wrong on our side. Please try again.'
-        : (data?.message ?? DEFAULT_MESSAGES[response.status] ?? 'The request could not be completed.')
+        : response.status === 404
+          ? DEFAULT_MESSAGES[404]
+          : (data?.message ?? DEFAULT_MESSAGES[response.status] ?? 'The request could not be completed.')
     throw new ApiError(response.status, message, data?.errors ?? {})
   }
 

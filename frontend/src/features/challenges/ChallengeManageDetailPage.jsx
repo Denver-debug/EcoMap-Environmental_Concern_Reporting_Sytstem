@@ -262,7 +262,7 @@ export function ChallengeManageDetailPage({ basePath }) {
 
       <Card>
         {tab === 'overview' && (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div>
               <h2 className="text-sm font-semibold text-ink">Description</h2>
               <p className="mt-1 text-sm leading-6 break-words whitespace-pre-line text-ink-soft">{data.description}</p>

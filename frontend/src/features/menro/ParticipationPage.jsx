@@ -23,15 +23,15 @@ export function ParticipationPage() {
   })
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <PageHeader title="Participation & gamification" subtitle={`${municipality?.name ?? ''} · EcoPoints, rankings, and challenge activity`} />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Community leaderboard" description="Only verified reports and completed challenges earn points.">
           <LeaderboardPanel municipalityId={municipality?.id} />
         </Card>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Card title="Active challenges" actions={<CardLink to="/menro/challenges">Manage challenges</CardLink>}>
             {challenges.data?.length ? (
               <ul className="divide-y divide-line">

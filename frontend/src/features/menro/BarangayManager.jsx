@@ -131,7 +131,7 @@ export function BarangayManager({ municipalityId }) {
       {barangays.isLoading ? (
         <SkeletonList rows={4} />
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((barangay) => (
             <li key={barangay.id} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
               <span className="min-w-0 flex-1">

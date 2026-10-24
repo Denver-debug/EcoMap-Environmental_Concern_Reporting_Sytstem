@@ -71,7 +71,7 @@ export function AuditLogPage() {
           <>
             <ol className={`divide-y divide-line ${logs.isFetching ? 'opacity-70' : ''}`}>
               {logs.data.data.map((log) => (
-                <li key={log.id} className="grid gap-1 py-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
+                <li key={log.id} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
                   <p className="text-xs text-muted">{formatDateTime(log.created_at, undefined, { withYear: true })}</p>
                   <div className="min-w-0">
                     <p className="text-sm">

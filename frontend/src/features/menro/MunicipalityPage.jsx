@@ -45,7 +45,7 @@ function OfficeForm({ office, municipalityId }) {
         }}
       >
         <TextField label="Office name" required value={values.name} onChange={set('name')} error={fieldError('name')} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="Email" type="email" value={values.email} onChange={set('email')} error={fieldError('email')} />
           <TextField label="Phone" type="tel" value={values.phone} onChange={set('phone')} error={fieldError('phone')} />
         </div>
@@ -80,7 +80,7 @@ export function MunicipalityPage() {
     <div className="space-y-5">
       <PageHeader title="Municipality & barangays" subtitle={`${data.name}${data.province ? `, ${data.province.name}` : ''}${data.district ? ` · ${data.district.name}` : ''}`} />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <OfficeForm key={data.office?.id ?? 'new'} office={data.office} municipalityId={municipality.id} />
         <Card title="Geographic coverage">
           <MunicipalityMap config={config.data} className="h-64" label={coverageLabel(config.data)} />

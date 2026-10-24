@@ -71,7 +71,7 @@ export function ChallengeDetailPage() {
         <DemoBanner show={data.is_demo} />
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <Card title="About this challenge">
             <p className="text-sm leading-6 break-words whitespace-pre-line text-ink-soft">{data.description}</p>

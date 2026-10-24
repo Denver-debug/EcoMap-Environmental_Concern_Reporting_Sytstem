@@ -238,7 +238,7 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
           event.preventDefault()
           save.mutate()
         }}
-        className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
+        className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
       >
         <div className="min-w-0 space-y-5">
           <FormError error={save.error} />
@@ -254,7 +254,7 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
 
           <Card title="Type & scope">
             <fieldset disabled={rulesLocked} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectField
                   label="Challenge type"
                   required
@@ -299,7 +299,7 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
           </Card>
 
           <Card title="Schedule" description={`Times are in ${timeZone}.`}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label="Starts" type="datetime-local" required disabled={rulesLocked} value={values.starts_local} onChange={set('starts_local')} error={fieldError('starts_at')} />
               <TextField label="Ends" type="datetime-local" required value={values.ends_local} onChange={set('ends_local')} error={fieldError('ends_at')} hint={rulesLocked ? 'Can be extended, not shortened.' : undefined} />
             </div>
@@ -307,7 +307,7 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
 
           <Card title="Goal & rewards">
             <fieldset disabled={rulesLocked} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SelectField label="What counts" required value={values.metric} onChange={set('metric')} options={CHALLENGE_METRICS} error={fieldError('metric')} />
                 <TextField label="Target" type="number" min={1} max={1000} required value={values.target_value} onChange={set('target_value')} error={fieldError('target_value')} />
                 <SelectField label="Scoring" required value={values.scoring_method} onChange={set('scoring_method')} options={SCORING_METHODS} error={fieldError('scoring_method')} className="sm:col-span-2" />

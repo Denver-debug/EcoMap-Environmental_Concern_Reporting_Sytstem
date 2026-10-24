@@ -76,7 +76,7 @@ export function ProfilePage() {
         <StatCard label="Badges" value={formatNumber(earned)} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="EcoPoints history" description="An auditable record: each verified report is credited once.">
           <PointsHistory timeZone={timeZone} />
         </Card>
@@ -85,7 +85,7 @@ export function ProfilePage() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ProfileForm />
         <PasswordForm />
       </div>

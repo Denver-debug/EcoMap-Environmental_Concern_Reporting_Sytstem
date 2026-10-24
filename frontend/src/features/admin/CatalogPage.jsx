@@ -67,7 +67,7 @@ function CatalogModal({ kind, item, onClose }) {
       <div className="space-y-4">
         <TextField label="Name" required value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} error={errors('name')} />
         <TextField label="Description" required={isBadge} value={values.description} onChange={(event) => setValues({ ...values, description: event.target.value })} error={errors('description')} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SelectField label="Icon" value={values.icon} onChange={(event) => setValues({ ...values, icon: event.target.value })} options={ICON_OPTIONS.map((name) => ({ value: name, label: name }))} error={errors('icon')} />
           {isBadge ? (
             <TextField label="Threshold" type="number" min={1} value={values.threshold} onChange={(event) => setValues({ ...values, threshold: event.target.value })} error={errors('threshold')} />

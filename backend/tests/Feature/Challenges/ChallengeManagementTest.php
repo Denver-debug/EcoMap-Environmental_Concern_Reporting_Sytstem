@@ -141,8 +141,9 @@ describe('edit', function () {
             ->assertJsonPath('data.target_value', 5)
             ->assertJsonPath('data.rules_version', 1);
 
+        // MySQL's JSON type normalizes key order, so compare without order.
         $revision = ChallengeRevision::query()->where('challenge_id', $challenge->id)->where('change_type', 'updated')->sole();
-        expect($revision->changes['target_value'])->toBe(['from' => 3, 'to' => 5])
+        expect($revision->changes['target_value'])->toEqual(['from' => 3, 'to' => 5])
             ->and($revision->changed_by_id)->toBe($this->menroAdmin->id);
     });
 

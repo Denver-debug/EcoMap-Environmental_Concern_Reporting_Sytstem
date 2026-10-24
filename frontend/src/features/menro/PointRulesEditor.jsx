@@ -21,7 +21,7 @@ function RuleRow({ rule, municipalityId, editable }) {
   })
 
   return (
-    <li className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto_auto] sm:items-end">
+    <li className="grid grid-cols-1 gap-3 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto_auto] sm:items-end">
       <div className="min-w-0">
         <p className="text-sm font-semibold text-ink">{rule.label}</p>
         <p className="text-xs text-muted">

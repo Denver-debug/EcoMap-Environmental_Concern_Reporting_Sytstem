@@ -52,7 +52,7 @@ export function MissionsPage() {
             <ErrorState error={challenges.error} onRetry={challenges.refetch} />
           ) : challenges.data?.data?.length ? (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {challenges.data.data.map((challenge) => (
                   <ChallengeCard key={challenge.id} challenge={challenge} to={`/app/missions/${challenge.id}`} timeZone={timeZone} />
                 ))}

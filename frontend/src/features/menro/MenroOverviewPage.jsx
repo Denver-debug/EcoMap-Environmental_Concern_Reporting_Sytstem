@@ -86,7 +86,7 @@ export function MenroOverviewPage() {
         <StatCard label="Resolved" value={formatNumber(stats.resolved)} hint={resolvedShare === null ? 'No reports yet' : `${formatPercent(resolvedShare)} of all reports`} to="/menro/concerns?status=resolved" />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Card title={`${municipality.name} environmental concern map`} className="xl:col-span-1" actions={<CardLink to="/menro/analytics">GIS & analytics</CardLink>}>
           <MunicipalityMap
             config={config.data}

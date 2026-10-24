@@ -487,7 +487,7 @@ export function ConcernWorkspacePage() {
         </Notice>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <div className="min-w-0 space-y-5">
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2">

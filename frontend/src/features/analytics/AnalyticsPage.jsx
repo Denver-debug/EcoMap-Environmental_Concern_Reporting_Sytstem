@@ -148,7 +148,7 @@ export function AnalyticsPage() {
         />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card
           title="Concern map"
           description={can('access_menro') ? 'Report markers and frequently reported locations' : 'Frequently reported locations (aggregated, no individual reports)'}
@@ -177,7 +177,7 @@ export function AnalyticsPage() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card title="By category">
           <BarList items={data.by_category.map((item) => ({ key: item.id, label: item.name, count: item.count }))} label="Reports by category" />
         </Card>
@@ -201,7 +201,7 @@ export function AnalyticsPage() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card
           title="Reports by barangay"
           actions={

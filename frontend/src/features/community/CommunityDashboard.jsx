@@ -64,7 +64,7 @@ export function CommunityDashboard() {
         </Notice>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <section className="rounded-[var(--radius-card)] bg-forest-900 p-5 text-white sm:p-6">
             <h2 className="text-xl leading-snug font-semibold text-white sm:text-2xl">
