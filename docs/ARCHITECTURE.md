@@ -1,0 +1,214 @@
+# EcoMap architecture
+
+This document explains how EcoMap is put together and the rules it enforces. It is written for developers maintaining the system and for reviewers evaluating its design.
+
+## Overview
+
+```
+Browser (React SPA)  ──/api, /sanctum──▶  Laravel 13 API  ──▶  MySQL 8
+   TanStack Query                         Policies + Jurisdiction
+   React Router                           Workflow / ledger / challenge services
+   Leaflet + OpenStreetMap                Private evidence storage (local disk)
+```
+
+- **One platform, many offices.** Municipalities, MENRO offices, barangays, categories, badges, point rules, and challenges are all data. Adding a municipality is an administrative task (`/admin/municipalities/new`), not a code change. MENRO Gloria is simply the seeded default (`ECOMAP_DEFAULT_MUNICIPALITY=gloria`).
+- **The server is the security boundary.** The SPA hides navigation the user cannot use, but every endpoint authorizes and scopes on its own.
+- **Domain logic lives in services.** Controllers validate input, authorize, call a service, and return an API Resource:
+  - `ConcernWorkflowService`: report lifecycle
+  - `PointLedger`: EcoPoints
+  - `BadgeEvaluator`: badges
+  - `Challenges\*`: challenge management, lifecycle, progress, and rewards
+  - `AnalyticsService`: statistics
+  - `Jurisdiction`: tenancy
+
+## Roles and permissions
+
+Roles are rows in `roles` (fixed slugs) assigned through `role_assignments`. An assignment is scoped to a MENRO office (office roles), a district (district administrator), or nothing (platform and community roles). A user may hold several roles, including office roles in several offices.
+
+The permission matrix is defined in code (`AppServiceProvider` gates and `app/Policies`), so administrators can assign roles but cannot invent permissions.
+
+| Capability | System admin | District admin | MENRO admin | MENRO staff | Community |
+|---|---|---|---|---|---|
+| Submit reports, view own reports | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Public map (verified reports, rounded coordinates) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| View all reports of a municipality | all | – | own office | – | – |
+| View reports assigned to them | ✓ | – | ✓ | ✓ | – |
+| Reporter contact details | ✓ | – | own office | – | – |
+| Internal notes, assignment history, response photos | ✓ | – | own office | assigned reports | – |
+| Verify, reject, mark duplicate, assign, prioritise, reopen | ✓ | – | own office | – | – |
+| Record responses, start work, resolve | ✓ | – | own office | currently assigned | – |
+| Dashboard | all | – | own office | own workload | – |
+| Aggregate analytics | all | own district | own office | own office | – |
+| CSV export (no reporter identity) | ✓ | – | own office | – | – |
+| Challenges: platform scope | ✓ | – | view only | – | – |
+| Challenges: municipality or barangay scope | ✓ | – | own office | – | – |
+| Barangays, office details, point rules, point adjustments | ✓ | – | own office | – | – |
+| Municipalities, boundaries, categories, badges | ✓ | – | – | – | – |
+| Create accounts and grant roles | any role | – | MENRO Staff in own office only | – | – |
+| Audit log | all | – | own office | – | – |
+
+**Privilege-escalation guards** (`RoleAssignmentService`):
+- Only system administrators grant administrative or district roles.
+- MENRO administrators may only create staff in their own office, and only manage accounts that hold no administrative role.
+- Nobody can suspend their own account or remove their own system administrator role.
+- The last system administrator cannot be removed.
+
+## Tenancy and isolation
+
+`App\Services\Jurisdiction` is the single definition of scope:
+
+- `managedMunicipalityIds()`: municipalities the user administers. `null` means unrestricted (system administrator).
+- `officeMunicipalityIds()`: municipalities where the user works as administrator or staff.
+- `analyticsMunicipalityIds()`: the above, plus every municipality in the user's districts.
+- `scopeConcerns()`: the query a user's report lists run through. It returns:
+  - the user's own reports,
+  - all reports in municipalities they administer, and
+  - for staff, the reports currently or previously assigned to them.
+
+Policies use the same service for single records, so lists and record checks never disagree.
+
+Additional rules:
+- **Existence is not revealed.** A report, evidence file, or challenge outside the user's scope returns **404** rather than 403. API 404 responses never include model names.
+- **Data integrity in the database.** A composite foreign key `(barangay_id, municipality_id) → barangays(id, municipality_id)` makes it impossible to store a report, or a resident, with a barangay from another municipality. Challenge barangays are validated against the challenge's municipality.
+- **Scoped challenges.** Municipality challenges count only reports from that municipality, and barangay challenges only reports located in the selected barangays.
+
+## Report workflow
+
+```
+Submitted ──▶ Under Verification ──▶ Verified ──▶ Assigned ──▶ In Progress ──▶ Resolved
+    │                │                                                          │
+    ├──▶ Rejected ◀──┤                                     (reopen) ◀───────────┘
+    └──▶ Duplicate ◀─┘
+Rejected / Duplicate ──(reopen)──▶ Under Verification
+```
+
+`ConcernStatus::allowedTransitions()` defines the allowed moves, and `ConcernWorkflowService` enforces them. Each operation:
+
+1. locks the report row (`SELECT … FOR UPDATE`);
+2. validates the transition and its requirements:
+   - rejection needs a reason the reporter can read;
+   - a duplicate must link to an open or resolved report from the same municipality;
+   - an assignee must be active personnel of that municipality's office;
+   - resolution needs at least one photo and two confirmations;
+3. writes a `concern_status_histories` row: who acted and when, a reporter-visible note, and an optional internal note;
+4. updates the denormalized columns (`status`, `assigned_to_id`, `verified_at`, `resolved_at`) in the same transaction;
+5. writes an activity log entry;
+6. dispatches `ConcernStatusChanged`. Its listeners run synchronously inside the transaction and handle reporter and office notifications, EcoPoints, and challenge progress.
+
+Reassignment ends the open assignment and starts a new one; the full history is kept. Reopening a resolved report supersedes its resolution rather than deleting it.
+
+**Evidence photos:**
+- Stored on the private `local` disk with random file names.
+- Every image is **decoded and re-encoded with GD**. This strips EXIF metadata, including GPS tags, and rejects files that are not real images. Phone orientation is applied before re-encoding.
+- Files are served only through `GET /api/evidence/{id}` after a policy check.
+- Reporters see their own photos, resolution evidence, and photos attached to public responses. Internal response photos are personnel-only.
+- If the transaction fails, files already written are deleted.
+
+**Needs attention** (dashboard and filter) is defined in `config/ecomap.php`. A report needs attention when any of these is true:
+- it has been Submitted or Under Verification for more than 48 hours;
+- it is Assigned or In Progress past its target date;
+- it is Assigned or In Progress with no response in 72 hours;
+- MENRO personnel flagged it high priority.
+
+## EcoPoints and badges
+
+- **Ledger.** `eco_point_transactions` is an append-only ledger. The model refuses updates and deletes, and a balance is always `SUM(points)`.
+- **Idempotency.** Every entry carries a unique `idempotency_key` derived from its source event, for example `concern:42:report_verified` or `challenge:7:user:15`. A retried request, reopened report, or repeated scheduler run cannot pay twice; the unique index is the final guard.
+- **What earns points:**
+  - **Verification earns points.** The default is +25. A municipality rule in `point_rules` overrides the platform default, and an inactive rule pays nothing.
+  - **Nothing else does:** submission, rejected reports, duplicate reports, and suspended accounts never earn points. Resolution pays only if an administrator configures a resolution rule; the default is 0.
+- **Rule changes.** Changing a rule affects future events only.
+- **Adjustments.** Manual corrections are signed adjustment entries with a mandatory reason, recorded in the activity log.
+- **Badges.** `BadgeEvaluator` awards badges from server-side metrics: verified reports, resolved reports, points earned, challenges completed. A unique index ensures each badge is earned once. "Manual" badges are awarded only as challenge rewards.
+- **Leaderboards.** Leaderboards show public display names only (first name and last initial).
+
+## Dynamic challenges
+
+Challenges are database records managed from the UI.
+
+- **Types:** Verified Reporting, Community Participation, Barangay Eco Challenge, Time-Bound Mission, and Custom. Missions are challenges of type `time_bound_mission`.
+- **Custom challenges** combine predefined, server-calculated parts; no administrator-supplied code is ever executed:
+  - **metrics:** verified reports, verified reports with photo evidence, resolved reports, or distinct categories;
+  - **filters:** categories and barangays;
+  - **scoring:** goal completion, ranked individuals, or the leading barangay;
+  - **limits:** reward limits and daily caps.
+
+### Lifecycle
+
+```
+Draft ──▶ Scheduled ──▶ Active ⇄ Paused ──▶ Completed ──▶ Archived
+  │  ▲         │                                ▲
+  │  └─────────┘ (unpublish)                    │
+  └──▶ Active (publish after start) ────────────┘ (end, or end date passes)
+Draft ──▶ Archived (discard)
+```
+
+`ChallengeLifecycleService` runs the lifecycle:
+- **Manual actions:** publish, unpublish, start now, pause, resume, end, archive.
+- **Automatic transitions:** `syncDue()` activates challenges whose start time has arrived and completes those whose end has passed. It runs every minute from the scheduler (`ecomap:sync-challenges`) and before challenge lists load.
+- Every change locks the row and re-checks the status, so repeated or overlapping runs are harmless.
+
+### Progress and fairness
+
+- **What counts.** Progress comes only from reports reaching the metric's trigger status (Verified, or Resolved for "resolved reports"). The challenge must be **active**, and the report must be submitted within the challenge window. The scope, category, and barangay filters must match. Enrollment is required when configured, and reports submitted before joining do not count. Daily caps apply.
+- **No double counting.** A unique `(challenge_id, environmental_concern_id)` index means a report counts at most once.
+- **Client input is ignored.** Progress, completion, and points sent by the client are never used.
+- **Rewards.** Goal rewards are paid immediately to the first N completers. Ranked rewards are paid at completion. Both go through the idempotent ledger.
+- **Rule lock.** Rules lock once a challenge is live. Only the title, description, instructions, and an end-date extension remain editable; changing the rules requires duplicating the challenge.
+- **History.** Every create, edit, and status change writes an immutable `challenge_revisions` row with a diff and a full rule snapshot. Completion writes a final snapshot of the configuration and standings, so past results stay explainable after settings change.
+
+## Analytics
+
+`AnalyticsService` derives every figure from queries, with fixed counting rules:
+- each report is counted once, under its current status;
+- "pending verification" means Submitted plus Under Verification;
+- Rejected and Duplicate reports are reported separately.
+
+Available figures:
+- monthly trends;
+- median verification and resolution times (from `submitted_at`, `verified_at`, `resolved_at`);
+- barangay breakdowns;
+- hotspots, meaning reports grouped on a roughly 500 m grid and labelled as concentration, not cause;
+- challenge participation.
+
+District comparisons are aggregate-only. CSV exports omit reporter identity and neutralise spreadsheet formulas.
+
+## GIS
+
+- **Configuration.** Map configuration comes from the database: center, default zoom, and optional GeoJSON boundaries for municipalities and barangays. No coordinates are hard-coded in components. Unverified boundaries are labelled illustrative, and every map carries "Approximate pins · No live GPS tracking" notes.
+- **Location checks.** A report location must fall inside the municipality's boundary when one is configured, otherwise within `ECOMAP_MAX_REPORT_DISTANCE_KM` of its center. Point-in-polygon runs in PHP (`GeoLocator`), so behaviour is identical on MySQL and SQLite.
+- **Public map privacy.** The public map shows only verified-or-later reports, rounds coordinates to 3 decimals (about 110 m), and omits reporter identity, descriptions, and photos.
+- **Device location.** Location is requested only when the reporter taps "Use my location". Manual pin placement and typed coordinates always remain available.
+
+## Security and privacy checklist
+
+- Passwords use bcrypt (the `hashed` cast). Login, registration, and report submission are rate-limited.
+- Sanctum SPA sessions use CSRF protection (the XSRF cookie becomes a header). CORS is limited to configured origins with credentials.
+- Suspended accounts are signed out on their next request.
+- Form Requests or inline validation guard every write. Model `#[Fillable]` lists block mass assignment, and status, roles, points, and progress are never mass-assignable.
+- Photos are re-encoded server-side and stored privately behind a policy check.
+- Audit logs, status histories, ledger entries, and challenge revisions are append-only at the model level.
+- API errors never expose stack traces (`APP_DEBUG=false` in production), SQL, storage paths, or model names.
+- No secrets ship in the frontend bundle; only `VITE_*` variables are public.
+
+## Frontend structure
+
+```
+frontend/src/
+├── app/             providers (auth, staff municipality, toasts), router, guards
+├── components/
+│   ├── ui/          buttons, form fields, cards, badges, modal, tabs, tables, photo picker
+│   ├── layout/      community shell (bottom nav on phones), staff shell (sidebar/drawer)
+│   ├── map/         MunicipalityMap, LocationPicker, MapLegend
+│   └── charts/      BarList, TrendChart (palette validated for colour-vision deficiency)
+├── features/        auth, community, reports, map, gamification, notifications,
+│                    menro, analytics, challenges, admin
+├── hooks/           useAuth, useStaffMunicipality, useGeolocation, ...
+└── lib/             API client, formatting, status vocabulary, shared queries
+```
+
+**Responsive design.** Layouts are mobile-first.
+- Community users get a bottom navigation on phones; staff get a drawer below 1024 px and a persistent sidebar above.
+- Wide tables become stacked cards below 768 px, and filter panels fold away on phones.
+- Maps resize with their container.
+- Playwright verifies that there is no horizontal overflow at 320 to 1440 px.

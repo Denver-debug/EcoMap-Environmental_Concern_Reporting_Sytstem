@@ -26,8 +26,8 @@ const DESKTOP_NAV = [
 ]
 
 /**
- * Community shell: top bar with navigation on larger screens, and a
- * thumb-friendly bottom navigation on phones.
+ * Community shell: top bar with navigation on laptops and desktops, and a
+ * thumb-friendly bottom navigation on phones and tablets.
  */
 export function CommunityLayout() {
   const { user } = useAuth()
@@ -44,7 +44,7 @@ export function CommunityLayout() {
             <Logo />
           </Link>
 
-          <nav aria-label="Main" className="ml-6 hidden flex-1 items-center gap-1 md:flex">
+          <nav aria-label="Main" className="ml-6 hidden flex-1 items-center gap-1 lg:flex">
             {DESKTOP_NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -65,7 +65,7 @@ export function CommunityLayout() {
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <Link
               to="/app/report"
-              className="hidden min-h-10 items-center gap-2 rounded-lg bg-brand-600 px-3.5 text-sm font-semibold text-white hover:bg-brand-700 md:inline-flex"
+              className="hidden min-h-10 items-center gap-2 rounded-lg bg-brand-600 px-3.5 text-sm font-semibold text-white hover:bg-brand-700 lg:inline-flex"
             >
               <CirclePlus aria-hidden="true" className="size-4" />
               Report concern
@@ -76,7 +76,7 @@ export function CommunityLayout() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 md:pb-12">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:pb-12">
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>
@@ -84,7 +84,7 @@ export function CommunityLayout() {
 
       <nav
         aria-label="Main"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-white/95 backdrop-blur md:hidden"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-white/95 backdrop-blur lg:hidden"
       >
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {NAV.map((item) => (

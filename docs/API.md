@@ -1,0 +1,210 @@
+# EcoMap REST API
+
+All endpoints live under `/api` and exchange JSON. Run `php artisan route:list --path=api` in `backend/` for the authoritative list.
+
+## Conventions
+
+- **Authentication.** Laravel Sanctum stateful (cookie) sessions.
+  1. Call `GET /sanctum/csrf-cookie` once.
+  2. Send the `XSRF-TOKEN` cookie value back as the `X-XSRF-TOKEN` header on every write.
+  3. Send credentials (cookies) with every request.
+  4. Requests must come from an origin listed in `SANCTUM_STATEFUL_DOMAINS` (the `Referer` or `Origin` header).
+- **Status codes:**
+
+  | Code | Meaning |
+  |---|---|
+  | `200` / `201` / `204` | Success |
+  | `401` | Not signed in (always JSON) |
+  | `403` | Signed in but not permitted |
+  | `404` | Missing, *or outside the user's jurisdiction*. Existence is never revealed, and the body is always `{"message": "Not found."}` |
+  | `419` | CSRF token expired |
+  | `422` | Validation failed: `{ "message": "…", "errors": { "field": ["…"] } }` |
+  | `429` | Rate limited |
+
+- **Pagination.** Lists use Laravel's paginator (`data`, `links`, `meta.current_page`, `meta.last_page`, `meta.total`) with `page` and `per_page` parameters.
+- **Time.** Timestamps are ISO 8601 in UTC. Each municipality has a `timezone` for display.
+- **Status values:** `{ value, label, group }`. Report statuses are `submitted`, `under_verification`, `verified`, `assigned`, `in_progress`, `resolved`, `rejected`, `duplicate`.
+- **Server-calculated fields.** The client never supplies status, roles, points, or challenge progress; such fields are ignored.
+
+### Rate limits
+
+| Limiter | Limit |
+|---|---|
+| Login | 5 per minute per email and IP |
+| Registration | 5 per minute per IP |
+| Report submission | 10 per hour per user |
+| Workflow actions | 60 per minute per user |
+| Other API calls | 240 per minute per user |
+
+## Public directory
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Liveness check |
+| GET | `/municipalities` | Active municipalities with province, district, office, and map center (no boundary payloads) |
+| GET | `/municipalities/{id}/barangays` | Active barangays of an active municipality (404 if it is not onboarded) |
+| GET | `/categories` | Active concern categories in display order |
+
+## Authentication and profile
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/auth/register` | Create a community account and sign in. Body: `name`, `email`, `password`, `password_confirmation`, `municipality_id`, optional `barangay_id` (must belong to that municipality) and `phone` |
+| POST | `/auth/login` | Body: `email`, `password`, `remember`. Suspended accounts are refused |
+| POST | `/auth/logout` | End the session |
+| GET | `/auth/me` | Current user, roles with office and district scope, `abilities` (interface hints), `home` area, `staff_municipalities`, `analytics_municipalities`, `default_municipality_id` |
+| PATCH | `/profile` | Update name, email, phone, and residence |
+| PUT | `/profile/password` | Body: `current_password`, `password`, `password_confirmation` |
+
+## Community reporting
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/reports` | The user's own reports. Filters: `status` (comma list), `category_id`, `barangay_id`, `from`, `to`, `search`, `sort` (`newest`, `oldest`, `reference`, `updated`) |
+| GET | `/reports/summary` | Counts: `total`, `in_review`, `in_response`, `resolved`, `not_accepted` (each report counted once) |
+| POST | `/reports` | Multipart. See the table below |
+| GET | `/reports/{id}` | Report detail for its reporter (internal fields omitted). The same resource is used for MENRO detail |
+| GET | `/evidence/{id}` | Streams an evidence photo after a policy check (404 when not permitted) |
+
+`POST /reports` fields:
+
+| Field | Rules |
+|---|---|
+| `municipality_id` | Required; an active municipality |
+| `barangay_id` | Optional; must belong to the municipality |
+| `concern_category_id` | Required |
+| `description` | Required, 15–2000 characters |
+| `location_description` | Optional |
+| `latitude`, `longitude` | Required. Checked against the municipal boundary if one is configured, otherwise against a radius around the map center |
+| `location_source` | `gps` or `manual` |
+| `accuracy_confirmed` | Must be accepted |
+| `photos[]` | Up to 5 JPG, PNG, or WebP files, 5 MB each, re-encoded on the server |
+
+Submitting earns no points.
+
+### Report detail fields
+
+- `timeline`: the status history. `actor` and `internal_note` are included for personnel only.
+- `responses`: public responses only, unless the viewer is personnel.
+- `resolution` and `previous_resolutions`.
+- `evidence`: filtered per viewer.
+- `reporter`: personnel only; contact details for administrators only.
+- `current_assignment` and `assignments`: personnel only.
+- `points_awarded`.
+- `permissions.actions`: interface hints such as `verify`, `assign`, `record_response`, `resolve`, `reopen`.
+
+## GIS
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/map/municipalities/{id}` | Center, zoom, boundary (GeoJSON), `boundary_verified`, barangays with centroids and boundaries, and `verification_points` |
+| GET | `/map/concerns` | Community markers: verified-or-later reports with coordinates rounded to 3 decimals and no reporter, description, or photos, plus the viewer's own reports (exact, with `id`). Filters: `municipality_id`, `category_id`, `status`, `barangay_id`, `from`, `to`, `mine` |
+| GET | `/menro/map` | MENRO markers: every report the user may open in a municipality, with exact coordinates. Same filters |
+
+## MENRO operations
+
+Reads are scoped by the `Jurisdiction` service. Administrators see their municipality; staff see the reports assigned to them.
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/menro/dashboard?municipality_id=` | MENRO personnel | Six non-overlapping counts, `needs_attention` with reasons, distributions by category and status, recent reports, and `contains_demo_data` |
+| GET | `/menro/concerns` | MENRO personnel | Filters: `municipality_id`, `status`, `category_id`, `barangay_id`, `assigned_to` (`unassigned` or a user ID), `priority`, `from`, `to`, `attention`, `search`, `sort` |
+| GET | `/menro/concerns/{id}` | Personnel for the report | Full report detail |
+| PATCH | `/menro/concerns/{id}` | Administrator | Body: `priority` (`normal` or `high`) |
+| POST | `/menro/concerns/{id}/transitions` | Administrator (`in_progress`: the assigned staff member) | Body: `status` (`under_verification`, `verified`, `rejected`, `duplicate`, `in_progress`), `note` (required for rejection; shown to the reporter), `internal_note`, `duplicate_of_id` |
+| POST | `/menro/concerns/{id}/assignments` | Administrator | Body: `assigned_to_id` (active personnel of the same office), `target_date`, `note`. The first assignment moves the report to Assigned |
+| POST | `/menro/concerns/{id}/responses` | Administrator or the assigned staff member | Multipart: `notes`, `visibility` (`public` or `internal`), `start_work`, `photos[]` |
+| POST | `/menro/concerns/{id}/resolution` | Administrator or the assigned staff member | Multipart: `description`, `photos[]` (required by default), `evidence_confirmed`, `location_confirmed`. Marks the report Resolved |
+| POST | `/menro/concerns/{id}/reopen` | Administrator | Body: `reason`. History and earlier resolutions are kept |
+| GET | `/menro/staff?municipality_id=` | Administrator | Assignable personnel and their open workload |
+| GET | `/menro/residents?search=` | Administrator | Residents with EcoPoints balances (for adjustments) |
+| GET / PUT | `/menro/office` | Administrator | Office name and contact details |
+| GET | `/menro/analytics` | Personnel and district administrators | Filters: `municipality_id`, `from`, `to`, `category_id`, `barangay_id`. See the list below |
+| GET | `/menro/analytics/export` | Administrator | CSV of report rows for a period (no reporter identity; formula-safe) |
+
+`GET /menro/analytics` returns:
+- totals, plus breakdowns by status, category, and barangay;
+- monthly trend;
+- median and average verification and resolution hours;
+- hotspots;
+- challenge participation;
+- `can_export`.
+
+## District
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/district/overview` | District and system administrators | Aggregate comparison of the user's municipalities over the last 12 months: reports, pending, ongoing, resolved, resolution rate, median resolution time, participants, active challenges |
+
+## Gamification
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/gamification/summary` | Balance, verified, resolved, and challenge counts, badges with progress and `earned_at`, and the five latest ledger entries |
+| GET | `/gamification/transactions` | Paginated ledger history |
+| GET | `/badges` | Active badges |
+| GET | `/leaderboard` | Query: `type` (`individual` or `barangay`), `period` (`week`, `month`, `year`, `all`), `municipality_id`. Individual entries use public display names only |
+
+## Challenges (community)
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/challenges` | Published challenges open to the user's municipality (platform challenges plus local ones). Query: `filter` (`active`, `upcoming`, `completed`, `mine`, `all`), `type` |
+| GET | `/challenges/{id}` | Detail with `my_participation`, `leaderboard`, `barangay_standings`, and `my_contributions` (404 for drafts or other municipalities) |
+| POST | `/challenges/{id}/participation` | Enroll (scheduled or active challenges only) |
+| DELETE | `/challenges/{id}/participation` | Leave, allowed only before any progress |
+
+## Challenge management
+
+System administrators manage all scopes. MENRO administrators manage municipality and barangay challenges for their own office, and can view platform challenges.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/manage/challenges` | Filters: `status`, `scope`, `type`, `municipality_id`, `search`. Includes participant, completed, and rewarded counts |
+| POST | `/manage/challenges` | Create a draft. See the field list below |
+| GET | `/manage/challenges/{id}` | Detail with `permissions.actions` |
+| PUT | `/manage/challenges/{id}` | Edit. Rule and reward fields are refused once live (422); text and an end-date extension remain editable. Every change writes a revision |
+| POST | `/manage/challenges/{id}/transitions` | Body: `action` (`publish`, `unpublish`, `start`, `pause`, `resume`, `complete`, `archive`) |
+| POST | `/manage/challenges/{id}/duplicate` | Copy into a new draft |
+| GET | `/manage/challenges/{id}/participants` | Paginated participants with progress, rank, and reward time |
+| GET | `/manage/challenges/{id}/revisions` | Revision history, including the completion snapshot |
+| GET | `/manage/challenges/{id}/rewards` | Points and badges issued |
+
+`POST /manage/challenges` fields:
+- **Text:** `title`, `description`, `instructions`.
+- **Type and scope:** `type`; `scope` (`platform`, `municipality`, `barangay`); `municipality_id`; `barangay_ids[]` (must belong to the municipality); `category_ids[]`.
+- **Schedule:** `starts_at`, `ends_at`.
+- **Rules:** `requires_enrollment`, `metric`, `target_value`, `scoring_method`.
+- **Rewards and limits:** `reward_points`, `reward_badge_id`, `max_rewarded_participants`, `per_user_daily_cap`.
+
+## Notifications
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/notifications` | Query: `unread`. Each item has `kind`, `title`, `body`, `link`, and `read_at`; `meta.unread` gives the unread count |
+| GET | `/notifications/unread-count` | `{ data: { unread } }` |
+| POST | `/notifications/{id}/read` | Mark one notification read (404 for another user's notification) |
+| POST | `/notifications/read-all` | Mark all read |
+
+## Administration
+
+`manage-platform` endpoints are for system administrators only. Shared endpoints scope MENRO administrators to their own municipality.
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/admin/overview` | System admin | Platform totals, accounts by role, municipality comparison, recent activity |
+| GET | `/admin/geography` | Administrators | Provinces with districts, and offices |
+| POST | `/admin/provinces`, `/admin/districts` | System admin | Add geography |
+| GET / POST | `/admin/municipalities` | System admin | List all, or **onboard**: municipality, `office{}`, optional `barangays[]` in one transaction |
+| GET / PUT | `/admin/municipalities/{id}` | System admin | Configure: center, zoom, timezone, activate or deactivate (history is kept), office |
+| POST / DELETE | `/admin/municipalities/{id}/boundary` | System admin | Import (`geojson` text or `file`, `source`, `verified`) or remove a boundary |
+| GET / POST | `/admin/municipalities/{id}/barangays` | System admin, or that municipality's MENRO admin | List, or bulk add (`names[]`; existing names are skipped) |
+| PUT | `/admin/barangays/{id}` | Same | Edit name, PSGC code, centroid, active flag, boundary |
+| GET / POST | `/admin/users` | System admin (all); MENRO admin (own office staff) | List or create accounts with an initial role. MENRO administrators may only create MENRO Staff for their own office |
+| GET / PUT | `/admin/users/{id}` | Same | Edit details, status, or password. Self-suspension is refused |
+| POST / DELETE | `/admin/users/{id}/roles[/{assignment}]` | Same | Grant or revoke roles under the escalation rules in [ARCHITECTURE.md](ARCHITECTURE.md) |
+| GET / POST / PUT | `/admin/categories[/{id}]` | System admin | Concern categories |
+| GET / POST / PUT | `/admin/badges[/{id}]` | System admin (MENRO admins can list) | Badges |
+| GET / PUT | `/admin/point-rules` | System admin (platform); MENRO admin (own municipality) | Rules per event with effective values; upsert by `municipality_id` and `event` |
+| GET / POST | `/admin/point-adjustments` | Administrators (own residents) | Signed adjustment with a mandatory `reason` |
+| GET | `/admin/activity-logs` | System admin (all); MENRO admin (own municipality) | Filters: `action` prefix, `municipality_id`, `actor_id`, `from`, `to` |
