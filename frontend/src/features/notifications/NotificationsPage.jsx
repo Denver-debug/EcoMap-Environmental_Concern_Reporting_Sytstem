@@ -1,0 +1,111 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import clsx from 'clsx'
+import { Award, Bell, CheckCheck, ClipboardList, Flag } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { EmptyState, ErrorState, SkeletonList } from '../../components/ui/feedback'
+import { PageHeader, Pagination, Tabs } from '../../components/ui/navigation'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { api } from '../../lib/api'
+import { formatRelative } from '../../lib/format'
+
+function iconForKind(kind = '') {
+  if (kind.startsWith('badge')) return Award
+  if (kind.startsWith('challenge')) return Flag
+  if (kind.startsWith('concern')) return ClipboardList
+  return Bell
+}
+
+export function NotificationsPage() {
+  useDocumentTitle('Notifications')
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [filter, setFilter] = useState('all')
+  const [page, setPage] = useState(1)
+
+  const notifications = useQuery({
+    queryKey: ['notifications', 'list', { filter, page }],
+    queryFn: () => api.get('/notifications', { unread: filter === 'unread' || undefined, page, per_page: 15 }),
+    placeholderData: keepPreviousData,
+  })
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['notifications'] })
+  const markRead = useMutation({ mutationFn: (id) => api.post(`/notifications/${id}/read`), onSuccess: refresh })
+  const markAll = useMutation({ mutationFn: () => api.post('/notifications/read-all'), onSuccess: refresh })
+
+  async function open(notification) {
+    if (!notification.read_at) await markRead.mutateAsync(notification.id).catch(() => null)
+    if (notification.link) navigate(notification.link)
+  }
+
+  const unread = notifications.data?.meta?.unread ?? 0
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Notifications"
+        subtitle={unread ? `${unread} unread` : 'You are all caught up'}
+        actions={
+          <Button variant="secondary" icon={CheckCheck} onClick={() => markAll.mutate()} loading={markAll.isPending} disabled={!unread}>
+            Mark all as read
+          </Button>
+        }
+      />
+      <Tabs
+        tabs={[
+          { value: 'all', label: 'All' },
+          { value: 'unread', label: 'Unread', count: unread },
+        ]}
+        value={filter}
+        onChange={(value) => {
+          setFilter(value)
+          setPage(1)
+        }}
+        label="Notification filter"
+      />
+      <Card bodyClassName="p-2 sm:p-3">
+        {notifications.isLoading ? (
+          <SkeletonList rows={5} />
+        ) : notifications.isError ? (
+          <ErrorState error={notifications.error} onRetry={notifications.refetch} />
+        ) : notifications.data?.data?.length ? (
+          <>
+            <ul className="divide-y divide-line">
+              {notifications.data.data.map((notification) => {
+                const Icon = iconForKind(notification.kind)
+                return (
+                  <li key={notification.id}>
+                    <button
+                      type="button"
+                      onClick={() => open(notification)}
+                      className={clsx('flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-canvas', !notification.read_at && 'bg-brand-50/60')}
+                    >
+                      <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-line">
+                        <Icon aria-hidden="true" className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-2">
+                          <span className={clsx('min-w-0 text-sm break-words', notification.read_at ? 'font-medium text-ink-soft' : 'font-semibold text-ink')}>
+                            {notification.title}
+                          </span>
+                          {!notification.read_at && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-600" aria-label="Unread" />}
+                        </span>
+                        <span className="mt-0.5 block text-sm break-words text-muted">{notification.body}</span>
+                        <span className="mt-1 block text-xs text-faint">{formatRelative(notification.created_at)}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <Pagination meta={notifications.data.meta} onPageChange={setPage} className="px-2" />
+          </>
+        ) : (
+          <EmptyState icon={Bell} title="No notifications" description="Updates about your reports, challenges, and badges appear here." />
+        )}
+      </Card>
+    </div>
+  )
+}

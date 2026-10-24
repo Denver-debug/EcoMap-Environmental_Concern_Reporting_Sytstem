@@ -1,0 +1,227 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import clsx from 'clsx'
+import { ArrowRight, TriangleAlert } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { LocationPicker } from '../../components/map/LocationPicker'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { FileDropzone } from '../../components/ui/FileDropzone'
+import { DemoBanner, FormError, Notice, Skeleton } from '../../components/ui/feedback'
+import { Checkbox, SelectField, TextareaField, TextField } from '../../components/ui/inputs'
+import { PageHeader } from '../../components/ui/navigation'
+import { useAuth } from '../../hooks/useAuth'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useToast } from '../../hooks/useToast'
+import { api, toFormData } from '../../lib/api'
+import { DynamicIcon } from '../../components/ui/DynamicIcon'
+import { barangaysQuery, categoriesQuery, mapConfigQuery, municipalitiesQuery } from '../../lib/queries'
+
+function CategoryPicker({ categories, value, onChange, error }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="text-sm font-medium text-ink">
+        Concern category<span className="text-danger-600" aria-hidden="true"> *</span>
+      </legend>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {categories.map((category) => {
+          const selected = String(value) === String(category.id)
+          return (
+            <label
+              key={category.id}
+              className={clsx(
+                'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm font-semibold transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-100',
+                selected ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line-strong bg-white text-ink-soft hover:border-brand-200',
+              )}
+            >
+              <input
+                type="radio"
+                name="concern_category_id"
+                value={category.id}
+                checked={selected}
+                onChange={() => onChange(category.id)}
+                className="sr-only"
+              />
+              <DynamicIcon name={category.icon} className={clsx('size-5 shrink-0', selected ? 'text-brand-700' : 'text-muted')} />
+              <span className="min-w-0 leading-tight">{category.name}</span>
+            </label>
+          )
+        })}
+      </div>
+      {error && <p className="mt-1.5 text-xs font-medium text-danger-700">{error}</p>}
+    </fieldset>
+  )
+}
+
+export function ReportFormPage() {
+  useDocumentTitle('Report a concern')
+  const { user } = useAuth()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const [values, setValues] = useState({
+    municipality_id: user?.municipality?.id ?? '',
+    barangay_id: user?.barangay?.id ?? '',
+    concern_category_id: '',
+    description: '',
+    location_description: '',
+    accuracy_confirmed: false,
+  })
+  const [location, setLocation] = useState({ position: null, source: 'manual' })
+  const [photos, setPhotos] = useState([])
+
+  const municipalities = useQuery(municipalitiesQuery())
+  const categories = useQuery(categoriesQuery())
+  const barangays = useQuery(barangaysQuery(values.municipality_id))
+  const config = useQuery(mapConfigQuery(values.municipality_id))
+
+  const submit = useMutation({
+    mutationFn: () =>
+      api.post(
+        '/reports',
+        toFormData({
+          ...values,
+          barangay_id: values.barangay_id || null,
+          latitude: location.position?.lat,
+          longitude: location.position?.lng,
+          location_source: location.source,
+          photos,
+        }),
+      ),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ['reports'] })
+      queryClient.invalidateQueries({ queryKey: ['map'] })
+      toast.success(`Report ${response.data.reference} submitted. MENRO will review it.`)
+      navigate(`/app/reports/${response.data.id}`, { replace: true })
+    },
+  })
+
+  const handleLocation = useCallback((position, source) => setLocation({ position, source }), [])
+  const fieldError = (name) => submit.error?.field?.(name)
+  const municipalityName = municipalities.data?.find((item) => String(item.id) === String(values.municipality_id))?.name
+  const officeName = municipalities.data?.find((item) => String(item.id) === String(values.municipality_id))?.office?.name
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader
+        title="Report a concern"
+        subtitle={municipalityName ? `${municipalityName} · Community` : 'Tell your MENRO office what you found'}
+        eyebrow={<DemoBanner show={Boolean(user?.is_demo)} />}
+      />
+
+      <Notice tone="attention" icon={TriangleAlert}>
+        For environmental concerns, not emergencies. For fires, injuries, or immediate danger, contact local emergency hotlines.
+      </Notice>
+
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit.mutate()
+        }}
+        className="space-y-5"
+      >
+        <FormError error={submit.error} />
+
+        <Card>
+          <div className="space-y-5">
+            {categories.isLoading ? (
+              <Skeleton className="h-32" />
+            ) : (
+              <CategoryPicker
+                categories={categories.data ?? []}
+                value={values.concern_category_id}
+                onChange={(id) => setValues({ ...values, concern_category_id: id })}
+                error={fieldError('concern_category_id')}
+              />
+            )}
+
+            <TextareaField
+              label="Description"
+              required
+              rows={4}
+              maxLength={2000}
+              placeholder="What did you see, how big is it, and how long has it been there?"
+              value={values.description}
+              onChange={(event) => setValues({ ...values, description: event.target.value })}
+              error={fieldError('description')}
+              hint={`${values.description.length}/2000 characters. Avoid sharing other people's personal details.`}
+            />
+          </div>
+        </Card>
+
+        <Card title="Location" description={municipalityName && values.barangay_id ? `${barangays.data?.find((item) => String(item.id) === String(values.barangay_id))?.name ?? ''}, ${municipalityName}` : undefined}>
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Municipality"
+                required
+                placeholder="Select municipality"
+                options={(municipalities.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
+                value={values.municipality_id}
+                onChange={(event) => {
+                  setValues({ ...values, municipality_id: event.target.value, barangay_id: '' })
+                  setLocation({ position: null, source: 'manual' })
+                }}
+                error={fieldError('municipality_id')}
+              />
+              <SelectField
+                label="Barangay"
+                placeholder="Select barangay (if known)"
+                disabled={!values.municipality_id}
+                options={(barangays.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
+                value={values.barangay_id}
+                onChange={(event) => setValues({ ...values, barangay_id: event.target.value })}
+                error={fieldError('barangay_id')}
+              />
+            </div>
+            <TextField
+              label="Location details"
+              placeholder="e.g. Roadside drainage near the chapel"
+              maxLength={160}
+              value={values.location_description}
+              onChange={(event) => setValues({ ...values, location_description: event.target.value })}
+              error={fieldError('location_description')}
+            />
+            {values.municipality_id ? (
+              <LocationPicker
+                config={config.data}
+                value={location.position}
+                onChange={handleLocation}
+                error={fieldError('latitude') ?? fieldError('longitude')}
+              />
+            ) : (
+              <p className="text-sm text-muted">Choose a municipality to place the pin.</p>
+            )}
+          </div>
+        </Card>
+
+        <Card>
+          <FileDropzone files={photos} onChange={setPhotos} label="Supporting photos" error={fieldError('photos') ?? fieldError('photos.0')} />
+        </Card>
+
+        <Card>
+          <div className="space-y-4">
+            <Checkbox
+              checked={values.accuracy_confirmed}
+              onChange={(event) => setValues({ ...values, accuracy_confirmed: event.target.checked })}
+              label="I confirm this report is accurate."
+              description={`Only authorized ${officeName ?? 'MENRO'} personnel can view private reporter details.`}
+              error={fieldError('accuracy_confirmed')}
+            />
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-brand-700">
+                No points for submission.{' '}
+                {config.data?.verification_points > 0 ? `+${config.data.verification_points} EcoPoints only after verification.` : 'Rewards follow verification.'}
+              </p>
+              <Button type="submit" size="lg" loading={submit.isPending} iconRight={ArrowRight} className="w-full sm:w-auto">
+                Submit concern
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </form>
+    </div>
+  )
+}

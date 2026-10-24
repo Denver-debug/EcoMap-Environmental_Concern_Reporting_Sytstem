@@ -26,7 +26,8 @@ it('returns the configured map settings with an unverified boundary flag', funct
         ->assertJsonPath('data.center.lat', 12.9726)
         ->assertJsonPath('data.boundary_verified', false)
         ->assertJsonPath('data.boundary.type', 'Polygon')
-        ->assertJsonPath('data.barangays.0.id', $this->barangay->id);
+        ->assertJsonPath('data.barangays.0.id', $this->barangay->id)
+        ->assertJsonPath('data.verification_points', 25);
 });
 
 it('returns 404 for the map of a municipality that is not onboarded', function () {

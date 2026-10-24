@@ -523,8 +523,8 @@ class DemoSeeder extends Seeder
         $banner = (int) imagecolorallocate($image, 16, 61, 48);
         $white = (int) imagecolorallocate($image, 255, 255, 255);
         imagefilledrectangle($image, 0, 560, 960, 640, $banner);
-        imagestring($image, 5, 24, 572, 'SAMPLE EVIDENCE - DEMONSTRATION DATA - NOT A REAL PHOTO', $white);
-        imagestring($image, 4, 24, 600, strtoupper(str_replace('-', ' ', $categorySlug)).' / '.strtoupper($variant), $white);
+        imagestring($image, 5, 70, 572, 'SAMPLE EVIDENCE - DEMONSTRATION DATA - NOT A REAL PHOTO', $white);
+        imagestring($image, 4, 70, 600, strtoupper(str_replace('-', ' ', $categorySlug)).' / '.strtoupper($variant), $white);
 
         $path = tempnam(sys_get_temp_dir(), 'ecomap-demo-');
 

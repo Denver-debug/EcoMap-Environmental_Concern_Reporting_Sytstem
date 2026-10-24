@@ -1,111 +1,166 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import 'tailwindcss';
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+/*
+ * EcoMap design tokens. Colours follow the reference screens: deep forest
+ * green navigation and hero cards, emerald primary actions, a pale
+ * green-grey canvas, amber for attention, blue for water, red for errors.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --color-forest-950: #0a2a21;
+  --color-forest-900: #103d30;
+  --color-forest-800: #165040;
+  --color-forest-700: #1d604d;
+  --color-forest-600: #2a7360;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  --color-brand-800: #145c3e;
+  --color-brand-700: #18694a;
+  --color-brand-600: #1f7a52;
+  --color-brand-500: #2a8f62;
+  --color-brand-200: #bfe3cd;
+  --color-brand-100: #dcefe4;
+  --color-brand-50: #eef7f1;
+
+  --color-canvas: #eef3ef;
+  --color-canvas-raised: #f6f8f6;
+  --color-line: #dbe4de;
+  --color-line-strong: #c5d2c9;
+
+  --color-ink: #1b2a24;
+  --color-ink-soft: #33443c;
+  --color-muted: #5b6b63;
+  --color-faint: #7d8c84;
+
+  --color-attention-50: #fdf5e6;
+  --color-attention-100: #fae8c3;
+  --color-attention-500: #c98a1a;
+  --color-attention-600: #a86d0b;
+  --color-attention-700: #87560a;
+
+  --color-water-50: #e9f2f9;
+  --color-water-100: #cfe2f1;
+  --color-water-500: #3a7cb0;
+  --color-water-600: #2f6690;
+  --color-water-700: #245276;
+
+  --color-danger-50: #fdeeec;
+  --color-danger-100: #f9d4cf;
+  --color-danger-600: #b42318;
+  --color-danger-700: #912018;
+
+  --radius-card: 0.875rem;
+  --shadow-card: 0 1px 2px rgb(16 61 48 / 0.05), 0 1px 1px rgb(16 61 48 / 0.03);
+  --shadow-raised: 0 8px 24px -12px rgb(16 61 48 / 0.28), 0 2px 6px rgb(16 61 48 / 0.06);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-slide-up: slide-up 200ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
   }
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-ink;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+  }
+
+  dialog::backdrop {
+    background: rgb(10 42 33 / 0.45);
   }
 }
 
-body {
-  margin: 0;
-}
+@layer components {
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+  }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
+  .eyebrow {
+    @apply text-xs font-semibold tracking-wide text-brand-700 uppercase;
+  }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+/* Leaflet controls follow the design tokens. */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #e8efe9;
+}
+
+.leaflet-control-zoom a {
+  color: var(--color-forest-900) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-raised);
+}
+
+.leaflet-popup-content {
+  margin: 0.75rem 0.875rem;
+}
+
+.ecomap-pin {
+  background: transparent;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
 }

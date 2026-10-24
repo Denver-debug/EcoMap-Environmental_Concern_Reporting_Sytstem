@@ -1,0 +1,67 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useMemo } from 'react'
+import { api, ensureCsrfCookie } from '../lib/api'
+import { AuthContext } from './contexts'
+
+async function fetchCurrentUser() {
+  try {
+    const response = await api.get('/auth/me')
+    return response.data
+  } catch (error) {
+    if (error.status === 401) return null
+    throw error
+  }
+}
+
+export function AuthProvider({ children }) {
+  const queryClient = useQueryClient()
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchCurrentUser, staleTime: 5 * 60_000 })
+
+  const login = useCallback(
+    async (credentials) => {
+      await ensureCsrfCookie(true)
+      const response = await api.post('/auth/login', credentials)
+      queryClient.setQueryData(['me'], response.data)
+      return response.data
+    },
+    [queryClient],
+  )
+
+  const register = useCallback(
+    async (values) => {
+      await ensureCsrfCookie(true)
+      const response = await api.post('/auth/register', values)
+      queryClient.setQueryData(['me'], response.data)
+      return response.data
+    },
+    [queryClient],
+  )
+
+  const logout = useCallback(async () => {
+    try {
+      await api.post('/auth/logout')
+    } finally {
+      queryClient.clear()
+      queryClient.setQueryData(['me'], null)
+      await ensureCsrfCookie(true)
+    }
+  }, [queryClient])
+
+  const setUser = useCallback((user) => queryClient.setQueryData(['me'], user), [queryClient])
+
+  const value = useMemo(
+    () => ({
+      user: me.data ?? null,
+      isLoading: me.isLoading,
+      error: me.error,
+      login,
+      register,
+      logout,
+      setUser,
+      can: (ability) => Boolean(me.data?.abilities?.[ability]),
+    }),
+    [me.data, me.isLoading, me.error, login, register, logout, setUser],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}

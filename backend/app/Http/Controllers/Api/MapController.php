@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\ConcernStatus;
+use App\Enums\PointEvent;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MunicipalityResource;
@@ -12,6 +13,7 @@ use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
 use App\Models\User;
 use App\Services\Jurisdiction;
+use App\Services\PointLedger;
 use App\Support\ConcernFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +34,7 @@ class MapController extends Controller
      * Map configuration: center, zoom, boundary, and barangays. Boundaries are
      * flagged when they are illustrative rather than verified.
      */
-    public function municipality(Municipality $municipality): JsonResponse
+    public function municipality(Municipality $municipality, PointLedger $ledger): JsonResponse
     {
         abort_unless($municipality->is_active, 404);
 
@@ -47,6 +49,8 @@ class MapController extends Controller
             ...(new MunicipalityResource($municipality->load(['province', 'district', 'office'])))->resolve(),
             'boundary' => $municipality->boundary(),
             'barangays' => $barangays->values(),
+            // Shown on the report form: points are credited only after verification.
+            'verification_points' => $ledger->pointsFor(PointEvent::ReportVerified, $municipality->id),
         ]]);
     }
 
