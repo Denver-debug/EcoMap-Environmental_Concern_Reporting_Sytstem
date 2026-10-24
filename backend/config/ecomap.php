@@ -29,6 +29,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demonstration data
+    |--------------------------------------------------------------------------
+    |
+    | When true (and never in production), `php artisan db:seed` also loads
+    | clearly labelled demonstration accounts, reports, and challenges.
+    |
+    */
+
+    'seed_demo' => (bool) env('ECOMAP_SEED_DEMO', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Report evidence
     |--------------------------------------------------------------------------
     */

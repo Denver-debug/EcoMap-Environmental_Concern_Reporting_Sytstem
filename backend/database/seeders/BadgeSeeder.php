@@ -1,0 +1,28 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\BadgeCriteria;
+use App\Models\Badge;
+use Illuminate\Database\Seeder;
+
+/**
+ * Starter badges with server-validated criteria. Existing rows are left
+ * untouched so administrator changes survive re-seeding.
+ */
+class BadgeSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $badges = [
+            ['slug' => 'first-verified-report', 'name' => 'First Verified Report', 'icon' => 'badge-check', 'criteria_type' => BadgeCriteria::VerifiedReports, 'threshold' => 1, 'description' => 'Your first report was verified by MENRO.'],
+            ['slug' => 'consistent-contributor', 'name' => 'Consistent Contributor', 'icon' => 'calendar-check', 'criteria_type' => BadgeCriteria::VerifiedReports, 'threshold' => 5, 'description' => 'Five of your reports were verified by MENRO.'],
+            ['slug' => 'environmental-champion', 'name' => 'Environmental Champion', 'icon' => 'trophy', 'criteria_type' => BadgeCriteria::VerifiedReports, 'threshold' => 15, 'description' => 'Fifteen of your reports were verified by MENRO.'],
+            ['slug' => 'challenge-finisher', 'name' => 'Challenge Finisher', 'icon' => 'flag', 'criteria_type' => BadgeCriteria::ChallengesCompleted, 'threshold' => 1, 'description' => 'You completed an EcoMap challenge or mission.'],
+        ];
+
+        foreach ($badges as $badge) {
+            Badge::query()->firstOrCreate(['slug' => $badge['slug']], [...$badge, 'is_active' => true]);
+        }
+    }
+}
