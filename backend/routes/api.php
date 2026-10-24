@@ -5,16 +5,20 @@ use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\Auth\SessionController;
 use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ConcernCategoryController;
+use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\EvidenceController;
 use App\Http\Controllers\Api\GamificationController;
 use App\Http\Controllers\Api\Manage\ChallengeActivityController;
 use App\Http\Controllers\Api\Manage\ChallengeController as ManageChallengeController;
+use App\Http\Controllers\Api\MapController;
+use App\Http\Controllers\Api\Menro\AnalyticsController;
 use App\Http\Controllers\Api\Menro\ConcernAssignmentController;
 use App\Http\Controllers\Api\Menro\ConcernController as MenroConcernController;
 use App\Http\Controllers\Api\Menro\ConcernReopenController;
 use App\Http\Controllers\Api\Menro\ConcernResolutionController;
 use App\Http\Controllers\Api\Menro\ConcernResponseController;
 use App\Http\Controllers\Api\Menro\ConcernTransitionController;
+use App\Http\Controllers\Api\Menro\DashboardController;
 use App\Http\Controllers\Api\Menro\StaffController;
 use App\Http\Controllers\Api\MunicipalityController;
 use App\Http\Controllers\Api\NotificationController;
@@ -68,6 +72,13 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/badges', [GamificationController::class, 'badges'])->name('api.badges.index');
     Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
 
+    // GIS. Community markers are public-safe; MENRO markers are scoped.
+    Route::get('/map/municipalities/{municipality}', [MapController::class, 'municipality'])->name('api.map.municipality');
+    Route::get('/map/concerns', [MapController::class, 'concerns'])->name('api.map.concerns');
+
+    // Aggregate comparisons for district and system administrators.
+    Route::get('/district/overview', [DistrictController::class, 'overview'])->name('api.district.overview');
+
     // Challenges and missions open to the signed-in user.
     Route::get('/challenges', [ChallengeController::class, 'index'])->name('api.challenges.index');
     Route::get('/challenges/{challenge}', [ChallengeController::class, 'show'])->name('api.challenges.show');
@@ -108,5 +119,9 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         });
 
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::get('/map', [MapController::class, 'staffConcerns'])->name('map');
+        Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
+        Route::get('/analytics/export', [AnalyticsController::class, 'export'])->name('analytics.export');
     });
 });

@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Concerns\ResolvesMunicipality;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\AnalyticsService;
+use App\Services\Jurisdiction;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Aggregate comparison of municipalities for district and system
+ * administrators. Contains no reporter information or internal notes.
+ */
+class DistrictController extends Controller
+{
+    use ResolvesMunicipality;
+
+    public function overview(Request $request, Jurisdiction $jurisdiction, AnalyticsService $analytics): JsonResponse
+    {
+        Gate::authorize('view-district');
+        $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        [$from, $to] = $this->reportingPeriod($request, 'Asia/Manila', 12);
+
+        $rows = $analytics->municipalityComparison($jurisdiction->analyticsMunicipalityIds($user), $from, $to);
+        $sum = fn (string $key) => array_sum(array_map(fn (array $row) => (int) $row[$key], $rows));
+
+        return response()->json(['data' => [
+            'period' => ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String()],
+            'generated_at' => CarbonImmutable::now()->toIso8601String(),
+            'totals' => [
+                'municipalities' => count($rows),
+                'onboarded' => count(array_filter($rows, fn (array $row) => $row['onboarded'])),
+                'total' => $sum('total'),
+                'pending_verification' => $sum('pending_verification'),
+                'ongoing' => $sum('ongoing'),
+                'resolved' => $sum('resolved'),
+                'participants' => $sum('participants'),
+            ],
+            'municipalities' => $rows,
+        ]]);
+    }
+}
