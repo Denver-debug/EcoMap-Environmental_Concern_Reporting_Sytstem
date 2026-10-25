@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowRight, BadgeCheck, ChartColumn, CircleCheck, ClipboardCheck, ClipboardList, Download, Hourglass, TriangleAlert, UserCheck, Wrench } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { BarList } from '../../components/charts/BarList'
 import { MapLegend } from '../../components/map/MapLegend'
@@ -13,6 +14,7 @@ import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
+import { useViewportBbox } from '../../hooks/useViewportBbox'
 import { api, apiUrl } from '../../lib/api'
 import { formatDateTime, formatNumber, formatPercent } from '../../lib/format'
 import { coverageLabel } from '../../lib/map'
@@ -30,11 +32,15 @@ export function MenroOverviewPage() {
     enabled: Boolean(municipalityId),
   })
   const config = useQuery(mapConfigQuery(municipalityId))
+  const viewport = useViewportBbox()
+  const [colorBy, setColorBy] = useState('status')
   const markers = useQuery({
-    queryKey: ['menro', 'map', municipalityId, {}],
-    queryFn: () => api.get('/menro/map', { municipality_id: municipalityId }).then((response) => response.data),
-    enabled: Boolean(municipalityId),
+    queryKey: ['menro', 'map', municipalityId, { bbox: viewport.bbox }],
+    queryFn: ({ signal }) => api.get('/menro/map', { municipality_id: municipalityId, bbox: viewport.bbox ?? undefined }, { signal }),
+    enabled: Boolean(municipalityId) && viewport.ready,
+    placeholderData: keepPreviousData,
   })
+  const markerList = markers.data?.data ?? []
 
   if (!municipality) {
     return <EmptyState title="No municipality assigned" description="Ask a system administrator to assign you to a MENRO office." />
@@ -104,7 +110,10 @@ export function MenroOverviewPage() {
         <Card title={`${municipality.name} environmental concern map`} className="xl:col-span-1" actions={<CardLink to="/menro/analytics">GIS & analytics</CardLink>}>
           <MunicipalityMap
             config={config.data}
-            markers={markers.data ?? []}
+            markers={markerList}
+            cluster
+            colorBy={colorBy}
+            onViewportChange={viewport.onViewportChange}
             className="h-72 sm:h-80"
             label={coverageLabel(config.data)}
             renderPopup={(marker) => (
@@ -119,7 +128,10 @@ export function MenroOverviewPage() {
               </div>
             )}
           />
-          <MapLegend config={config.data} approximate={false} showClosed demo={Boolean(data?.contains_demo_data)} />
+          <MapLegend config={config.data} approximate={false} showClosed demo={Boolean(data?.contains_demo_data)} colorBy={colorBy} onColorByChange={setColorBy} markers={markerList} />
+          {markers.data?.meta?.truncated && (
+            <p className="mt-1 text-[11px] text-muted">Showing the {formatNumber(markers.data.meta.limit)} most recent reports in view. Zoom in to see the rest.</p>
+          )}
         </Card>
 
         <Card title="Needs attention" description="Overdue verification, missed targets, quiet assignments, or high priority">

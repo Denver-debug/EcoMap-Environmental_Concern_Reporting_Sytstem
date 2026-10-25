@@ -162,3 +162,27 @@ it('lists residents of the administrator municipality with their balances', func
         ->assertJsonPath('data.0.id', $resident->id)
         ->assertJsonPath('data.0.balance', 15);
 });
+
+describe('category colours', function () {
+    it('accepts a colour that keeps white map symbols readable', function () {
+        $category = ConcernCategory::factory()->create();
+
+        $this->actingAs($this->systemAdmin)->putJson(route('api.admin.categories.update', $category), [
+            'name' => $category->name,
+            'sort_order' => 1,
+            'is_active' => true,
+            'color' => '#1570B3',
+        ])->assertOk()->assertJsonPath('data.color', '#1570B3');
+    });
+
+    it('rejects colours that are malformed or too light for white symbols', function (string $color) {
+        $category = ConcernCategory::factory()->create();
+
+        $this->actingAs($this->systemAdmin)->putJson(route('api.admin.categories.update', $category), [
+            'name' => $category->name,
+            'sort_order' => 1,
+            'is_active' => true,
+            'color' => $color,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['color']);
+    })->with(['#ffe58a', 'blue', '#12345']);
+});

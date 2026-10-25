@@ -140,6 +140,9 @@ return [
     */
 
     'map' => [
+        // Most markers one map response carries; beyond it, users zoom or filter.
+        'marker_limit' => 1000,
+
         'layers' => [
             'street' => [
                 'label' => 'Street',

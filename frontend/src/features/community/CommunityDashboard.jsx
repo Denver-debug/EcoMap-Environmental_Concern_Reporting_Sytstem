@@ -97,6 +97,7 @@ export function CommunityDashboard() {
                 <MunicipalityMap
                   config={config.data}
                   markers={markers.data?.data ?? []}
+                  cluster
                   interactive={false}
                   className="h-56 sm:h-64"
                   label={coverageLabel(config.data)}

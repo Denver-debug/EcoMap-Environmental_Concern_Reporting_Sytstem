@@ -2,10 +2,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { CircleCheck, ClipboardList, Download, Hourglass, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CircleMarker, Tooltip } from 'react-leaflet'
+import { Link } from 'react-router'
 import { BarList } from '../../components/charts/BarList'
 import { TrendChart } from '../../components/charts/TrendChart'
 import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
+import { StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card, StatCard } from '../../components/ui/Card'
 import { DemoBanner, EmptyState, ErrorState, PageLoader } from '../../components/ui/feedback'
@@ -17,6 +19,7 @@ import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
 import { api, apiUrl } from '../../lib/api'
 import { formatDate, formatDuration, formatNumber, formatPercent, toDateInput } from '../../lib/format'
 import { coverageLabel } from '../../lib/map'
+import { MAP_COLORS } from '../../lib/mapColors'
 import { barangaysQuery, categoriesQuery, mapConfigQuery } from '../../lib/queries'
 
 const PERIODS = [
@@ -41,6 +44,7 @@ export function AnalyticsPage() {
   const [period, setPeriod] = useState('180')
   const [range, setRange] = useState(() => rangeFor(180, timeZone))
   const [filters, setFilters] = useState({ category_id: '', barangay_id: '' })
+  const [colorBy, setColorBy] = useState('status')
   const [showAllBarangays, setShowAllBarangays] = useState(false)
 
   const query = useMemo(
@@ -65,10 +69,11 @@ export function AnalyticsPage() {
   const barangays = useQuery(barangaysQuery(municipality?.id))
   const markers = useQuery({
     queryKey: ['menro', 'map', municipality?.id, query],
-    queryFn: ({ signal }) => api.get('/menro/map', query, { signal }).then((response) => response.data),
+    queryFn: ({ signal }) => api.get('/menro/map', query, { signal }),
     enabled: Boolean(municipality?.id) && can('access_menro'),
     placeholderData: keepPreviousData,
   })
+  const markerList = can('access_menro') ? (markers.data?.data ?? []) : []
 
   if (!municipality) return <EmptyState title="No municipality available" description="Your account has no analytics scope yet." />
   if (analytics.isLoading) return <PageLoader label="Loading analytics" />
@@ -157,13 +162,31 @@ export function AnalyticsPage() {
           title="Concern map"
           description={can('access_menro') ? 'Report markers and frequently reported locations' : 'Frequently reported locations (aggregated, no individual reports)'}
         >
-          <MunicipalityMap config={config.data} markers={can('access_menro') ? (markers.data ?? []) : []} className="h-80 lg:h-[26rem]" label={coverageLabel(config.data)}>
+          <MunicipalityMap
+            config={config.data}
+            markers={markerList}
+            cluster
+            colorBy={colorBy}
+            className="h-80 lg:h-[26rem]"
+            label={coverageLabel(config.data)}
+            renderPopup={(marker) => (
+              <div className="w-48 space-y-1 text-ink">
+                <p className="font-mono text-xs text-muted">{marker.reference}</p>
+                <p className="font-semibold">{marker.category.name}</p>
+                <StatusBadge status={marker.status} />
+                <p className="text-xs text-muted">{marker.barangay ? `Brgy. ${marker.barangay}` : 'Barangay not set'}</p>
+                <Link to={`/menro/concerns/${marker.id}`} className="inline-block text-sm font-semibold text-brand-700">
+                  Open report
+                </Link>
+              </div>
+            )}
+          >
             {data.hotspots.map((spot) => (
               <CircleMarker
                 key={`${spot.lat}-${spot.lng}`}
                 center={[spot.lat, spot.lng]}
                 radius={10 + Math.min(18, spot.count * 2)}
-                pathOptions={{ color: '#063d33', weight: 1.5, fillColor: '#063d33', fillOpacity: 0.12, dashArray: '4 4' }}
+                pathOptions={{ color: MAP_COLORS.hotspot, weight: 1.5, fillColor: MAP_COLORS.hotspot, fillOpacity: 0.12, dashArray: '4 4' }}
               >
                 <Tooltip>
                   {spot.count} reports · {spot.top_category ?? 'Mixed'}
@@ -172,7 +195,18 @@ export function AnalyticsPage() {
               </CircleMarker>
             ))}
           </MunicipalityMap>
-          <MapLegend config={config.data} approximate={!can('access_menro')} showClosed={can('access_menro')} demo={data.contains_demo_data} />
+          <MapLegend
+            config={config.data}
+            approximate={!can('access_menro')}
+            showClosed={can('access_menro')}
+            demo={data.contains_demo_data}
+            colorBy={colorBy}
+            onColorByChange={can('access_menro') ? setColorBy : undefined}
+            markers={markerList}
+          />
+          {markers.data?.meta?.truncated && (
+            <p className="mt-1 text-[11px] text-muted">Showing the {formatNumber(markers.data.meta.limit)} most recent matching reports. Narrow the period or filters to see the rest.</p>
+          )}
           <p className="mt-1 text-[11px] text-muted">Dashed circles mark areas with repeated reports. Clustering shows where reports concentrate; it does not establish a cause.</p>
         </Card>
 

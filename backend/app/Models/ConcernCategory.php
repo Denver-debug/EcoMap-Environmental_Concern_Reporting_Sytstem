@@ -17,12 +17,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $slug
  * @property string|null $description
  * @property string|null $icon
+ * @property string|null $color
  * @property int $sort_order
  * @property bool $is_active
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'slug', 'description', 'icon', 'sort_order', 'is_active'])]
+#[Fillable(['name', 'slug', 'description', 'icon', 'color', 'sort_order', 'is_active'])]
 class ConcernCategory extends Model
 {
     /** @use HasFactory<ConcernCategoryFactory> */

@@ -6,11 +6,12 @@ import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
-import { DemoBanner, ErrorState, Skeleton } from '../../components/ui/feedback'
+import { DemoBanner, ErrorState, Notice, Skeleton } from '../../components/ui/feedback'
 import { Checkbox, FilterSelect } from '../../components/ui/inputs'
 import { PageHeader } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useViewportBbox } from '../../hooks/useViewportBbox'
 import { api } from '../../lib/api'
 import { formatDate, formatNumber, toDateInput } from '../../lib/format'
 import { barangaysQuery, categoriesQuery, mapConfigQuery, municipalitiesQuery } from '../../lib/queries'
@@ -44,6 +45,8 @@ export function CommunityMapPage() {
     mine: false,
   })
   const [showFilters, setShowFilters] = useState(false)
+  const [colorBy, setColorBy] = useState('status')
+  const viewport = useViewportBbox()
 
   const municipalities = useQuery(municipalitiesQuery())
   const municipalityId = filters.municipality_id || municipalities.data?.[0]?.id
@@ -59,14 +62,16 @@ export function CommunityMapPage() {
       barangay_id: filters.barangay_id || undefined,
       from: filters.from || undefined,
       mine: filters.mine || undefined,
+      bbox: viewport.bbox ?? undefined,
     }),
-    [filters, municipalityId],
+    [filters, municipalityId, viewport.bbox],
   )
 
   const markers = useQuery({
     queryKey: ['map', 'community', municipalityId, params],
     queryFn: ({ signal }) => api.get('/map/concerns', params, { signal }),
-    enabled: Boolean(municipalityId),
+    // Wait for the map to report its area so the first request is the right one.
+    enabled: Boolean(municipalityId) && viewport.ready,
     placeholderData: keepPreviousData,
   })
 
@@ -127,12 +132,17 @@ export function CommunityMapPage() {
             />
             <Checkbox label="Only my reports" checked={filters.mine} onChange={(event) => setFilters((current) => ({ ...current, mine: event.target.checked }))} />
             <p className="tabular border-t border-line pt-3 text-sm text-muted" aria-live="polite">
-              {markers.isFetching ? 'Updating…' : `${formatNumber(list.length)} reports shown`}
+              {markers.isFetching ? 'Updating…' : `${formatNumber(list.length)} reports ${viewport.bbox ? 'in this area' : 'shown'}`}
             </p>
           </Card>
         </aside>
 
         <Card bodyClassName="p-3 sm:p-4">
+          {markers.data?.meta?.truncated && (
+            <Notice tone="info" className="mb-3">
+              Showing the {formatNumber(markers.data.meta.limit)} most recent reports here. Zoom in or use the filters to see the rest.
+            </Notice>
+          )}
           {config.isLoading ? (
             <Skeleton className="h-[60dvh] w-full" />
           ) : markers.isError ? (
@@ -141,6 +151,11 @@ export function CommunityMapPage() {
             <MunicipalityMap
               config={config.data}
               markers={list}
+              cluster
+              colorBy={colorBy}
+              scrollWheelZoom
+              locate
+              onViewportChange={viewport.onViewportChange}
               className="h-[58dvh] min-h-80 lg:h-[calc(100dvh-15rem)]"
               label={coverageLabel(config.data)}
               renderPopup={(marker) => (
@@ -162,7 +177,7 @@ export function CommunityMapPage() {
               )}
             />
           )}
-          <MapLegend config={config.data} demo={markers.data?.meta?.contains_demo_data} />
+          <MapLegend config={config.data} demo={markers.data?.meta?.contains_demo_data} colorBy={colorBy} onColorByChange={setColorBy} markers={list} />
         </Card>
       </div>
     </div>

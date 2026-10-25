@@ -28,11 +28,9 @@ class MapController extends Controller
 {
     use ResolvesMunicipality;
 
-    private const MARKER_LIMIT = 1000;
-
     /**
      * Columns a marker needs. Descriptions and other text stay out of map
-     * queries, which can return up to MARKER_LIMIT rows.
+     * queries, which can return up to ecomap.map.marker_limit rows.
      *
      * @var list<string>
      */
@@ -72,7 +70,7 @@ class MapController extends Controller
      */
     public function concerns(Request $request): JsonResponse
     {
-        $request->validate([...ConcernFilters::rules(), 'mine' => ['nullable', 'boolean']]);
+        $request->validate([...ConcernFilters::rules(), ...ConcernFilters::bboxRules(), 'mine' => ['nullable', 'boolean']]);
 
         /** @var User $user */
         $user = $request->user();
@@ -85,17 +83,20 @@ class MapController extends Controller
             ->where(fn (Builder $visible) => $visible
                 ->where('reporter_id', $user->id)
                 ->when(! $request->boolean('mine'), fn (Builder $public) => $public->orWhereIn('status', $publicStatuses)))
-            ->with(['category:id,name,slug', 'barangay:id,name']);
+            ->with(['category:id,name,slug,color', 'barangay:id,name']);
 
         ConcernFilters::apply($query, $request);
+        ConcernFilters::bbox($query, $request->input('bbox'), $precision);
 
-        $markers = $query->latest('submitted_at')->limit(self::MARKER_LIMIT)->get(self::MARKER_COLUMNS)->map(function (EnvironmentalConcern $concern) use ($user, $precision) {
+        $rows = $query->latest('submitted_at')->limit($this->markerLimit() + 1)->get(self::MARKER_COLUMNS);
+
+        $markers = $rows->take($this->markerLimit())->map(function (EnvironmentalConcern $concern) use ($user, $precision) {
             $mine = $concern->reporter_id === $user->id;
 
             return [
                 'id' => $mine ? $concern->id : null,
                 'reference' => $concern->reference,
-                'category' => ['id' => $concern->category->id, 'name' => $concern->category->name, 'slug' => $concern->category->slug],
+                'category' => $this->category($concern),
                 'status' => StatusPresenter::concern($concern->status),
                 'barangay' => $concern->barangay?->name,
                 'lat' => $mine ? (float) $concern->latitude : round((float) $concern->latitude, $precision),
@@ -107,11 +108,7 @@ class MapController extends Controller
             ];
         });
 
-        return response()->json(['data' => $markers->values(), 'meta' => [
-            'municipality_id' => $municipality->id,
-            'limit' => self::MARKER_LIMIT,
-            'contains_demo_data' => $markers->contains('is_demo', true),
-        ]]);
+        return response()->json(['data' => $markers->values(), 'meta' => $this->meta($municipality, $markers->count(), $rows->count() > $this->markerLimit(), $markers->contains('is_demo', true))]);
     }
 
     /**
@@ -120,7 +117,7 @@ class MapController extends Controller
     public function staffConcerns(Request $request, Jurisdiction $jurisdiction): JsonResponse
     {
         Gate::authorize('access-menro');
-        $request->validate(ConcernFilters::rules());
+        $request->validate([...ConcernFilters::rules(), ...ConcernFilters::bboxRules()]);
 
         /** @var User $user */
         $user = $request->user();
@@ -129,14 +126,17 @@ class MapController extends Controller
         $query = EnvironmentalConcern::query()
             ->visibleTo($user)
             ->where('municipality_id', $municipality->id)
-            ->with(['category:id,name,slug', 'barangay:id,name', 'assignee:id,name']);
+            ->with(['category:id,name,slug,color', 'barangay:id,name', 'assignee:id,name']);
 
         ConcernFilters::apply($query, $request);
+        ConcernFilters::bbox($query, $request->input('bbox'));
 
-        $markers = $query->latest('submitted_at')->limit(self::MARKER_LIMIT)->get([...self::MARKER_COLUMNS, 'priority', 'assigned_to_id'])->map(fn (EnvironmentalConcern $concern) => [
+        $rows = $query->latest('submitted_at')->limit($this->markerLimit() + 1)->get([...self::MARKER_COLUMNS, 'priority', 'assigned_to_id']);
+
+        $markers = $rows->take($this->markerLimit())->map(fn (EnvironmentalConcern $concern) => [
             'id' => $concern->id,
             'reference' => $concern->reference,
-            'category' => ['id' => $concern->category->id, 'name' => $concern->category->name, 'slug' => $concern->category->slug],
+            'category' => $this->category($concern),
             'status' => StatusPresenter::concern($concern->status),
             'priority' => $concern->priority->value,
             'barangay' => $concern->barangay?->name,
@@ -148,11 +148,42 @@ class MapController extends Controller
             'is_demo' => $concern->is_demo,
         ]);
 
-        return response()->json(['data' => $markers->values(), 'meta' => [
+        return response()->json(['data' => $markers->values(), 'meta' => $this->meta($municipality, $markers->count(), $rows->count() > $this->markerLimit(), $markers->contains('is_demo', true))]);
+    }
+
+    /**
+     * @return array{id: int, name: string, slug: string, color: string|null}
+     */
+    private function category(EnvironmentalConcern $concern): array
+    {
+        return [
+            'id' => $concern->category->id,
+            'name' => $concern->category->name,
+            'slug' => $concern->category->slug,
+            'color' => $concern->category->color,
+        ];
+    }
+
+    /**
+     * "truncated" means more reports matched than one response carries;
+     * the map asks the user to zoom in or filter.
+     *
+     * @return array{municipality_id: int, count: int, limit: int, truncated: bool, contains_demo_data: bool}
+     */
+    private function meta(Municipality $municipality, int $count, bool $truncated, bool $containsDemoData): array
+    {
+        return [
             'municipality_id' => $municipality->id,
-            'limit' => self::MARKER_LIMIT,
-            'contains_demo_data' => $markers->contains('is_demo', true),
-        ]]);
+            'count' => $count,
+            'limit' => $this->markerLimit(),
+            'truncated' => $truncated,
+            'contains_demo_data' => $containsDemoData,
+        ];
+    }
+
+    private function markerLimit(): int
+    {
+        return max(1, (int) config('ecomap.map.marker_limit', 1000));
     }
 
     private function resolveCommunityMunicipality(Request $request, User $user): Municipality

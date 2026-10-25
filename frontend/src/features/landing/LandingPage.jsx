@@ -81,7 +81,7 @@ const FAQS = [
   },
   {
     question: 'Does EcoMap track my location?',
-    answer: 'No. You drop the pin yourself when you report. EcoMap does not do live GPS tracking.',
+    answer: 'No. Your location is read only when you tap "Use my current location" while reporting, and you can always place the pin yourself instead. Residents are never tracked, and nobody’s live location is shown on any map.',
   },
   {
     question: 'My municipality is not listed. What can I do?',

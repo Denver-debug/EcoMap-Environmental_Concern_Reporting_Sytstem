@@ -125,3 +125,70 @@ describe('MENRO map', function () {
         $this->actingAs($this->resident)->getJson(route('api.menro.map'))->assertForbidden();
     });
 });
+
+describe('map viewport', function () {
+    it('limits MENRO markers to the requested area', function () {
+        $admin = User::factory()->menroAdmin($this->office)->create();
+        EnvironmentalConcern::factory()->inMunicipality($this->municipality)->create(['latitude' => 12.9731, 'longitude' => 121.4790]);
+        EnvironmentalConcern::factory()->inMunicipality($this->municipality)->create(['latitude' => 12.9100, 'longitude' => 121.4200]);
+
+        $this->actingAs($admin)->getJson(route('api.menro.map', ['bbox' => '12.95,121.45,12.99,121.50']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.lat', 12.9731)
+            ->assertJsonPath('meta.truncated', false)
+            ->assertJsonPath('meta.count', 1);
+    });
+
+    it('cannot be narrowed to reveal a more exact public location', function () {
+        EnvironmentalConcern::factory()->inMunicipality($this->municipality)->withStatus(ConcernStatus::Verified)
+            ->create(['latitude' => 12.9714900, 'longitude' => 121.4790000]);
+
+        $count = fn (string $south) => $this->actingAs($this->resident)
+            ->getJson(route('api.map.concerns', ['bbox' => "{$south},121.47,12.98,121.49"]))
+            ->assertOk()
+            ->json('meta.count');
+
+        // The marker is published as 12.971. Edges either side of the exact
+        // latitude (12.97149) give the same answer while they stay within the
+        // 12.971 rounding cell, so the exact value cannot be bisected out.
+        expect($count('12.97140'))->toBe(1)
+            ->and($count('12.97150'))->toBe(1)
+            ->and($count('12.97160'))->toBe(1)
+            ->and($count('12.97200'))->toBe(0);
+    });
+
+    it('rejects a malformed or inverted area', function (string $bbox) {
+        $this->actingAs($this->resident)->getJson(route('api.map.concerns', ['bbox' => $bbox]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['bbox']);
+    })->with(['12.9,121.4,12.8,121.5', 'north,121.4,12.9,121.5', '12.9,121.4,12.95']);
+
+    it('says when more reports matched than one response carries', function () {
+        config(['ecomap.map.marker_limit' => 2]);
+        EnvironmentalConcern::factory()->count(3)->inMunicipality($this->municipality)->withStatus(ConcernStatus::Verified)->create();
+
+        $this->actingAs($this->resident)->getJson(route('api.map.concerns'))
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.truncated', true)
+            ->assertJsonPath('meta.limit', 2);
+    });
+
+    it('leaves report lists unaffected by a map area', function () {
+        $admin = User::factory()->menroAdmin($this->office)->create();
+        EnvironmentalConcern::factory()->inMunicipality($this->municipality)->create(['latitude' => 12.9100, 'longitude' => 121.4200]);
+
+        $this->actingAs($admin)->getJson(route('api.menro.concerns.index', ['bbox' => '12.95,121.45,12.99,121.50']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+    });
+
+    it('includes the category colour for markers', function () {
+        $this->category->update(['color' => '#1570b3']);
+        EnvironmentalConcern::factory()->inMunicipality($this->municipality)->withStatus(ConcernStatus::Verified)
+            ->create(['concern_category_id' => $this->category->id]);
+
+        $this->actingAs($this->resident)->getJson(route('api.map.concerns'))
+            ->assertJsonPath('data.0.category.color', '#1570b3');
+    });
+});

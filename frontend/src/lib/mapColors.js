@@ -1,11 +1,16 @@
 /**
- * Leaflet draws vectors on a canvas, which cannot read CSS variables, so
- * map colours are read from the active theme when a layer renders.
+ * Colours drawn on top of map imagery. Base maps look the same in light and
+ * dark mode, so these stay fixed rather than following the interface theme
+ * (controls, popups, and legends do follow it).
  */
-export function cssColor(token, fallback) {
-  if (typeof window === 'undefined') return fallback
-  const value = getComputedStyle(document.documentElement).getPropertyValue(`--color-${token}`).trim()
-  return value || fallback
+export const MAP_COLORS = {
+  boundary: '#063d33',
+  boundaryFill: '#10a56f',
+  barangay: '#10a56f',
+  hotspot: '#063d33',
+  device: '#1570b3',
+  route: '#1570b3',
+  routeCasing: '#ffffff',
+  routeAlternative: '#5b6b64',
+  start: '#063d33',
 }
-
-export const DEVICE_COLOR_FALLBACK = '#1570b3'

@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { ErrorState, SkeletonList } from '../../components/ui/feedback'
-import { Checkbox, SelectField, TextField } from '../../components/ui/inputs'
+import { Checkbox, ColorField, SelectField, TextField } from '../../components/ui/inputs'
 import { Modal } from '../../components/ui/Modal'
 import { PageHeader, Tabs } from '../../components/ui/navigation'
 import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
@@ -15,6 +15,7 @@ import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatNumber } from '../../lib/format'
 import { ICON_OPTIONS } from '../../lib/icons'
+import { categoryColor } from '../../lib/markers'
 
 const CRITERIA = [
   { value: 'verified_reports', label: 'Verified reports submitted' },
@@ -31,7 +32,7 @@ function CatalogModal({ kind, item, onClose }) {
   const [values, setValues] = useState(
     isBadge
       ? { name: item?.name ?? '', description: item?.description ?? '', icon: item?.icon ?? 'award', criteria_type: item?.criteria_type ?? 'verified_reports', threshold: item?.threshold ?? 1, is_active: item?.is_active ?? true }
-      : { name: item?.name ?? '', description: item?.description ?? '', icon: item?.icon ?? 'leaf', sort_order: item?.sort_order ?? 10, is_active: item?.is_active ?? true },
+      : { name: item?.name ?? '', description: item?.description ?? '', icon: item?.icon ?? 'leaf', color: item?.color ?? null, sort_order: item?.sort_order ?? 10, is_active: item?.is_active ?? true },
   )
 
   const save = useMutation({
@@ -75,6 +76,20 @@ function CatalogModal({ kind, item, onClose }) {
             <TextField label="Display order" type="number" min={0} value={values.sort_order} onChange={(event) => setValues({ ...values, sort_order: event.target.value })} error={errors('sort_order')} />
           )}
         </div>
+        {!isBadge && (
+          <ColorField
+            label="Map colour"
+            value={values.color}
+            onChange={(color) => setValues({ ...values, color })}
+            defaultColor={categoryColor({ slug: item?.slug ?? values.name })}
+            hint="Used for this category's map markers and legend when maps are coloured by category. Must keep white symbols readable."
+            error={errors('color')}
+          >
+            <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white ring-2 ring-white shadow" style={{ background: values.color ?? categoryColor({ slug: item?.slug ?? values.name }) }}>
+              <DynamicIcon name={values.icon} className="size-4" />
+            </span>
+          </ColorField>
+        )}
         {isBadge && <SelectField label="Earned for" value={values.criteria_type} onChange={(event) => setValues({ ...values, criteria_type: event.target.value })} options={CRITERIA} error={errors('criteria_type')} />}
         <Checkbox
           label="Active"

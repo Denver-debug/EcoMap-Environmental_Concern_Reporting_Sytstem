@@ -5,7 +5,7 @@ import { Circle, CircleMarker, Marker, useMap, useMapEvents } from 'react-leafle
 import { useGeolocation } from '../../hooks/useGeolocation'
 import { formatAccuracy, formatCoordinates } from '../../lib/geo'
 import { coverageLabel } from '../../lib/map'
-import { cssColor, DEVICE_COLOR_FALLBACK } from '../../lib/mapColors'
+import { MAP_COLORS } from '../../lib/mapColors'
 import { Button } from '../ui/Button'
 import { Notice } from '../ui/feedback'
 import { TextField } from '../ui/inputs'
@@ -44,7 +44,7 @@ function FlyTo({ position }) {
 
 /** Where the device is, drawn separately from the concern pin. */
 function DeviceMarker({ fix }) {
-  const color = useMemo(() => cssColor('water-600', DEVICE_COLOR_FALLBACK), [])
+  const color = MAP_COLORS.device
 
   return (
     <>

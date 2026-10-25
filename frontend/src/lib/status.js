@@ -54,24 +54,14 @@ export const TONE_CLASSES = {
 }
 
 /**
- * Map marker colours following the reference legend:
- * verified/resolved (green), pending/active (amber), water/coastal (blue).
+ * Colours for the landing page's illustrative map. Real map markers use
+ * lib/markers.js (status glyphs, status or category colours).
  */
 export const MARKER_COLORS = {
   resolved: '#05825a',
   pending: '#e0950b',
   water: '#1f8ad6',
   closed: '#8a9690',
-}
-
-const WATER_CATEGORIES = ['water-pollution', 'coastal-pollution']
-
-export function markerColor(marker) {
-  const status = marker.status?.value
-  if (status === 'rejected' || status === 'duplicate') return MARKER_COLORS.closed
-  if (WATER_CATEGORIES.includes(marker.category?.slug)) return MARKER_COLORS.water
-  if (status === 'verified' || status === 'resolved') return MARKER_COLORS.resolved
-  return MARKER_COLORS.pending
 }
 
 export const CHALLENGE_TYPES = [

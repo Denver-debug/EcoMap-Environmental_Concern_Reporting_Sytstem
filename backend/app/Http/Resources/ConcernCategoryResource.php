@@ -22,6 +22,7 @@ class ConcernCategoryResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->description,
             'icon' => $this->icon,
+            'color' => $this->color,
             'sort_order' => $this->sort_order,
             'is_active' => $this->is_active,
             'concerns_count' => $this->whenCounted('concerns'),

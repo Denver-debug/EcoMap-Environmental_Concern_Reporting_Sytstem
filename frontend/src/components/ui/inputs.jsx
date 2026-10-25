@@ -237,3 +237,63 @@ export function FilterSelect({ label, options, className, ...props }) {
     </div>
   )
 }
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+
+/**
+ * A colour: native picker plus a typed #RRGGBB value. With allowEmpty,
+ * clearing it means "use the default" (shown as defaultColor).
+ */
+export function ColorField({ label, value, onChange, error, hint, defaultColor = '#05825a', allowEmpty = true, className, children }) {
+  const id = useId()
+  const [draft, setDraft] = useState(value ?? '')
+  const [shown, setShown] = useState(value)
+
+  // Follow outside changes (reset, cancel) without clobbering typing.
+  if (value !== shown) {
+    setShown(value)
+    setDraft(value ?? '')
+  }
+
+  function type(text) {
+    setDraft(text)
+    const trimmed = text.trim()
+    if (trimmed === '' && allowEmpty) onChange(null)
+    else if (HEX_COLOR.test(trimmed)) onChange(trimmed.toLowerCase())
+    else if (/^[0-9a-f]{6}$/i.test(trimmed)) onChange(`#${trimmed.toLowerCase()}`)
+  }
+
+  return (
+    <Field id={id} label={label} error={error} hint={hint} className={className}>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={`${label} picker`}
+          value={value ?? defaultColor}
+          onChange={(event) => onChange(event.target.value.toLowerCase())}
+          className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-white p-1"
+        />
+        <input
+          id={id}
+          type="text"
+          spellCheck={false}
+          autoComplete="off"
+          maxLength={7}
+          placeholder={allowEmpty ? `Default (${defaultColor})` : '#RRGGBB'}
+          value={draft}
+          onChange={(event) => type(event.target.value)}
+          onBlur={() => setDraft(value ?? '')}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          className={clsx(CONTROL, borderFor(error), 'h-11 px-3 font-mono uppercase placeholder:normal-case')}
+        />
+        {allowEmpty && value && (
+          <button type="button" onClick={() => onChange(null)} className="min-h-11 shrink-0 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink">
+            Default
+          </button>
+        )}
+        {children}
+      </div>
+    </Field>
+  )
+}
