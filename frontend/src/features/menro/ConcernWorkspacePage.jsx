@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ArrowLeft, ArrowRight, CircleCheck, Lock, Mail, Phone, RotateCcw, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleCheck, Lock, Mail, Navigation, Phone, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { MapLegend } from '../../components/map/MapLegend'
@@ -19,6 +19,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useToast } from '../../hooks/useToast'
 import { api, toFormData } from '../../lib/api'
 import { formatDate, formatDateTime, toDateInput } from '../../lib/format'
+import { toPoint } from '../../lib/geo'
 import { mapConfigQuery, staffQuery } from '../../lib/queries'
 import { EvidenceGallery } from '../reports/EvidenceGallery'
 import { ReportJourney } from '../reports/ReportJourney'
@@ -636,8 +637,16 @@ export function ConcernWorkspacePage() {
               className="h-60"
             />
             <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
-            <div className="mt-4 border-t border-line pt-4">
+            <div className="mt-4 space-y-4 border-t border-line pt-4">
               <LocationFacts concern={data} />
+              {data.permissions.can_navigate &&
+                (toPoint(data.latitude, data.longitude) ? (
+                  <Button to={`/menro/concerns/${data.id}/navigate`} state={{ autoLocate: true }} icon={Navigation} className="w-full">
+                    Navigate to report
+                  </Button>
+                ) : (
+                  <p className="text-sm text-muted">Directions are unavailable because this report has no valid map location.</p>
+                ))}
             </div>
           </Card>
         </aside>

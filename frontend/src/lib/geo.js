@@ -62,3 +62,83 @@ export function formatAccuracy(meters) {
   const value = Number(meters)
   return value >= 1000 ? `±${(value / 1000).toFixed(1)} km` : `±${Math.round(value)} m`
 }
+
+/** Distance from the origin (0, 0) to the segment a–b, in the same units. */
+function originToSegment(a, b) {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const lengthSquared = dx * dx + dy * dy
+  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / lengthSquared))
+  return Math.hypot(a.x + t * dx, a.y + t * dy)
+}
+
+/**
+ * Shortest distance in metres from a point to a route line given as GeoJSON
+ * [lng, lat] pairs. Uses a local flat projection around the point, accurate
+ * to well under 1% over the few kilometres that matter here.
+ */
+export function distanceToLineMeters(point, coordinates) {
+  if (!coordinates?.length) return Infinity
+
+  const cosLat = Math.cos(toRadians(point.lat))
+  const project = ([lng, lat]) => ({
+    x: toRadians(lng - point.lng) * cosLat * EARTH_RADIUS_M,
+    y: toRadians(lat - point.lat) * EARTH_RADIUS_M,
+  })
+
+  let previous = project(coordinates[0])
+  if (coordinates.length === 1) return Math.hypot(previous.x, previous.y)
+
+  let best = Infinity
+  for (let index = 1; index < coordinates.length; index += 1) {
+    const current = project(coordinates[index])
+    best = Math.min(best, originToSegment(previous, current))
+    previous = current
+  }
+  return best
+}
+
+/**
+ * When live navigation asks for a new route. GPS jitters, so one stray fix
+ * never triggers a request: the officer must be clearly off the route for
+ * consecutive fixes, the fix must be reasonably accurate, and requests are
+ * spaced out to respect the routing service.
+ */
+export const REROUTE_RULES = {
+  minOffRouteMeters: 50,
+  maxOffRouteMeters: 150,
+  accuracyFactor: 2,
+  maxAccuracyMeters: 150,
+  consecutiveFixes: 2,
+  minIntervalMs: 15_000,
+}
+
+export const ARRIVAL_METERS = 30
+
+export function offRouteThreshold(accuracy, rules = REROUTE_RULES) {
+  return Math.min(rules.maxOffRouteMeters, Math.max(rules.minOffRouteMeters, rules.accuracyFactor * (accuracy ?? 0)))
+}
+
+/**
+ * Judge one GPS fix against the current route.
+ * @returns {{ reroute: boolean, offRoute: boolean, offRouteCount: number, distance: number|null, reason: string }}
+ */
+export function evaluateFix({ fix, coordinates, offRouteCount = 0, lastRequestAt = 0, now, online = true, rules = REROUTE_RULES }) {
+  if (!coordinates?.length) return { reroute: false, offRoute: false, offRouteCount: 0, distance: null, reason: 'no-route' }
+  if (fix.accuracy > rules.maxAccuracyMeters) return { reroute: false, offRoute: false, offRouteCount, distance: null, reason: 'inaccurate' }
+
+  const distance = distanceToLineMeters(fix, coordinates)
+  const offRoute = distance > offRouteThreshold(fix.accuracy, rules)
+  const count = offRoute ? offRouteCount + 1 : 0
+
+  if (!offRoute) return { reroute: false, offRoute, offRouteCount: count, distance, reason: 'on-route' }
+  if (count < rules.consecutiveFixes) return { reroute: false, offRoute, offRouteCount: count, distance, reason: 'confirming' }
+  if (!online) return { reroute: false, offRoute, offRouteCount: count, distance, reason: 'offline' }
+  if (now - lastRequestAt < rules.minIntervalMs) return { reroute: false, offRoute, offRouteCount: count, distance, reason: 'throttled' }
+  return { reroute: true, offRoute, offRouteCount: count, distance, reason: 'off-route' }
+}
+
+/** Close enough to call it arrived, allowing for modest GPS error. */
+export function hasArrived(fix, destination) {
+  return haversineMeters(fix, destination) <= Math.max(ARRIVAL_METERS, Math.min(fix.accuracy ?? 0, 50))
+}

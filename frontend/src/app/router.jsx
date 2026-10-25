@@ -32,6 +32,7 @@ const NotificationsPage = page(() => import('../features/notifications/Notificat
 const AccountPage = page(() => import('../features/auth/AccountPage'), 'AccountPage')
 
 const MenroOverviewPage = page(() => import('../features/menro/MenroOverviewPage'), 'MenroOverviewPage')
+const NavigationPage = page(() => import('../features/menro/NavigationPage'), 'NavigationPage')
 const ConcernListPage = page(() => import('../features/menro/ConcernListPage'), 'ConcernListPage')
 const ConcernWorkspacePage = page(() => import('../features/menro/ConcernWorkspacePage'), 'ConcernWorkspacePage')
 const MunicipalityPage = page(() => import('../features/menro/MunicipalityPage'), 'MunicipalityPage')
@@ -104,6 +105,7 @@ const routes = [
                   { index: true, element: <MenroOverviewPage /> },
                   { path: 'concerns', element: <ConcernListPage key="all" preset="all" /> },
                   { path: 'concerns/:id', element: <ConcernWorkspacePage /> },
+                  { path: 'concerns/:id/navigate', element: <NavigationPage /> },
                   { path: 'response', element: <ConcernListPage key="response" preset="response" /> },
                   { path: 'notifications', element: <NotificationsPage /> },
                   { path: 'account', element: <AccountPage /> },

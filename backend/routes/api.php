@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\Menro\ConcernController as MenroConcernController;
 use App\Http\Controllers\Api\Menro\ConcernReopenController;
 use App\Http\Controllers\Api\Menro\ConcernResolutionController;
 use App\Http\Controllers\Api\Menro\ConcernResponseController;
+use App\Http\Controllers\Api\Menro\ConcernRouteController;
 use App\Http\Controllers\Api\Menro\ConcernTransitionController;
 use App\Http\Controllers\Api\Menro\DashboardController;
 use App\Http\Controllers\Api\Menro\OfficeController;
@@ -177,6 +178,9 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/concerns', [MenroConcernController::class, 'index'])->name('concerns.index');
         Route::get('/concerns/{concern}', [MenroConcernController::class, 'show'])->name('concerns.show');
         Route::patch('/concerns/{concern}', [MenroConcernController::class, 'update'])->name('concerns.update');
+
+        // Road directions from the officer's position; the destination comes from the report.
+        Route::get('/concerns/{concern}/route', ConcernRouteController::class)->middleware('throttle:routing')->name('concerns.route');
 
         Route::middleware('throttle:workflow')->group(function () {
             Route::post('/concerns/{concern}/transitions', [ConcernTransitionController::class, 'store'])->name('concerns.transitions.store');
