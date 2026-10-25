@@ -41,7 +41,7 @@ class ConcernWorkflowService
     ) {}
 
     /**
-     * @param  array{municipality_id: int, barangay_id?: int|null, concern_category_id: int, description: string, location_description?: string|null, latitude: float|string, longitude: float|string, location_source?: string, is_demo?: bool}  $data
+     * @param  array{municipality_id: int, barangay_id?: int|null, concern_category_id: int, description: string, location_description?: string|null, location_address?: string|null, latitude: float|string, longitude: float|string, location_source?: string, location_accuracy_m?: int|null, is_demo?: bool}  $data
      * @param  array<int, UploadedFile>  $photos
      */
     public function submit(User $reporter, array $data, array $photos = [], ?CarbonInterface $at = null): EnvironmentalConcern
@@ -55,9 +55,11 @@ class ConcernWorkflowService
                 'concern_category_id' => $data['concern_category_id'],
                 'description' => $data['description'],
                 'location_description' => $data['location_description'] ?? null,
+                'location_address' => $data['location_address'] ?? null,
                 'latitude' => $data['latitude'],
                 'longitude' => $data['longitude'],
                 'location_source' => $data['location_source'] ?? 'manual',
+                'location_accuracy_m' => $data['location_accuracy_m'] ?? null,
                 'submitted_at' => $at,
             ]);
             $concern->forceFill([

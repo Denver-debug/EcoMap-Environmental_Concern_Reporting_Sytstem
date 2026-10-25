@@ -6,6 +6,7 @@ use App\Enums\LocationSource;
 use App\Http\Requests\Concerns\ValidatesEvidencePhotos;
 use App\Models\Municipality;
 use App\Services\GeoLocator;
+use App\Services\SystemSettings;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,8 @@ class StoreConcernRequest extends FormRequest
      */
     public function rules(): array
     {
+        $settings = app(SystemSettings::class);
+
         return [
             'municipality_id' => ['required', 'integer', Rule::exists('municipalities', 'id')->where('is_active', true)],
             'barangay_id' => [
@@ -30,13 +33,20 @@ class StoreConcernRequest extends FormRequest
                     ->where('is_active', true),
             ],
             'concern_category_id' => ['required', 'integer', Rule::exists('concern_categories', 'id')->where('is_active', true)],
-            'description' => ['required', 'string', 'min:15', 'max:2000'],
+            'description' => ['required', 'string', 'min:'.(int) $settings->get('reports.min_description_length'), 'max:2000'],
             'location_description' => ['nullable', 'string', 'max:160'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'location_address' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['required', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['required', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'location_source' => ['required', Rule::enum(LocationSource::class)],
+            // Accuracy describes the device fix, so it is meaningless once the pin moves.
+            'location_accuracy_m' => ['exclude_unless:location_source,gps', 'nullable', 'numeric', 'between:0,100000'],
             'accuracy_confirmed' => ['accepted'],
-            ...$this->photoRules(),
+            ...$this->photoRules(
+                (bool) $settings->get('reports.require_photo'),
+                (int) $settings->get('reports.max_photos'),
+                (int) $settings->get('reports.max_photo_mb') * 1024,
+            ),
         ];
     }
 
@@ -46,14 +56,17 @@ class StoreConcernRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'municipality_id.exists' => 'Choose a municipality that is currently served by EcoMap.',
+            'municipality_id.exists' => 'Choose a municipality that is currently served by '.app(SystemSettings::class)->get('branding.name').'.',
             'barangay_id.exists' => 'Choose a barangay within the selected municipality.',
             'concern_category_id.required' => 'Choose a concern category.',
             'description.min' => 'Describe the concern in at least :min characters so MENRO can verify it.',
             'latitude.required' => 'Set the location on the map or use your device location.',
             'longitude.required' => 'Set the location on the map or use your device location.',
+            'latitude.between' => 'The latitude must be between -90 and 90 degrees.',
+            'longitude.between' => 'The longitude must be between -180 and 180 degrees.',
             'accuracy_confirmed.accepted' => 'Confirm that the report is accurate before submitting.',
-            ...$this->photoMessages(),
+            'photos.required' => 'Attach at least one photo of the concern.',
+            ...$this->photoMessages((int) app(SystemSettings::class)->get('reports.max_photo_mb') * 1024),
         ];
     }
 

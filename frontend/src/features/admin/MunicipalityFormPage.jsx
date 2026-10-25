@@ -271,6 +271,7 @@ function MunicipalityForm({ municipality, geography, onSaved }) {
       <Card title="Map center" description="Tap the map to set where municipal maps open. Leave empty until a reliable point is known.">
         <div className="space-y-4">
           <LocationPicker
+            purpose="center"
             config={{ name: values.name || 'Municipality', center: values.center, default_zoom: Number(values.default_zoom) }}
             label="Map center"
             value={values.center}

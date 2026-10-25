@@ -71,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('workflow', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
 
+        RateLimiter::for('geocode', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
     }
 

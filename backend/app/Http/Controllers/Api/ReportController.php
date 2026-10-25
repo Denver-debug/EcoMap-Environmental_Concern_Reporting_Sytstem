@@ -76,9 +76,12 @@ class ReportController extends Controller
                 'concern_category_id' => $request->integer('concern_category_id'),
                 'description' => $request->string('description')->trim()->toString(),
                 'location_description' => $request->filled('location_description') ? $request->string('location_description')->trim()->toString() : null,
+                'location_address' => $request->filled('location_address') ? $request->string('location_address')->trim()->toString() : null,
                 'latitude' => $request->float('latitude'),
                 'longitude' => $request->float('longitude'),
                 'location_source' => $request->string('location_source')->toString(),
+                // Validated input only: accuracy is excluded unless the pin is an unmoved GPS fix.
+                'location_accuracy_m' => is_numeric($accuracy = $request->validated('location_accuracy_m')) ? (int) round((float) $accuracy) : null,
             ],
             $request->file('photos', []),
         );

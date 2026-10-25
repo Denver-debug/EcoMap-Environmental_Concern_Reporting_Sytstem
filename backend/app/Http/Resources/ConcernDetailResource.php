@@ -49,7 +49,10 @@ class ConcernDetailResource extends ConcernSummaryResource
         return [
             ...parent::toArray($request),
             'description' => $this->description,
+            'location_address' => $this->location_address,
             'location_source' => $this->location_source->value,
+            'location_source_label' => $this->location_source->label(),
+            'location_accuracy_m' => $this->location_accuracy_m,
             'office_name' => $this->municipality->office->name ?? 'MENRO '.$this->municipality->name,
             'duplicate_of' => $this->duplicateOf ? [
                 'id' => $this->duplicateOf->id,
@@ -102,6 +105,7 @@ class ConcernDetailResource extends ConcernSummaryResource
             'permissions' => [
                 'can_manage' => $canManage,
                 'can_respond' => $canRespond,
+                'can_navigate' => $canManage || $canRespond,
                 'actions' => $this->availableActions($canManage, $canRespond),
             ],
         ];

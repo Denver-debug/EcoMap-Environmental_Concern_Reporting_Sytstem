@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ConcernCategoryController;
 use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\EvidenceController;
 use App\Http\Controllers\Api\GamificationController;
+use App\Http\Controllers\Api\GeocodeController;
 use App\Http\Controllers\Api\Manage\ChallengeActivityController;
 use App\Http\Controllers\Api\Manage\ChallengeController as ManageChallengeController;
 use App\Http\Controllers\Api\MapController;
@@ -97,6 +98,9 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         ->middleware('cache.headers:private;no_cache;etag')
         ->name('api.map.municipality');
     Route::get('/map/concerns', [MapController::class, 'concerns'])->name('api.map.concerns');
+
+    // Readable place name for a report pin (OpenStreetMap Nominatim).
+    Route::get('/geocode/reverse', GeocodeController::class)->middleware('throttle:geocode')->name('api.geocode.reverse');
 
     // Aggregate comparisons for district and system administrators.
     Route::get('/district/overview', [DistrictController::class, 'overview'])->name('api.district.overview');

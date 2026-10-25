@@ -3,11 +3,11 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { AnimatedNumber } from './AnimatedNumber'
 
-export function Card({ as: Tag = 'section', title, description, actions, children, className, bodyClassName, padded = true, titleAs: Heading = 'h2' }) {
+export function Card({ ref, as: Tag = 'section', title, description, actions, children, className, bodyClassName, padded = true, titleAs: Heading = 'h2' }) {
   const hasHeader = title || actions
 
   return (
-    <Tag className={clsx('card min-w-0', className)}>
+    <Tag ref={ref} className={clsx('card min-w-0', className)}>
       {hasHeader && (
         <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pt-4 sm:px-5 sm:pt-5">
           <div className="min-w-0">

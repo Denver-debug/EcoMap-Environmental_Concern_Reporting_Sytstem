@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use LogicException;
 
 /**
  * @property int $id
@@ -28,9 +29,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $concern_category_id
  * @property string $description
  * @property string|null $location_description
+ * @property string|null $location_address
  * @property string $latitude
  * @property string $longitude
  * @property LocationSource $location_source
+ * @property int|null $location_accuracy_m
  * @property ConcernStatus $status
  * @property ConcernPriority $priority
  * @property int|null $assigned_to_id
@@ -57,7 +60,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'municipality_id', 'barangay_id', 'reporter_id', 'concern_category_id', 'description',
-    'location_description', 'latitude', 'longitude', 'location_source', 'submitted_at',
+    'location_description', 'location_address', 'latitude', 'longitude', 'location_source',
+    'location_accuracy_m', 'submitted_at',
 ])]
 class EnvironmentalConcern extends Model
 {
@@ -74,6 +78,24 @@ class EnvironmentalConcern extends Model
     ];
 
     /**
+     * The submitted location is evidence: once saved, nobody (including MENRO
+     * personnel) can move it. A wrong pin is handled by rejecting the report.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (self $concern) {
+            if ($concern->isDirty(self::LOCKED_LOCATION_ATTRIBUTES)) {
+                throw new LogicException('A submitted report location cannot be changed.');
+            }
+        });
+    }
+
+    /**
+     * @var list<string>
+     */
+    public const LOCKED_LOCATION_ATTRIBUTES = ['latitude', 'longitude', 'location_source', 'location_accuracy_m'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -82,6 +104,7 @@ class EnvironmentalConcern extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'location_source' => LocationSource::class,
+            'location_accuracy_m' => 'integer',
             'status' => ConcernStatus::class,
             'priority' => ConcernPriority::class,
             'submitted_at' => 'datetime',

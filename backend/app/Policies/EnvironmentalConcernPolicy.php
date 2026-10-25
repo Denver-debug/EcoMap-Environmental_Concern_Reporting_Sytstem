@@ -46,4 +46,14 @@ class EnvironmentalConcernPolicy
     {
         return $this->jurisdiction->canRespondToConcern($user, $concern);
     }
+
+    /**
+     * Road directions to the report: the municipality's administrators and
+     * the staff member currently assigned to it. Staff who were assigned
+     * earlier keep read access but no longer need to travel there.
+     */
+    public function navigate(User $user, EnvironmentalConcern $concern): bool
+    {
+        return $this->manage($user, $concern) || $this->respond($user, $concern);
+    }
 }

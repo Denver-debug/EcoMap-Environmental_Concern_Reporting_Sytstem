@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, MapPin } from 'lucide-react'
 import { Link, useParams } from 'react-router'
+import { LocationFacts } from '../../components/map/LocationFacts'
 import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { StatusBadge } from '../../components/ui/Badge'
@@ -133,6 +134,9 @@ export function ReportDetailPage() {
               className="h-52"
             />
             <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
+            <div className="mt-4 border-t border-line pt-4">
+              <LocationFacts concern={data} />
+            </div>
           </Card>
         </div>
       </div>

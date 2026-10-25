@@ -23,6 +23,11 @@ function writeE2eEnvironment() {
     SANCTUM_STATEFUL_DOMAINS: '127.0.0.1:5174,localhost:5174',
     SESSION_DOMAIN: 'null',
     ECOMAP_SEED_DEMO: 'true',
+    // No calls to public map services from tests: specs mock these routes,
+    // and anything unmocked fails fast instead of reaching the internet.
+    ECOMAP_GEOCODER_DRIVER: 'none',
+    ECOMAP_OSRM_DRIVING_URL: 'http://127.0.0.1:9',
+    ECOMAP_OSRM_WALKING_URL: 'http://127.0.0.1:9',
   }
 
   let content = source

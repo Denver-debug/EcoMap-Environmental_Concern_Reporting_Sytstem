@@ -32,7 +32,7 @@ async function prepareImage(file) {
   }
 }
 
-export function FileDropzone({ files, onChange, max = 5, label = 'Photos', hint, error, required }) {
+export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label = 'Photos', hint, error, required }) {
   const id = useId()
   const [busy, setBusy] = useState(false)
   const previews = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file) })), [files])
@@ -112,7 +112,7 @@ export function FileDropzone({ files, onChange, max = 5, label = 'Photos', hint,
         </p>
       ) : (
         <p id={`${id}-hint`} className="text-xs text-muted">
-          {hint ?? `JPG, PNG, or WebP. Up to ${max} photos, 5 MB each. Location data in photos is removed.`}
+          {hint ?? `JPG, PNG, or WebP. Up to ${max} ${max === 1 ? 'photo' : 'photos'}, ${maxMegabytes} MB each. Location data in photos is removed.`}
         </p>
       )}
     </div>

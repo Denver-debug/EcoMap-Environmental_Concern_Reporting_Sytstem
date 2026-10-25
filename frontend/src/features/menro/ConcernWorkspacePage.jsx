@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, CircleCheck, Lock, Mail, Phone, RotateCcw, Trian
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { MapLegend } from '../../components/map/MapLegend'
+import { LocationFacts } from '../../components/map/LocationFacts'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Avatar } from '../../components/ui/brand'
@@ -468,7 +469,7 @@ function ReportDetails({ concern, photos, timeZone }) {
               </>
             )}
             <dt className="text-muted">Pinned by</dt>
-            <dd className="text-ink">{concern.location_source === 'gps' ? 'Device location' : 'Placed on map'}</dd>
+            <dd className="text-ink">{concern.location_source_label}</dd>
             {concern.duplicate_of && (
               <>
                 <dt className="text-muted">Duplicate of</dt>
@@ -635,6 +636,9 @@ export function ConcernWorkspacePage() {
               className="h-60"
             />
             <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
+            <div className="mt-4 border-t border-line pt-4">
+              <LocationFacts concern={data} />
+            </div>
           </Card>
         </aside>
       </div>

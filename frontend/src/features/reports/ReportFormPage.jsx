@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { ArrowRight, TriangleAlert } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { LocationPicker } from '../../components/map/LocationPicker'
 import { Button } from '../../components/ui/Button'
@@ -12,8 +12,11 @@ import { Checkbox, SelectField, TextareaField, TextField } from '../../component
 import { PageHeader } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useReverseGeocode } from '../../hooks/useReverseGeocode'
+import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { api, toFormData } from '../../lib/api'
+import { toPoint } from '../../lib/geo'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { barangaysQuery, categoriesQuery, mapConfigQuery, municipalitiesQuery } from '../../lib/queries'
 
@@ -59,6 +62,8 @@ export function ReportFormPage() {
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { reports: rules } = useSettings()
+  const locationRef = useRef(null)
 
   const [values, setValues] = useState({
     municipality_id: user?.municipality?.id ?? '',
@@ -68,8 +73,10 @@ export function ReportFormPage() {
     location_description: '',
     accuracy_confirmed: false,
   })
-  const [location, setLocation] = useState({ position: null, source: 'manual' })
+  const [location, setLocation] = useState({ position: null, source: 'manual', accuracy: null })
+  const [locationError, setLocationError] = useState(null)
   const [photos, setPhotos] = useState([])
+  const address = useReverseGeocode(location.position)
 
   const municipalities = useQuery(municipalitiesQuery())
   const categories = useQuery(categoriesQuery())
@@ -86,6 +93,9 @@ export function ReportFormPage() {
           latitude: location.position?.lat,
           longitude: location.position?.lng,
           location_source: location.source,
+          // Accuracy describes the device fix, so it is only sent while the pin stays on it.
+          location_accuracy_m: location.source === 'gps' ? location.accuracy : undefined,
+          location_address: address.label ?? undefined,
           photos,
         }),
       ),
@@ -97,7 +107,10 @@ export function ReportFormPage() {
     },
   })
 
-  const handleLocation = useCallback((position, source) => setLocation({ position, source }), [])
+  const handleLocation = useCallback((position, source, accuracy = null) => {
+    setLocation({ position, source, accuracy: source === 'gps' ? accuracy : null })
+    setLocationError(null)
+  }, [])
   const fieldError = (name) => submit.error?.field?.(name)
   const municipalityName = municipalities.data?.find((item) => String(item.id) === String(values.municipality_id))?.name
   const officeName = municipalities.data?.find((item) => String(item.id) === String(values.municipality_id))?.office?.name
@@ -118,6 +131,11 @@ export function ReportFormPage() {
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
+          if (values.municipality_id && !toPoint(location.position?.lat, location.position?.lng)) {
+            setLocationError('Set the concern location first: use your current location, tap the map, or enter coordinates.')
+            locationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            return
+          }
           submit.mutate()
         }}
         className="space-y-5"
@@ -146,12 +164,12 @@ export function ReportFormPage() {
               value={values.description}
               onChange={(event) => setValues({ ...values, description: event.target.value })}
               error={fieldError('description')}
-              hint={`${values.description.length}/2000 characters. Avoid sharing other people's personal details.`}
+              hint={`${values.description.length}/2000 characters (at least ${rules.min_description_length}). Avoid sharing other people's personal details.`}
             />
           </div>
         </Card>
 
-        <Card title="Location" description={municipalityName && values.barangay_id ? `${barangays.data?.find((item) => String(item.id) === String(values.barangay_id))?.name ?? ''}, ${municipalityName}` : undefined}>
+        <Card ref={locationRef} className="scroll-mt-24" title="Location" description={municipalityName && values.barangay_id ? `${barangays.data?.find((item) => String(item.id) === String(values.barangay_id))?.name ?? ''}, ${municipalityName}` : undefined}>
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SelectField
@@ -162,7 +180,7 @@ export function ReportFormPage() {
                 value={values.municipality_id}
                 onChange={(event) => {
                   setValues({ ...values, municipality_id: event.target.value, barangay_id: '' })
-                  setLocation({ position: null, source: 'manual' })
+                  setLocation({ position: null, source: 'manual', accuracy: null })
                 }}
                 error={fieldError('municipality_id')}
               />
@@ -186,10 +204,13 @@ export function ReportFormPage() {
             />
             {values.municipality_id ? (
               <LocationPicker
+                key={values.municipality_id}
                 config={config.data}
                 value={location.position}
+                source={location.source}
+                address={address}
                 onChange={handleLocation}
-                error={fieldError('latitude') ?? fieldError('longitude')}
+                error={locationError ?? fieldError('latitude') ?? fieldError('longitude') ?? fieldError('location_source')}
               />
             ) : (
               <p className="text-sm text-muted">Choose a municipality to place the pin.</p>
@@ -198,7 +219,15 @@ export function ReportFormPage() {
         </Card>
 
         <Card>
-          <FileDropzone files={photos} onChange={setPhotos} label="Supporting photos" error={fieldError('photos') ?? fieldError('photos.0')} />
+          <FileDropzone
+            files={photos}
+            onChange={setPhotos}
+            label="Supporting photos"
+            required={rules.require_photo}
+            max={rules.max_photos}
+            maxMegabytes={rules.max_photo_mb}
+            error={fieldError('photos') ?? fieldError('photos.0') ?? fieldError('photos.1') ?? fieldError('photos.2') ?? fieldError('photos.3') ?? fieldError('photos.4')}
+          />
         </Card>
 
         <Card>
