@@ -100,15 +100,34 @@ Bundle sizes did not change: the initial JavaScript is about 140 KB gzipped, and
 - `MenroOverviewPage` renders progressively, with an inline error and **Try again**.
 - `index.html` loads the font stylesheet without blocking (`rel="preload"` swapped to `stylesheet` on load).
 - `MunicipalityMap`:
-  - Draws markers on one canvas (`preferCanvas`) instead of one SVG element each.
-  - No longer re-centers, and reloads tiles, every time markers refresh.
+  - Sets its view from the focus or municipality only, so marker refreshes never move the map or reload tiles.
+  - Renders only markers near the visible area, and clusters them on a 64 px screen grid when 30 or more are in view (below street level). Marker icons are shared per look, so hundreds of markers reuse a handful of objects.
+  - Full-page maps (community map, MENRO dashboard) request markers for the visible area once zoomed in (`bbox`, rounded outward to about 1 km so small pans reuse the cache). Responses report `truncated` when more than 1000 reports match.
+  - Vector overlays (boundaries, routes, accuracy circles) are drawn on one canvas (`preferCanvas`).
 - Report list items and evidence galleries use previews; the photo viewer still opens the full image.
 
 ### Not changed, and why
 
 - **No server-side caching.** After the fixes, endpoints take 3–60 ms of application time with 1–35 ms of database time. Caching would add invalidation work and the risk of serving one municipality's data to another, for no measurable gain.
 - **Session and rate-limiter drivers stay on `database`.** Together they add about 8 queries (~5 ms) per request.
-- **No queues, marker clustering, or merged dashboard endpoints.** These are not justified at the current volume: at most 1000 markers, and dashboards with 5–9 small requests.
+- **No queues or merged dashboard endpoints.** These are not justified at the current volume: dashboards make 5–9 small requests.
+
+### Maps, settings, and dark mode (added later)
+
+Measured from `npm run build` output:
+
+| Chunk | Size (gzipped) | Loaded when |
+|---|---|---|
+| Initial JavaScript (`index-*.js`) | about 142 KB (was about 139 KB) | Every page; includes the settings and appearance providers and the theme generator |
+| `MunicipalityMap` (Leaflet, controls, clustering) | about 52 KB | Pages with a 2D map |
+| `NavigationPage` | about 7 KB | Opening directions to a report |
+| `SettingsPage` | about 8 KB | System settings |
+| `Map3D` (MapLibre GL) | about 292 KB, plus a 519 KB worker file and 10 KB CSS | Only when someone opens the 3D view |
+
+- Public settings are one small request per visit, revalidated with an ETag (304 when unchanged). The last copy is kept in localStorage, so branding and dark mode apply before the request returns. The server caches stored settings until an administrator changes them.
+- The theme generator does nothing for the built-in theme; with custom colours it injects one small stylesheet.
+- Live navigation sends a route request only on a real deviation (two accurate off-route fixes, at most every 15 seconds), never per GPS update.
+- Reverse geocoding waits until the pin settles (800 ms) and is cached on the server for 7 days.
 
 ## Development setup
 

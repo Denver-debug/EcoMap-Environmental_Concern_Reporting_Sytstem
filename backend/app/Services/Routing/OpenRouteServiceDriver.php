@@ -58,7 +58,7 @@ class OpenRouteServiceDriver implements RoutingDriver
             throw new MapServiceUnavailable('The routing service could not plan a route right now. Use an external map app for directions.');
         }
 
-        return array_map(function (array $feature) {
+        return array_values(array_map(function (array $feature) {
             $steps = [];
 
             foreach ($feature['properties']['segments'] ?? [] as $segment) {
@@ -77,10 +77,10 @@ class OpenRouteServiceDriver implements RoutingDriver
                 'duration_s' => (int) round((float) ($feature['properties']['summary']['duration'] ?? 0)),
                 'geometry' => [
                     'type' => 'LineString',
-                    'coordinates' => array_values($feature['geometry']['coordinates'] ?? []),
+                    'coordinates' => LineCoordinates::from($feature['geometry']['coordinates'] ?? []),
                 ],
                 'steps' => array_slice($steps, 0, self::MAX_STEPS),
             ];
-        }, array_slice((array) $response->json('features', []), 0, 3));
+        }, array_slice((array) $response->json('features', []), 0, 3)));
     }
 }

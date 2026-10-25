@@ -2,17 +2,20 @@
 
 This page records what is tested and the results of the latest full run. Re-run the commands below after changes; do not rely on this page as proof that the current code passes.
 
-## Latest results (25 Oct 2026)
+## Latest results (26 Oct 2026)
+
+Run after adding GPS report location, MENRO navigation, the map upgrade and 3D view, system settings, and dark mode.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend feature tests, SQLite (in memory) | `php artisan test --compact` | **234 passed**, 747 assertions |
-| Backend feature tests, MySQL 8.4 (`ecomap_test`) | `DB_CONNECTION=mysql DB_DATABASE=ecomap_test php artisan test --compact` | **234 passed**, 747 assertions |
+| Backend feature tests, SQLite (in memory) | `php artisan test --compact` | **331 passed**, 1142 assertions |
+| Backend feature tests, MySQL 8.4 (`ecomap_test`) | `DB_CONNECTION=mysql DB_DATABASE=ecomap_test php artisan test --compact` | **331 passed**, 1142 assertions |
 | Static analysis | `vendor/bin/phpstan analyse` (Larastan, level 7) | **0 errors** |
 | Code style | `vendor/bin/pint --test` | **passed** |
 | Frontend lint | `npm run lint` | **0 problems** |
+| Frontend unit tests | `npm test` (Node test runner) | **29 passed** |
 | Frontend production build | `npm run build` | **succeeded** |
-| End-to-end and responsive | `npx playwright test` | **33 passed** (3 workflow and isolation tests + 30 responsive tests covering 192 screen renders) |
+| End-to-end, responsive, and dark mode | `npx playwright test` | **73 passed** in 13.3 min: workflow 4, auth 8, responsive 36, location 3, navigation 4, map 4, 3D map 3, settings 4, appearance 7 (including the dark-mode pass) |
 
 ## Backend coverage
 
@@ -38,6 +41,24 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Notifications | `NotificationTest` | List, unread count, mark one or all read, 404 for another user's notification. |
 | Seeders | `SeederTest` | Gloria with 27 barangays and no fabricated boundary, six not-onboarded municipalities, demo data flagged, every README development account signs in, re-runnable without duplicates, re-running restores a changed or suspended development account, accounts that are not demo data are never modified, never seeded in production. |
 | HTTP basics | `ExampleTest` | API root redirect, health check, generic 404 body, JSON 401 for guests without a JSON accept header. |
+| Report location | `Reports/ReportLocationTest` | GPS accuracy and address stored for unmoved device fixes; accuracy dropped for `adjusted` and `manual` pins; out-of-range, incomplete, and non-numeric coordinates and unknown sources rejected; a submitted location can never be changed (model guard), and coordinates sent with a MENRO update are ignored; report photo and description rules follow System settings while MENRO evidence limits keep the server configuration; navigation offered only to administrators and the current assignee. |
+| Address lookup | `Gis/GeocodeTest` | Short labels from Nominatim with an identifying User-Agent, caching (one upstream call per place), places without an address, provider failure and switched-off service answered with 503, validation, and sign-in required. Uses `Http::fake`. |
+| Map viewport | `Gis/MapTest` (additions) | `bbox` limits MENRO markers; on the public map, edges either side of a report's exact latitude within one rounding cell return the same answer, so the exact position cannot be bisected out; malformed or inverted areas rejected; `truncated` reported; report lists ignore `bbox`; category colours included. |
+| Road directions | `Menro/ConcernRouteTest` | Normalized OSRM routes with alternatives and steps built from maneuver data; the destination sent to the provider is always the stored report location, whatever the client sends; walking server used for walking; the assigned staff member and system administrators allowed; another municipality's administrator and unassigned staff get 404; a previous assignee and the reporter get 403; provider failure (503), no route (422), routing switched off (503, no upstream call), start-point validation including a 300 km limit; openrouteservice with the key kept server-side. Uses `Http::fake`. |
+| System settings | `Settings/SystemSettingsTest` | Public payload defaults, no private settings or provider keys in it, stored values applied, invalid stored values fall back to defaults, ETag revalidation; the service saves only real changes, audits them, removes rows that return to defaults, and normalizes types. Administration: read with defaults and history, partial updates, non-editable keys ignored, value and range validation, WCAG contrast refusals (also against already saved colours), group reset, and 403 for MENRO administrators and community members (401 for guests). |
+| Branding uploads | `Settings/BrandingAssetTest` | Upload, public serving with `nosniff` and a restrictive CSP, URL in public settings, audit entry; large images scaled to 1024 px; replacing deletes the old file; removal falls back to the default; SVG, non-images, files over 2 MB, tiny images, non-square and JPEG favicons refused; unknown slots 404; only system administrators. |
+| Feature switches | `Settings/FeatureFlagTest` | Challenges and gamification hidden from community members (404) while staff keep access and points still accrue; notification toggles stop new-report and status notifications; default notifications still sent. |
+| Appearance | `Auth/AppearanceTest` | Null by default; saving light, dark, or system and returning to the default; a personal choice survives a change of the platform default; invalid modes and guests refused; not settable through the general profile update. |
+| Category colours | `Admin/CatalogAdministrationTest` (additions) | A colour that keeps white map symbols readable is accepted; malformed or too-light colours are refused. |
+
+## Frontend unit tests
+
+`npm test` runs `src/**/*.test.js` with Node's built-in test runner (no extra dependency):
+
+- `lib/geo.test.js`: great-circle and point-to-route distances, coordinate parsing, the off-route threshold, rerouting only after consecutive accurate off-route fixes (not on wobble, inaccurate fixes, offline, or within 15 seconds), arrival, distance and duration formatting.
+- `lib/cluster.test.js`: grid clustering, centroids and bounds, coinciding pins as stacks, the clustering threshold and zoom limit.
+- `lib/markers.test.js`: status groups, status and category colours, a glyph on every marker, and no non-hex values in marker styles.
+- `lib/theme.test.js`: colour conversion round trips, WCAG contrast, scales anchored on the chosen colour, readable generated text shades in both modes for several sample colours, dark-mode readability of the built-in palette, the light, dark, and always-light token blocks in `index.css` matching the generator, generated CSS shape, and the readability checks the settings page shares with the API.
 
 ## End-to-end and responsive checks (Playwright)
 
@@ -59,6 +80,21 @@ Feature tests (Pest) live in `backend/tests/Feature`.
   - Covers 32 key screens across the five roles (community, MENRO administrator, MENRO staff, district administrator, system administrator) at **320, 375, 390, 768, 1024, and 1440 px**.
   - Each screen must render its heading with no horizontal overflow (`scrollWidth ≤ innerWidth`) and no uncaught page errors.
   - Screenshots are saved to `frontend/e2e/screenshots/` for visual review.
+- **`location.spec.js`** (simulated geolocation): GPS places the concern pin with the accuracy shown and the device drawn separately; tapping elsewhere records an adjusted location, and the saved report shows it with the (mocked) address. A denied permission explains how to continue. A report cannot be sent without a location (no request is made).
+- **`navigation.spec.js`** (simulated geolocation, mocked routing API):
+  - A direct visit never requests location.
+  - "Find my location" plans a route, shows its steps, and alternatives can be chosen.
+  - Live navigation keeps exactly one position watch. Moving clearly off the route for two fixes triggers exactly one new route.
+  - Stop, and leaving the page, both clear the watch (geolocation calls are counted in the page).
+  - The report workspace's "Navigate to report" opens directions and locates.
+  - A routing failure explains itself and offers Google Maps and OpenStreetMap links.
+  - A denied permission still allows choosing the start on the map.
+- **`map.spec.js`:** base layer switching that is remembered after a reload, full screen with Escape, clusters on the dense demo data that zoom in when selected, and colouring by category.
+- **`map3d.spec.js`:** MapLibre is not downloaded until 3D is opened; the 3D view renders (live 3D style) with its controls and returns to 2D; an unreachable 3D style falls back to 2D with a notice; without WebGL no 3D option is offered.
+- **`settings.spec.js`:** a system administrator changes the tagline and primary colour, which persist after a reload and apply for signed-out visitors, then restores the default colours; unreadable colours cannot be saved; a logo uploads, appears in the sidebar, and is removed; a community member is redirected and the settings API refuses them (403), and the public settings contain no private keys.
+- **`appearance.spec.js`:** a signed-in choice is saved to the account and followed on another device; guests keep a device choice, and "match device" follows the system setting; the appearance menu works from the keyboard; a dark-mode pass over 18 key screens for guests, residents, MENRO administrators, and system administrators at 390 and 1440 px, with no page errors or horizontal overflow, and screenshots for review.
+
+External map services are not called from e2e: geocoding is switched off, routing points at a closed local port, and specs mock those API routes. Map tiles and the 3D style still load from their public hosts.
 
 ## Issues found by testing and fixed
 
@@ -67,7 +103,15 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Playwright | An unauthenticated `/api` request without `Accept: application/json` returned **500** (Laravel tried to redirect to a non-existent `login` route). | API guests always receive a JSON 401 (`redirectGuestsTo`), with a regression test. |
 | Review during e2e | API 404 bodies could reveal model class names ("No query results for model …"). | API 404s return `{"message": "Not found."}`. |
 | Playwright (320 px) | Participation page overflowed by 31 px: an implicit grid track grew to its content's width. | Layout grids use an explicit `grid-cols-1` (`minmax(0, 1fr)`) and column wrappers use `min-w-0`. |
-| MySQL run | MySQL's JSON type does not preserve object key order. | The revision test compares without order; the stored data was correct. |
+| MySQL run | MySQL's JSON type does not preserve object key order. | The revision test compares without order; the stored data was correct. The settings audit test had the same order-sensitive assertion and was changed the same way. |
+| Design review | Filtering the public map by area on raw coordinates would let someone shrink the area until a rounded pin disappears, revealing its exact position. | Public map areas grow to whole rounding cells; a regression test bisects around a report and gets the same answer. |
+| Design review | Map views derived from markers would re-center after each area-based refresh, which refetches markers in a loop. | Views come from the focus or municipality only. |
+| Design review | Hiding EcoPoints from residents would also have hidden the leaderboard on the MENRO participation page, which uses the same endpoint. | The feature switch applies to community members only. |
+| Design review | Report photo settings would have changed MENRO evidence limits through a shared validation trait. | The limits are parameters; only report submission passes the settings. |
+| Dependency audit | `maplibre-gl` releases up to 6.4.0 carry a critical XSS advisory (GHSA-jrc7-96c5-q579). | Installed 6.15.0 (`npm audit`: 0 vulnerabilities). |
+| Larastan | Route geometry from providers was passed through untyped and might not be a list. | Coordinates are normalized to numeric pairs (`LineCoordinates`). |
+| Dark-mode screenshots | The navigation legend's dark-green destination icon was almost invisible on dark backgrounds. | The icon sits on a white chip, like the marker on the map. |
+| Headless browser | Escape did not leave native full screen when the browser passed the key to the page. | Escape exits full screen in both modes. |
 | Screenshots | Single-report maps centered on the town rather than the pin; the map label overlapped the zoom control; "Illustrative boundaries" appeared where no boundary exists. | `focus` prop for report maps, label moved, and one `coverageLabel()` helper. |
 | Screenshots | District and platform users defaulted to a municipality not yet onboarded. | The staff municipality picks the default office, then the first active municipality. |
 | Screenshots (768 px) | The community top navigation wrapped on tablets. | Tablets use the bottom navigation; the top navigation starts at 1024 px. The community responsive tests were re-run afterwards (6 passed). |
@@ -77,7 +121,9 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 
 ## Not covered by automation
 
-- Real device geolocation and the browser permission prompt (tests use typed coordinates; the map tap path is exercised manually).
+- Real devices: GPS accuracy, the native permission prompt, and background-tab behaviour on actual phones. E2E uses Playwright's geolocation emulation and permission settings.
+- Live routing and geocoding providers. Backend tests use `Http::fake`, and e2e mocks those API routes. The default OSRM server's URL format and response shape were checked once by hand during development.
+- 3D rendering details beyond loading. Tests confirm the MapLibre canvas, controls, and fallbacks, not terrain or building appearance.
 - Photo EXIF stripping is implemented by GD re-encoding, but the fixtures carry no EXIF data, so it is not asserted.
 - Map tile rendering depends on the public OpenStreetMap tile servers; tests assert page structure, not tile imagery.
 - Email and SMS delivery (not implemented; notifications are in-app only).

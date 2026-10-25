@@ -4,7 +4,7 @@
 
 *Report. Respond. Restore.*
 
-Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter. Verified reports earn EcoPoints, badges, and challenge rewards. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
+Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin, set from their device's GPS or by hand, and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter. Verified reports earn EcoPoints, badges, and challenge rewards. MENRO staff get road directions to each report, with optional live navigation. Maps offer street, satellite, and terrain layers, clustering, full screen, and an optional 3D view. System administrators set the branding, colours, map defaults, and feature switches from a settings page, and everyone can choose light or dark mode. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
 
 > EcoMap is not an emergency dispatch service.
 
@@ -28,11 +28,12 @@ Residents report environmental concerns (illegal dumping, waste burning, water a
 ```
 EcoMap/
 ├── backend/    Laravel 13 REST API (PHP 8.4), MySQL, Sanctum cookie authentication
-└── frontend/   React 19 single-page application (JavaScript), Vite, Tailwind CSS v4, Leaflet
+└── frontend/   React 19 single-page application (JavaScript), Vite, Tailwind CSS v4, Leaflet, MapLibre GL (3D, lazy-loaded)
 ```
 
 - **Backend:** Laravel 13 serves a JSON API under `/api`. Authorization runs on the server through policies and a single `Jurisdiction` service, which keeps every query inside the user's municipality scope. Report workflow, EcoPoints, badges, and challenges run in database transactions with idempotency keys.
-- **Frontend:** a React SPA built with Vite. It uses TanStack Query for server state, React Router for routing, and Leaflet with OpenStreetMap tiles for maps.
+- **Frontend:** a React SPA built with Vite. It uses TanStack Query for server state, React Router for routing, Leaflet for 2D maps, and MapLibre GL for the optional 3D view (downloaded only when someone opens it).
+- **Map services:** tiles, road routing (OSRM or openrouteservice), and reverse geocoding (Nominatim) are configured in `backend/.env`. Routing and geocoding requests go through the API, so provider keys stay on the server; see [Map services](#map-services).
 - **Authentication:** Laravel Sanctum's stateful cookie mode. In development the Vite server proxies `/api` and `/sanctum` to Laravel, so the browser sees one origin.
 
 More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (roles, tenancy, status workflow, challenge lifecycle, points), [docs/DATABASE.md](docs/DATABASE.md) (ERD and constraints) and [docs/API.md](docs/API.md) (endpoints).
@@ -150,6 +151,7 @@ DB_CONNECTION=mysql DB_DATABASE=ecomap_test php artisan test --compact
 ```bash
 cd frontend
 npm run lint
+npm test                          # unit tests (Node test runner): geo, clustering, theme maths
 npm run build
 npx playwright install chromium   # first time only
 npx playwright test               # end-to-end and responsive checks
@@ -158,7 +160,10 @@ npx playwright test               # end-to-end and responsive checks
 The Playwright run starts its own API on port 8010 and Vite on port 5174. It writes `backend/.env.e2e` (database `ecomap_e2e`), then rebuilds and seeds that database, so your development database is never touched. It covers:
 - The full report workflow across the resident, MENRO administrator, and staff roles.
 - Access isolation.
-- Every key screen for each role at 320, 375, 390, 768, 1024, and 1440 px, asserting no horizontal overflow.
+- Every key screen for each role at 320, 375, 390, 768, 1024, and 1440 px, asserting no horizontal overflow, plus a dark-mode pass.
+- GPS report location (granted, denied, adjusted pin), MENRO navigation with simulated live GPS (rerouting, and that location tracking stops), map controls and clustering, the 3D view and its fallback, system settings and branding uploads, and appearance preferences.
+
+External map services are never called: the e2e environment turns geocoding off and points routing at a closed port, and specs mock those API routes.
 
 Screenshots go to `frontend/e2e/screenshots/` (git-ignored).
 
@@ -176,7 +181,31 @@ Backend settings live in `backend/.env` (see `.env.example`) and `backend/config
 | `ECOMAP_MAX_REPORT_DISTANCE_KM` | Coverage radius around the map center when no boundary is configured |
 | `ECOMAP_RESOLUTION_REQUIRES_EVIDENCE` | Require a photo to mark a report Resolved (default `true`) |
 | `config/ecomap.php` → `attention` | Hours before verification or response counts as overdue |
-| `config/ecomap.php` → `evidence` | Photo count, size, and type limits |
+| `config/ecomap.php` → `evidence` | Photo count, size, and type limits (upper bounds for the report rules in System settings) |
+| `ECOMAP_BRANDING_DISK` | Disk for uploaded logos and the favicon (default `local`, private; served through the API) |
+
+### Map services
+
+Every service has a free default suitable for development and light use. Each has its own usage policy; production deployments should self-host or use a commercial plan.
+
+| Setting | Default | Notes |
+|---|---|---|
+| `ECOMAP_TILES_STREET_URL` / `_ATTRIBUTION` | OpenStreetMap | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
+| `ECOMAP_TILES_SATELLITE_URL` / `_ATTRIBUTION` | Esri World Imagery | Esri terms of use apply. Tile URLs reach browsers, so they may only carry public, origin-restricted keys |
+| `ECOMAP_TILES_TOPO_URL` / `_ATTRIBUTION` | OpenTopoMap | CC-BY-SA; limited capacity |
+| `ECOMAP_MAP_3D_STYLE_URL` | OpenFreeMap "liberty" | MapLibre style for the 3D view; leave empty to turn 3D off |
+| `ECOMAP_MAP_TERRAIN_URL` / `_ENCODING` / `_ATTRIBUTION` | AWS Open Data terrain tiles (terrarium) | Real elevation for 3D; leave empty for flat 3D |
+| `ECOMAP_ROUTING_DRIVER` | `osrm` | `osrm`, `openrouteservice`, or `none` |
+| `ECOMAP_OSRM_DRIVING_URL` / `ECOMAP_OSRM_WALKING_URL` | FOSSGIS servers (`routing.openstreetmap.de`) | Demonstration servers with a fair-use policy; self-host OSRM for production |
+| `ORS_API_KEY` / `ORS_URL` | (none) | openrouteservice key; never sent to browsers |
+| `ECOMAP_GEOCODER_DRIVER` / `ECOMAP_NOMINATIM_URL` | `nominatim` / public Nominatim | At most one request per second; EcoMap caches answers for 7 days, as the [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) requires |
+| `ECOMAP_HTTP_USER_AGENT` | `EcoMap/1.0 (+FRONTEND_URL)` | Identifies EcoMap to these services; include a contact URL or email |
+
+None of the services is needed for the core workflow. If geocoding fails, coordinates are still saved; if routing fails, staff get Google Maps and OpenStreetMap links. Route durations never include live traffic.
+
+### System settings
+
+System administrators change the following at **Platform administration → System settings**, without code changes: name, tagline, logos, favicon, contact details, colours (checked against WCAG AA contrast, with a live light and dark preview), map defaults and layers, the 3D view, navigation, report photo and description rules, staff list size, challenge and EcoPoints visibility, notifications, an announcement banner, and the default appearance. Values are stored in the `system_settings` table and every change is written to the audit log. Server secrets, authorization, and rate limits are not editable there.
 
 Frontend settings live in `frontend/.env`:
 
@@ -193,19 +222,23 @@ PHP must accept uploads of at least 5 MB per photo with up to 5 photos per reque
 - **Separate origins:** set `VITE_API_BASE_URL`, and set `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN` and `CORS_ALLOWED_ORIGINS` on the API. Both sites need HTTPS and a shared parent domain for cookies.
 - **Production environment:** set `APP_ENV=production` and `APP_DEBUG=false`. Run `php artisan migrate --force` and `php artisan db:seed --force`, which loads reference data only; demo data is refused in production.
 - **Scheduler:** run `php artisan schedule:run` every minute from cron (or use `schedule:work` under a process manager).
-- **Map tiles:** the OpenStreetMap public tile servers are suitable for development and light use. Production deployments should use a tile provider that complies with the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
-- **Backups:** back up the database and `storage/app/private/evidence`.
+- **HTTPS:** browsers only offer device location (report GPS, MENRO navigation) on HTTPS pages, or on `localhost` during development. Without HTTPS those buttons explain the limitation and manual pin placement still works.
+- **Map services:** the default tile, routing, and geocoding servers are free services with fair-use policies (see [Map services](#map-services)). Production deployments should use providers whose terms match the expected traffic.
+- **Backups:** back up the database, `storage/app/private/evidence`, and `storage/app/private/branding`.
 - **Before go-live:** replace the seeded office details with official contact information, verify barangay names against the latest PSGC release, and import an official municipal boundary.
 
 ## Known limitations
 
 - No municipal or barangay boundary data is bundled. Location checks fall back to a radius around the configured map center until a boundary is imported, and maps label unverified boundaries as illustrative.
-- Barangay centroids are not seeded; pins are placed by the reporter.
+- Barangay centroids are not seeded; pins are placed by the reporter (from GPS or by hand), and the barangay is chosen from the list rather than detected from the pin.
 - Notifications are in-app only (database channel). There is no email or SMS delivery.
 - Challenge progress counts reports verified while the challenge is active. Reports verified after the end date do not count, so offices should verify before a challenge ends.
-- EcoMap does not track vehicles or staff in real time, and the map shows no live GPS positions.
+- Live navigation follows an officer's own position on their own screen only. Positions are never stored or shown to anyone else, and there is no fleet or staff tracking.
+- In-app directions use OSRM maneuver data or openrouteservice text. They are not voice-guided turn-by-turn navigation and ignore live traffic; staff can open Google Maps for that.
+- 3D buildings and terrain come from open data. Many rural buildings are not mapped in OpenStreetMap, so 3D can look flat there.
+- Map imagery does not change in dark mode; the controls, popups, and legends around it do.
+- Dark mode uses its own tuned neutral colours. Custom background, card, text, and border colours apply to light mode only.
 - The interface is English-only.
-- Dark mode is not implemented; the interface is a light theme.
 
 ## Further documentation
 
@@ -213,3 +246,4 @@ PHP must accept uploads of at least 5 MB per photo with up to 5 photos per reque
 - [docs/DATABASE.md](docs/DATABASE.md): ERD, tables, constraints, normalization notes.
 - [docs/API.md](docs/API.md): REST endpoint reference.
 - [docs/TESTING.md](docs/TESTING.md): test coverage and the latest results.
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md): load measurements, lazy-loaded chunks, and server setup.

@@ -56,6 +56,7 @@ erDiagram
 
     users |o--o{ activity_logs : "actor"
     municipalities |o--o{ activity_logs : "scope"
+    users |o--o{ system_settings : "last changed by"
 ```
 
 ## Tables
@@ -74,7 +75,7 @@ erDiagram
 
 | Table | Purpose | Key constraints |
 |---|---|---|
-| `users` | Accounts: name, email, bcrypt password, status (`active`/`suspended`), phone, residence, `is_demo`, `last_login_at` | `email` unique; composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)` |
+| `users` | Accounts: name, email, bcrypt password, status (`active`/`suspended`), phone, residence, `appearance` (`light`, `dark`, `system`, or null to follow the platform default), `is_demo`, `last_login_at` | `email` unique; composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)` |
 | `roles` | Fixed roles: `system_admin`, `district_admin`, `menro_admin`, `menro_staff`, `community` | `slug` unique |
 | `role_assignments` | A user's role, optionally scoped to a MENRO office or a district | unique `(user_id, role_id, office_scope, district_scope)`. The scope columns are generated as `COALESCE(id, 0)`, because unique indexes treat NULLs as distinct |
 | `personal_access_tokens`, `sessions`, `password_reset_tokens`, `cache`, `jobs` | Laravel framework tables | |
@@ -83,8 +84,8 @@ erDiagram
 
 | Table | Purpose | Key constraints |
 |---|---|---|
-| `concern_categories` | Admin-managed categories | `name`, `slug` unique |
-| `environmental_concerns` | Reports. Fields: unique reference `ECO-{year}-{id}`, municipality, barangay, reporter, category, description, location note, coordinates, location source, current `status` and `priority`, current assignee, `duplicate_of_id`, `submitted_at` / `verified_at` / `resolved_at`, `is_demo` | composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)`; indexes on `(municipality_id, status)`, `(municipality_id, submitted_at)`, `(reporter_id, submitted_at)`, `(assigned_to_id, status)` |
+| `concern_categories` | Admin-managed categories, with an optional display `color` (#RRGGBB, kept dark enough for white map symbols) | `name`, `slug` unique |
+| `environmental_concerns` | Reports. Fields: unique reference `ECO-{year}-{id}`, municipality, barangay, reporter, category, description, location note, readable `location_address`, coordinates (decimal 10,7), `location_source` (`gps`, `adjusted`, `manual`), `location_accuracy_m` (unmoved GPS fixes only), current `status` and `priority`, current assignee, `duplicate_of_id`, `submitted_at` / `verified_at` / `resolved_at`, `is_demo` | composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)`; indexes on `(municipality_id, status)`, `(municipality_id, submitted_at)`, `(reporter_id, submitted_at)`, `(assigned_to_id, status)`, `(municipality_id, latitude, longitude)` for map areas. Coordinates, source, and accuracy cannot change after submission (the model refuses it) |
 | `concern_status_histories` | One row per transition: from status, to status, actor, reporter-visible note, internal note | append-only (the model refuses updates and deletes) |
 | `concern_assignments` | Every assignment, with target date and note; `ended_at` is set on reassignment | indexes on `(concern, ended_at)` and `(assignee, ended_at)` |
 | `concern_responses` | Response activities, `public` or `internal` | |
@@ -96,7 +97,8 @@ erDiagram
 | Table | Purpose |
 |---|---|
 | `notifications` | Laravel database notifications (`data` JSON with kind, title, body, link) with read state |
-| `activity_logs` | Append-only audit trail: actor, municipality, action, subject (polymorphic, because audit entries describe many entity types), safe metadata, IP address |
+| `activity_logs` | Append-only audit trail: actor, municipality, action, subject (polymorphic, because audit entries describe many entity types), safe metadata, IP address. Settings changes are logged as `settings.updated`, `settings.reset`, `settings.asset_uploaded`, and `settings.asset_removed` with old and new values (long text summarized) |
+| `system_settings` | Platform settings that differ from their defaults: unique `key` (for example `branding.name`, `theme.primary`), JSON `value`, `updated_by_id`, timestamps. Keys, defaults, and rules are defined in code (`App\Support\SettingsRegistry`); a stored value that no longer passes its rule falls back to the default. Uploaded images are referenced by private-disk path |
 
 ### Gamification
 
@@ -116,6 +118,17 @@ erDiagram
 | `challenge_participations` | A participant's enrollment, progress, completion, reward time, and final rank | unique `(challenge_id, user_id)` |
 | `challenge_progress_events` | The report behind each unit of progress | **unique `(challenge_id, environmental_concern_id)`**: a report counts once per challenge |
 | `challenge_revisions` | Immutable history: created, updated, status changed, and the completion snapshot (diff plus full rule snapshot as JSON) | append-only |
+
+## Migrations added for maps, settings, and appearance
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_10_25_150518_create_system_settings_table` | New `system_settings` table | None needed; every setting has a default |
+| `2026_10_25_151213_add_location_details_to_environmental_concerns_table` | `location_address`, `location_accuracy_m`, and the location index | Existing reports keep their coordinates (always required); the new columns stay null rather than receiving invented values |
+| `2026_10_25_152428_add_color_to_concern_categories_table` | Nullable `color` | Sets display colours for the six seeded category slugs only where none is set |
+| `2026_10_25_171123_add_appearance_to_users_table` | Nullable `appearance` | Null: everyone follows the platform default until they choose |
+
+All four are reversible (`php artisan migrate:rollback`).
 
 ## Delete behaviour
 

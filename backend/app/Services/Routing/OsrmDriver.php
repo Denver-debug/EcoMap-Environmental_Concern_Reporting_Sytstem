@@ -28,7 +28,7 @@ class OsrmDriver implements RoutingDriver
 
     public function routes(array $from, array $to, string $profile): array
     {
-        /** @var array{url: string, profile: string}|null $server */
+        /** @var array{url?: string|null, profile?: string}|null $server */
         $server = config("ecomap.routing.osrm.profiles.{$profile}");
 
         if (! is_array($server) || blank($server['url'] ?? null)) {
@@ -41,7 +41,7 @@ class OsrmDriver implements RoutingDriver
             $response = Http::timeout((int) config('ecomap.routing.timeout', 8))
                 ->withUserAgent((string) config('ecomap.http_user_agent'))
                 ->acceptJson()
-                ->get(rtrim($server['url'], '/')."/route/v1/{$server['profile']}/{$coordinates}", [
+                ->get(rtrim((string) $server['url'], '/').'/route/v1/'.($server['profile'] ?? 'driving')."/{$coordinates}", [
                     'overview' => 'full',
                     'geometries' => 'geojson',
                     'alternatives' => 'true',
@@ -61,15 +61,15 @@ class OsrmDriver implements RoutingDriver
             throw new MapServiceUnavailable('The routing service could not plan a route right now. Use an external map app for directions.');
         }
 
-        return array_map(fn (array $route) => [
+        return array_values(array_map(fn (array $route) => [
             'distance_m' => (int) round((float) ($route['distance'] ?? 0)),
             'duration_s' => (int) round((float) ($route['duration'] ?? 0)),
             'geometry' => [
                 'type' => 'LineString',
-                'coordinates' => array_values($route['geometry']['coordinates'] ?? []),
+                'coordinates' => LineCoordinates::from($route['geometry']['coordinates'] ?? []),
             ],
             'steps' => $this->steps($route),
-        ], array_slice((array) $response->json('routes', []), 0, 3));
+        ], array_slice((array) $response->json('routes', []), 0, 3)));
     }
 
     /**

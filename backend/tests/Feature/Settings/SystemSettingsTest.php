@@ -79,7 +79,8 @@ describe('settings service', function () {
             ->and(SystemSetting::query()->where('key', 'branding.tagline')->value('updated_by_id'))->toBe($admin->id);
 
         $log = ActivityLog::query()->where('action', 'settings.updated')->sole();
-        expect($log->properties['changes']['branding.tagline'])->toBe(['from' => 'Report. Respond. Restore.', 'to' => 'Clean rivers, clear skies']);
+        // MySQL's JSON type may reorder keys, so compare contents only.
+        expect($log->properties['changes']['branding.tagline'])->toEqual(['from' => 'Report. Respond. Restore.', 'to' => 'Clean rivers, clear skies']);
     });
 
     it('removes the stored row when a value returns to its default', function () {

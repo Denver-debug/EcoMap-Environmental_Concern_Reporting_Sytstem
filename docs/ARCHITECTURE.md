@@ -8,7 +8,11 @@ This document explains how EcoMap is put together and the rules it enforces. It 
 Browser (React SPA)  ──/api, /sanctum──▶  Laravel 13 API  ──▶  MySQL 8
    TanStack Query                         Policies + Jurisdiction
    React Router                           Workflow / ledger / challenge services
-   Leaflet + OpenStreetMap                Private evidence storage (local disk)
+   Leaflet (2D), MapLibre GL (3D, lazy)   System settings (registry + cache)
+          │                               Private evidence and branding storage
+          └── map tiles (direct)               │
+                                               └──▶ OSRM / openrouteservice (routes)
+                                                    Nominatim (addresses)
 ```
 
 - **One platform, many offices.** Municipalities, MENRO offices, barangays, categories, badges, point rules, and challenges are all data. Adding a municipality is an administrative task (`/admin/municipalities/new`), not a code change. MENRO Gloria is simply the seeded default (`ECOMAP_DEFAULT_MUNICIPALITY=gloria`).
@@ -20,6 +24,9 @@ Browser (React SPA)  ──/api, /sanctum──▶  Laravel 13 API  ──▶  M
   - `Challenges\*`: challenge management, lifecycle, progress, and rewards
   - `AnalyticsService`: statistics
   - `Jurisdiction`: tenancy
+  - `SystemSettings`: platform settings (with `SettingsRegistry` defaults and rules)
+  - `Routing\RoutingService`, `Geocoder`: external map services
+  - `BrandingAssetStorage`: logos and favicon
 
 ## Roles and permissions
 
@@ -175,10 +182,14 @@ District comparisons are aggregate-only. CSV exports omit reporter identity and 
 
 ## GIS
 
-- **Configuration.** Map configuration comes from the database: center, default zoom, and optional GeoJSON boundaries for municipalities and barangays. No coordinates are hard-coded in components. Unverified boundaries are labelled illustrative, and every map carries "Approximate pins · No live GPS tracking" notes.
+- **Configuration.** Map configuration comes from the database: center, default zoom, and optional GeoJSON boundaries for municipalities and barangays. Where no municipality applies, the platform default view from System settings is used. No coordinates are hard-coded in components. Unverified boundaries are labelled illustrative, and every map notes whether pins are approximate and that nobody's live location is shown.
 - **Location checks.** A report location must fall inside the municipality's boundary when one is configured, otherwise within `ECOMAP_MAX_REPORT_DISTANCE_KM` of its center. Point-in-polygon runs in PHP (`GeoLocator`), so behaviour is identical on MySQL and SQLite.
 - **Public map privacy.** The public map shows only verified-or-later reports, rounds coordinates to 3 decimals (about 110 m), and omits reporter identity, descriptions, and photos.
-- **Device location.** Location is requested only when the reporter taps "Use my location". Manual pin placement and typed coordinates always remain available.
+- **Report location.** Location is requested only when the reporter taps "Use my current location". The device position is drawn separately from the concern pin, because people often report something they can see rather than stand on. Moving the pin after a GPS fix records the source as `adjusted`, and the accuracy radius is kept only for unmoved fixes. A debounced reverse-geocoding call (through the API, cached) adds a readable address. Manual pin placement and typed coordinates always remain available, and submission is blocked until a location is set. Once saved, a report's coordinates cannot be changed: the model refuses updates to them.
+- **Maps.** One map component (`MunicipalityMap`) serves every page. It provides a base-layer switcher (street, satellite, terrain; providers configured in `.env`, offered per System settings), full screen (Fullscreen API, or a fixed overlay on iPhone), fit and locate controls, and tile-error feedback. Report markers show a status glyph on a status- or category-coloured disc, so colour is never the only cue. Crowded maps cluster on a 64 px screen grid; coinciding public pins stack into a list. The view is set from the focus or municipality, never from markers, so refreshes do not move the map. Full-page maps load markers for the visible area (`bbox`) once zoomed in.
+- **Road directions.** `GET /menro/concerns/{id}/route` plans routes from the officer's position to the report through OSRM (default: the FOSSGIS servers) or openrouteservice. The destination is read from the report on the server, after the visibility check (404 across municipalities) and the `navigate` policy (403 for personnel who may only read). Steps are formatted only from provider maneuver data, and durations are labelled as not traffic-aware. If routing is off or fails, staff get Google Maps and OpenStreetMap links, which carry only the destination.
+- **Live navigation.** The navigation page reads location only after a click: "Navigate to report", "Find my location", or "Start live navigation". Live mode uses `watchPosition` only while it is on and the tab is visible; Stop, leaving the page, or hiding the tab clears the watch. It plans a new route only when the officer is clearly off course (beyond 50 to 150 m, scaled by GPS accuracy) for two consecutive fixes with accuracy of 150 m or better, at most every 15 seconds and only online. Positions stay in the page: they are sent only as the route origin and are never logged, stored, or shown to others.
+- **3D view.** An optional 2D/3D switch on report locations and navigation loads MapLibre GL (about 300 KB compressed) only when opened. It uses the configured vector style (OpenStreetMap buildings, extruded only where OSM has them), optional satellite imagery, and real elevation tiles. A missing WebGL context, failed download, unreachable style, or lost graphics context falls back to the 2D map.
 
 ## Security and privacy checklist
 
@@ -186,7 +197,10 @@ District comparisons are aggregate-only. CSV exports omit reporter identity and 
 - Sanctum SPA sessions use CSRF protection (the XSRF cookie becomes a header). CORS is limited to configured origins with credentials.
 - Suspended accounts are signed out on their next request.
 - Form Requests or inline validation guard every write. Model `#[Fillable]` lists block mass assignment, and status, roles, points, and progress are never mass-assignable.
-- Photos are re-encoded server-side and stored privately behind a policy check.
+- Photos are re-encoded server-side and stored privately behind a policy check. Branding uploads are raster only (SVG is refused), re-encoded with GD, stored privately, and served with `nosniff` and `Content-Security-Policy: default-src 'none'`.
+- System settings are writable only by system administrators (`manage-platform`), validated against a registry (types, ranges, WCAG AA colour contrast), and audited. The public settings response carries only keys marked public, plus tile URLs; notification rules and provider credentials never leave the server. Authorization, rate limits, and secrets are not settings.
+- Routing and geocoding run through the API, so provider keys stay server-side; both have per-user rate limits, and Nominatim calls are additionally limited to one per second.
+- Device location is opt-in, never persisted, and never shared. Map viewport filters on the public map snap to the coordinate-rounding grid, so they cannot reveal exact positions.
 - Audit logs, status histories, ledger entries, and challenge revisions are append-only at the model level.
 - API errors never expose stack traces (`APP_DEBUG=false` in production), SQL, storage paths, or model names.
 - No secrets ship in the frontend bundle; only `VITE_*` variables are public.
@@ -195,17 +209,21 @@ District comparisons are aggregate-only. CSV exports omit reporter identity and 
 
 ```
 frontend/src/
-├── app/             providers (auth, staff municipality, toasts), router, guards
+├── app/             providers (settings, auth, appearance, staff municipality, toasts), router, guards
 ├── components/
 │   ├── ui/          buttons, form fields, cards, badges, modal, tabs, tables, photo picker
-│   ├── layout/      community shell (bottom nav on phones), staff shell (sidebar/drawer)
-│   ├── map/         MunicipalityMap, LocationPicker, MapLegend
+│   ├── layout/      community shell (bottom nav on phones), staff shell (sidebar/drawer),
+│   │                appearance menu, announcement banner
+│   ├── map/         MunicipalityMap, ClusterLayer, ReportMarker, MapControls, LocationPicker,
+│   │                LocationFacts, MapLegend, MapViewToggle, Map3D (lazy)
 │   └── charts/      BarList, TrendChart (palette validated for colour-vision deficiency)
 ├── features/        landing (public page at / for signed-out visitors), auth, community,
 │                    reports, map, gamification, notifications, menro, analytics,
 │                    challenges, admin
-├── hooks/           useAuth, useStaffMunicipality, useGeolocation, ...
-└── lib/             API client, formatting, status vocabulary, shared queries
+├── hooks/           useAuth, useSettings, useAppearance, useGeolocation, useWatchPosition,
+│                    useReverseGeocode, useViewportBbox, ...
+└── lib/             API client, formatting, status vocabulary, shared queries, geo maths,
+                     clustering, marker styling, theme generation (unit-tested with node --test)
 ```
 
 **Responsive design.** Layouts are mobile-first.
@@ -214,4 +232,12 @@ frontend/src/
 - Maps resize with their container.
 - Playwright verifies that there is no horizontal overflow at 320 to 1440 px, for every role and for signed-out visitors.
 
-**Visual language.** Design tokens live in `src/index.css`: leaf green for primary actions, lagoon and sky blue for water, sunshine gold for EcoPoints and rewards, coral for warmth, and deep lagoon greens for the staff sidebar. Text tokens keep WCAG AA contrast on white. Motion (count-up stats, scroll reveals, page transitions, the landing page's auto-advancing previews) is switched off under `prefers-reduced-motion`.
+**Visual language.** Design tokens live in `src/index.css`: leaf green for primary actions, lagoon and sky blue for water, sunshine gold for EcoPoints and rewards, coral for warmth, and deep lagoon greens for the staff sidebar. Text tokens keep WCAG AA contrast on white.
+
+**Theming and dark mode.**
+- *Tokens.* Numbered scales (`brand-50` to `brand-900`, and so on) carry most colour. Solid fills use semantic tokens (`primary`, `on-primary`, `nav`, `danger-solid`, `link`) so they can be themed independently.
+- *Dark mode* (`<html data-theme="dark">`) remaps the scales: light tints used as backgrounds become deep tinted surfaces, and dark shades used as text become light ones. Most components therefore need no `dark:` variants. Areas that are colourful in both modes (staff sidebar, hero panels, reward cards) use `.palette-light` to keep their light-mode palette; content nested in them can switch back with `.palette-theme`. Map imagery stays the same in both modes.
+- *Custom colours.* An administrator's colours become CSS custom properties generated by `lib/theme.js`: OKLCH scales anchored on the chosen colour, with text shades checked for 4.5:1 contrast in both modes. Only the overridden tokens are injected, so the built-in theme generates no CSS. The same module produces the dark defaults in `index.css`, and a unit test keeps them in step.
+- *Appearance precedence.* A signed-in user's saved choice (`users.appearance`) comes first, then this device's choice (localStorage), then the platform default from System settings, then the operating system setting. A user who never chose follows the default, so changing the default never overrides an explicit choice.
+- *No flash on load.* A small script in `index.html` applies the cached appearance, theme colours, title, and favicon before React loads.
+- *Branding.* The system name, logos, and favicon come from System settings through `useSettings()`; no component hard-codes them. Motion (count-up stats, scroll reveals, page transitions, the landing page's auto-advancing previews) is switched off under `prefers-reduced-motion`.

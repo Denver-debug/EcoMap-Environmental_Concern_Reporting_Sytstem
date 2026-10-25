@@ -34,6 +34,8 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | Registration | 5 per minute per IP |
 | Report submission | 10 per hour per user |
 | Workflow actions | 60 per minute per user |
+| Road routes | 20 per minute per user |
+| Address lookups | 30 per minute per user (and one Nominatim call per second for the whole server; cached answers are free) |
 | Other API calls | 240 per minute per user |
 
 ## Public directory
@@ -43,7 +45,9 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | GET | `/health` | Liveness check |
 | GET | `/municipalities` | Active municipalities with province, district, office, and map center (no boundary payloads) |
 | GET | `/municipalities/{id}/barangays` | Active barangays of an active municipality (404 if it is not onboarded) |
-| GET | `/categories` | Active concern categories in display order |
+| GET | `/categories` | Active concern categories in display order, with display `color` |
+| GET | `/settings` | Public platform settings: `branding` (name, tagline, contact, asset URLs), `theme` colours, `appearance.default_mode`, `map` (default view, available `layers`, `three_d`, `geocoding_available`), `navigation` (`routing_available`, `live_enabled`, `default_profile`), `reports` rules, `features`, `announcement`, `pagination`. Contains no private settings, credentials, or audit data. Sent with an ETag |
+| GET | `/branding/{slot}` | An uploaded logo or favicon (`primary_logo`, `secondary_logo`, `login_logo`, `sidebar_logo`, `favicon`). URLs from `/settings` carry `?v=<content hash>` and are cached for a year; served with `nosniff` and `Content-Security-Policy: default-src 'none'` |
 
 ## Authentication and profile
 
@@ -55,6 +59,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | GET | `/auth/me` | Current user, roles with office and district scope, `abilities` (interface hints), `home` area, `staff_municipalities`, `analytics_municipalities`, `default_municipality_id` |
 | PATCH | `/profile` | Update name, email, phone, and residence |
 | PUT | `/profile/password` | Body: `current_password`, `password`, `password_confirmation` |
+| PATCH | `/profile/appearance` | Body: `appearance` (`light`, `dark`, `system`, or `null` to follow the platform default). Returns the current user; `appearance` is also in `/auth/me` |
 
 ## Community reporting
 
@@ -73,12 +78,14 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | `municipality_id` | Required; an active municipality |
 | `barangay_id` | Optional; must belong to the municipality |
 | `concern_category_id` | Required |
-| `description` | Required, 15–2000 characters |
+| `description` | Required, 15–2000 characters (the minimum is a system setting) |
 | `location_description` | Optional |
-| `latitude`, `longitude` | Required. Checked against the municipal boundary if one is configured, otherwise against a radius around the map center |
-| `location_source` | `gps` or `manual` |
+| `location_address` | Optional readable address (usually from `/geocode/reverse`), up to 255 characters |
+| `latitude`, `longitude` | Required together, within ±90 / ±180. Checked against the municipal boundary if one is configured, otherwise against a radius around the map center. Stored as decimal(10,7) and never changed afterwards |
+| `location_source` | `gps` (unmoved device fix), `adjusted` (device fix, then moved), or `manual` |
+| `location_accuracy_m` | Optional GPS accuracy radius in metres; kept only when `location_source` is `gps` |
 | `accuracy_confirmed` | Must be accepted |
-| `photos[]` | Up to 5 JPG, PNG, or WebP files, 5 MB each, re-encoded on the server |
+| `photos[]` | Up to 5 JPG, PNG, or WebP files, 5 MB each, re-encoded on the server. Count, size, and whether a photo is required are system settings within these limits |
 
 Submitting earns no points.
 
@@ -91,15 +98,20 @@ Submitting earns no points.
 - `reporter`: personnel only; contact details for administrators only.
 - `current_assignment` and `assignments`: personnel only.
 - `points_awarded`.
+- `location_address`, `location_accuracy_m`, `location_source`, and `location_source_label`.
 - `permissions.actions`: interface hints such as `verify`, `assign`, `record_response`, `resolve`, `reopen`.
+- `permissions.can_navigate`: whether the viewer may request road directions (municipality administrators, system administrators, and the currently assigned staff member).
 
 ## GIS
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/map/municipalities/{id}` | Center, zoom, boundary (GeoJSON), `boundary_verified`, barangays with centroids and boundaries, and `verification_points`. Sent with an ETag; an unchanged configuration returns `304 Not Modified` |
-| GET | `/map/concerns` | Community markers: verified-or-later reports with coordinates rounded to 3 decimals and no reporter, description, or photos, plus the viewer's own reports (exact, with `id`). Filters: `municipality_id`, `category_id`, `status`, `barangay_id`, `from`, `to`, `mine` |
+| GET | `/map/concerns` | Community markers: verified-or-later reports with coordinates rounded to 3 decimals and no reporter, description, or photos, plus the viewer's own reports (exact, with `id`). Filters: `municipality_id`, `category_id`, `status`, `barangay_id`, `from`, `to`, `mine`, `bbox` |
 | GET | `/menro/map` | MENRO markers: every report the user may open in a municipality, with exact coordinates. Same filters |
+| GET | `/geocode/reverse?lat=&lng=` | Signed-in users. A short readable place name for a pin (`label`, `display_name`, `attribution`), from Nominatim, cached by coordinates. `label` is null for places without an address. 503 with a reason when the service is off, failing, or busy |
+
+`bbox` is `south,west,north,east` in degrees and limits markers to a map area. On the public map the box first grows to whole rounding cells, so a narrower box can never reveal a more exact location than the rounded one. Map responses include `meta.count`, `meta.limit` (1000), and `meta.truncated` (more reports matched than one response carries). Each marker's `category` includes its display `color`. Report lists and exports ignore `bbox`.
 
 ## MENRO operations
 
@@ -110,6 +122,7 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 | GET | `/menro/dashboard?municipality_id=` | MENRO personnel | Six non-overlapping counts, `needs_attention` with reasons, distributions by category and status, recent reports, and `contains_demo_data` |
 | GET | `/menro/concerns` | MENRO personnel | Filters: `municipality_id`, `status`, `category_id`, `barangay_id`, `assigned_to` (`unassigned` or a user ID), `priority`, `from`, `to`, `attention`, `search`, `sort` |
 | GET | `/menro/concerns/{id}` | Personnel for the report | Full report detail |
+| GET | `/menro/concerns/{id}/route` | The municipality's administrators, system administrators, or the currently assigned staff member | Road routes from the officer's position to the report. Query: `from_lat`, `from_lng`, optional `profile` (`driving` or `walking`). The destination is always the report's stored location. Returns `provider`, `profile`, `traffic_aware` (always false), `attribution`, `destination`, and up to three `routes` with `distance_m`, `duration_s`, GeoJSON `geometry`, and `steps` (instruction text built only from the provider's maneuver data). 404 outside the user's jurisdiction, 403 for personnel who may only read the report, 422 for an invalid start or no route, 503 when routing is off or the provider fails. Origins are not logged or stored |
 | PATCH | `/menro/concerns/{id}` | Administrator | Body: `priority` (`normal` or `high`) |
 | POST | `/menro/concerns/{id}/transitions` | Administrator (`in_progress`: the assigned staff member) | Body: `status` (`under_verification`, `verified`, `rejected`, `duplicate`, `in_progress`), `note` (required for rejection; shown to the reporter), `internal_note`, `duplicate_of_id` |
 | POST | `/menro/concerns/{id}/assignments` | Administrator | Body: `assigned_to_id` (active personnel of the same office), `target_date`, `note`. The first assignment moves the report to Assigned |
@@ -208,3 +221,9 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 | GET / PUT | `/admin/point-rules` | System admin (platform); MENRO admin (own municipality) | Rules per event with effective values; upsert by `municipality_id` and `event` |
 | GET / POST | `/admin/point-adjustments` | Administrators (own residents) | Signed adjustment with a mandatory `reason` |
 | GET | `/admin/activity-logs` | System admin (all); MENRO admin (own municipality) | Filters: `action` prefix, `municipality_id`, `actor_id`, `from`, `to` |
+| GET | `/admin/settings` | System admin | Every setting (`values`), `defaults`, `theme_defaults`, uploaded `assets`, per-key `changes` (who and when), and which `services` are configured |
+| PUT | `/admin/settings` | System admin | Partial update, nested by group, e.g. `{"branding": {"name": "..."}, "theme": {"primary": "#0a7a55"}}`. Values are validated against the registry; colours must keep text, links, buttons, and navigation at WCAG AA contrast (4.5:1). Unknown or non-editable keys are ignored. Returns the new state and `meta.changed` |
+| POST | `/admin/settings/reset` | System admin | Body: `group` (`branding`, `theme`, `appearance`, `map`, `navigation`, `reports`, `features`, `notifications`, `announcement`, `pagination`). Uploaded images are kept |
+| POST / DELETE | `/admin/settings/assets/{slot}` | System admin | Upload (`file`: PNG, JPG, or WebP up to 2 MB, 32–4096 px; the favicon must be a square PNG or WebP) or remove a logo or the favicon. SVG is refused. Images are re-encoded and resized on the server |
+
+When challenges or gamification are switched off in the settings, `/challenges*`, `/gamification/*`, `/badges`, and `/leaderboard` answer 404 ("This feature is turned off.") to community members. Staff keep access, and points continue to accrue.
