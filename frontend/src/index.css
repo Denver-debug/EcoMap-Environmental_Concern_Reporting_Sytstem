@@ -85,6 +85,35 @@
   --color-danger-600: #c42b1c;
   --color-danger-700: #9d2316;
 
+  --color-success-50: #ecfcf3;
+  --color-success-100: #d2f8e4;
+  --color-success-200: #a7f0cd;
+  --color-success-600: #05825a;
+  --color-success-700: #066a4a;
+  --color-success-800: #075539;
+
+  /*
+   * Semantic roles. Solid fills (buttons, navigation) keep their colours in
+   * dark mode; the numbered scales above are remapped instead. Values are
+   * literal, not var() aliases, so a theme override of one never leaks
+   * into another. lib/theme.js holds the same palette.
+   */
+  --color-primary: #05825a;
+  --color-primary-hover: #066a4a;
+  --color-primary-active: #075539;
+  --color-on-primary: #ffffff;
+  --color-nav: #063d33;
+  --color-nav-raised: #0a5244;
+  --color-nav-deep: #032b24;
+  --color-danger-solid: #c42b1c;
+  --color-danger-solid-hover: #9d2316;
+  --color-link: #066a4a;
+
+  --color-chart-1: #3a7cb0;
+  --color-chart-2: #b87a12;
+  --color-chart-3: #1f7a52;
+  --color-chart-grid: #e4ebe6;
+
   --radius-card: 1rem;
   --shadow-card: 0 1px 2px rgb(6 61 51 / 0.05), 0 1px 3px rgb(6 61 51 / 0.04);
   --shadow-raised: 0 14px 30px -16px rgb(6 61 51 / 0.32), 0 2px 6px rgb(6 61 51 / 0.06);

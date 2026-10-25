@@ -8,6 +8,7 @@ import { EmptyState, SkeletonList } from '../../components/ui/feedback'
 import { PageHeader, Pagination } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { formatDateTime, formatNumber } from '../../lib/format'
 import { gamificationSummaryQuery } from '../../lib/queries'
@@ -61,7 +62,8 @@ export function PointsHistory({ timeZone }) {
 export function ProfilePage() {
   useDocumentTitle('Profile')
   const { user } = useAuth()
-  const summary = useQuery(gamificationSummaryQuery())
+  const { features } = useSettings()
+  const summary = useQuery({ ...gamificationSummaryQuery(), enabled: features.gamification })
   const timeZone = user?.municipality?.timezone
   const earned = (summary.data?.badges ?? []).filter((badge) => badge.earned_at).length
 
@@ -69,21 +71,25 @@ export function ProfilePage() {
     <div className="space-y-5">
       <PageHeader title="Profile" subtitle={user?.municipality ? `${user.municipality.name}${user.barangay ? ` · Brgy. ${user.barangay.name}` : ''}` : 'Community member'} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        <StatCard label="EcoPoints" value={formatNumber(summary.data?.balance ?? 0)} tone="points" icon={Coins} />
-        <StatCard label="Verified reports" value={formatNumber(summary.data?.verified_reports ?? 0)} icon={BadgeCheck} />
-        <StatCard label="Challenges completed" value={formatNumber(summary.data?.challenges_completed ?? 0)} icon={Trophy} accent="coral" />
-        <StatCard label="Badges" value={formatNumber(earned)} icon={Award} accent="sun" />
-      </div>
+      {features.gamification && (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            <StatCard label="EcoPoints" value={formatNumber(summary.data?.balance ?? 0)} tone="points" icon={Coins} />
+            <StatCard label="Verified reports" value={formatNumber(summary.data?.verified_reports ?? 0)} icon={BadgeCheck} />
+            <StatCard label="Challenges completed" value={formatNumber(summary.data?.challenges_completed ?? 0)} icon={Trophy} accent="coral" />
+            <StatCard label="Badges" value={formatNumber(earned)} icon={Award} accent="sun" />
+          </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="EcoPoints history" description="An auditable record: each verified report is credited once.">
-          <PointsHistory timeZone={timeZone} />
-        </Card>
-        <Card title="Badges">
-          {summary.isLoading ? <SkeletonList rows={2} /> : <BadgeGrid badges={summary.data?.badges} timeZone={timeZone} />}
-        </Card>
-      </div>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <Card title="EcoPoints history" description="An auditable record: each verified report is credited once.">
+              <PointsHistory timeZone={timeZone} />
+            </Card>
+            <Card title="Badges">
+              {summary.isLoading ? <SkeletonList rows={2} /> : <BadgeGrid badges={summary.data?.badges} timeZone={timeZone} />}
+            </Card>
+          </div>
+        </>
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Profile" description="How MENRO personnel see you. Public leaderboards show only your first name and last initial.">

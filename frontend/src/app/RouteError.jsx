@@ -2,9 +2,11 @@ import { Compass, TriangleAlert } from 'lucide-react'
 import { isRouteErrorResponse, useRouteError } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { Logo } from '../components/ui/brand'
+import { useSettings } from '../hooks/useSettings'
 
 export function RouteError({ notFound = false }) {
   const error = useRouteError()
+  const { branding } = useSettings()
   const missing = notFound || (isRouteErrorResponse(error) && error.status === 404)
   const failedChunk = error instanceof Error && /dynamically imported module|Loading chunk/i.test(error.message)
 
@@ -20,7 +22,7 @@ export function RouteError({ notFound = false }) {
           {missing
             ? 'The page you are looking for does not exist or you do not have access to it.'
             : failedChunk
-              ? 'A new version of EcoMap may be available. Reload the page to continue.'
+              ? `A new version of ${branding.name} may be available. Reload the page to continue.`
               : 'An unexpected error occurred. Please try again.'}
         </p>
         <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
@@ -29,7 +31,7 @@ export function RouteError({ notFound = false }) {
               Reload
             </Button>
           )}
-          <Button href="/">Go to EcoMap</Button>
+          <Button href="/">Go to {branding.short_name}</Button>
         </div>
       </div>
     </div>

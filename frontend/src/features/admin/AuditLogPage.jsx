@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../../components/ui/feedba
 import { FilterSelect } from '../../components/ui/inputs'
 import { FilterBar, PageHeader, Pagination } from '../../components/ui/navigation'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 import { municipalitiesQuery } from '../../lib/queries'
@@ -33,8 +34,9 @@ export function AuditLogPage() {
   useDocumentTitle('Audit log')
   const [filters, setFilters] = useState({ action: '', municipality_id: '', from: '', to: '', page: 1 })
   const municipalities = useQuery(municipalitiesQuery())
+  const { pagination } = useSettings()
 
-  const query = { ...filters, action: filters.action || undefined, municipality_id: filters.municipality_id || undefined, from: filters.from || undefined, to: filters.to || undefined, per_page: 25 }
+  const query = { ...filters, action: filters.action || undefined, municipality_id: filters.municipality_id || undefined, from: filters.from || undefined, to: filters.to || undefined, per_page: pagination.per_page }
   const logs = useQuery({
     queryKey: ['admin', 'activity-logs', query],
     queryFn: () => api.get('/admin/activity-logs', query),

@@ -12,6 +12,7 @@ import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
 import { useAuth } from '../../hooks/useAuth'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatRelative } from '../../lib/format'
@@ -318,12 +319,13 @@ export function UsersPage() {
   const [modal, setModal] = useState(null)
   const term = useDebouncedValue(filters.search)
   const geography = useGeography()
+  const { pagination } = useSettings()
 
   const myOffices = (currentUser?.roles ?? []).filter((role) => role.slug === 'menro_admin' && role.office).map((role) => role.office.id)
   const roleOptions = isSystemAdmin ? ALL_ROLES : ALL_ROLES.filter((role) => role.value === 'menro_staff')
   const scopedGeography = isSystemAdmin ? geography.data : geography.data && { ...geography.data, offices: geography.data.offices.filter((office) => myOffices.includes(office.id)) }
 
-  const query = { search: term || undefined, role: filters.role || undefined, status: filters.status || undefined, page: filters.page, per_page: 20 }
+  const query = { search: term || undefined, role: filters.role || undefined, status: filters.status || undefined, page: filters.page, per_page: pagination.per_page }
   const users = useQuery({
     queryKey: ['admin', 'users', query],
     queryFn: () => api.get('/admin/users', query),

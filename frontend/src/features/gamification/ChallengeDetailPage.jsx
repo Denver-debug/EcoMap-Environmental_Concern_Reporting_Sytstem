@@ -7,12 +7,14 @@ import { Card } from '../../components/ui/Card'
 import { DemoBanner, ErrorState, Notice, PageLoader } from '../../components/ui/feedback'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatDateTime, formatNumber } from '../../lib/format'
 import { ProgressBar } from './ChallengeCard'
 
 export function ChallengeDetailPage() {
+  const { branding } = useSettings()
   const { id } = useParams()
   const { user } = useAuth()
   const toast = useToast()
@@ -119,7 +121,7 @@ export function ChallengeDetailPage() {
                 </li>
               )}
             </ul>
-            <p className="mt-4 text-xs text-muted">Progress is calculated by EcoMap from MENRO-verified records. It cannot be entered manually.</p>
+            <p className="mt-4 text-xs text-muted">Progress is calculated by {branding.name} from MENRO-verified records. It cannot be entered manually.</p>
           </Card>
 
           {data.barangay_standings?.length > 0 && (

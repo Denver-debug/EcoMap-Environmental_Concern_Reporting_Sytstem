@@ -2,14 +2,15 @@ import clsx from 'clsx'
 import { ArrowLeft, ArrowRight, BadgeCheck, EyeOff, LogIn, MapPin, ShieldCheck, Sprout, UserPlus } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Button } from '../../components/ui/Button'
-import { Logo } from '../../components/ui/brand'
+import { BrandDetails, Logo } from '../../components/ui/brand'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useSettings } from '../../hooks/useSettings'
 
 /** What the sliding panel says beside each form: an invitation to the other one. */
 const PANEL = {
   login: {
     icon: MapPin,
-    eyebrow: 'New to EcoMap?',
+    eyebrow: 'New to {name}?',
     lead: 'Spot it. Pin it.',
     accent: 'Watch it get fixed.',
     text: 'Report environmental concerns to your MENRO office and follow every step to resolution.',
@@ -33,7 +34,7 @@ const TRUST = [
 
 const TABS = [
   { to: '/login', label: 'Sign in', icon: LogIn },
-  { to: '/register', label: 'Join EcoMap', icon: UserPlus },
+  { to: '/register', label: 'Join {name}', icon: UserPlus },
 ]
 
 /** Shared timing for the form and panel trading places. */
@@ -99,6 +100,7 @@ function Backdrop() {
 
 /** Sign in / Join switch for phones and tablets; the pill slides between the two routes. */
 function AuthTabs({ mode, search, className }) {
+  const { branding } = useSettings()
   return (
     <nav aria-label="Account access" className={clsx('relative grid grid-cols-2 rounded-2xl bg-canvas p-1 ring-1 ring-line ring-inset', className)}>
       <span
@@ -120,7 +122,7 @@ function AuthTabs({ mode, search, className }) {
           }
         >
           <tab.icon aria-hidden="true" className="hidden size-4 min-[360px]:block" />
-          {tab.label}
+          {tab.label.replace('{name}', branding.short_name)}
         </NavLink>
       ))}
     </nav>
@@ -132,11 +134,13 @@ function AuthTabs({ mode, search, className }) {
  * being left behind and invites the visitor to the other one.
  */
 function SlidePanel({ mode, search }) {
+  const { branding } = useSettings()
   const copy = PANEL[mode]
+  const eyebrow = copy.eyebrow.replace('{name}', branding.short_name)
 
   return (
     <aside
-      aria-label={copy.eyebrow}
+      aria-label={eyebrow}
       className={clsx('relative z-10 hidden p-2 lg:col-start-2 lg:row-start-1 lg:block', SLIDE, mode === 'register' && '-translate-x-full')}
     >
       <div className="surface-hero flex h-full flex-col rounded-[1.4rem] p-9">
@@ -153,7 +157,7 @@ function SlidePanel({ mode, search }) {
               <span aria-hidden="true" className="absolute inset-0 animate-ping-soft rounded-2xl bg-white/15" />
               <copy.icon aria-hidden="true" className="relative size-6 text-sun-200" />
             </span>
-            <p className="mt-6 text-sm font-semibold text-sun-200">{copy.eyebrow}</p>
+            <p className="mt-6 text-sm font-semibold text-sun-200">{eyebrow}</p>
             <h2 className="mt-1.5 text-3xl leading-tight font-extrabold tracking-tight text-white">
               {copy.lead} <span className="block">{copy.accent}</span>
             </h2>
@@ -187,6 +191,7 @@ function SlidePanel({ mode, search }) {
  */
 export function AuthLayout() {
   const { pathname, search } = useLocation()
+  const { branding } = useSettings()
   const mode = pathname.startsWith('/register') ? 'register' : 'login'
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
@@ -219,8 +224,8 @@ export function AuthLayout() {
 
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
         <header className="flex items-center justify-between gap-3 py-4">
-          <Link to="/" className="group rounded-lg" aria-label="EcoMap home">
-            <Logo tone="light" showTagline="sm" />
+          <Link to="/" className="group rounded-lg" aria-label={`${branding.name} home`}>
+            <Logo tone="light" showTagline="sm" slot="login_logo" />
           </Link>
           <Link
             to="/"
@@ -248,10 +253,11 @@ export function AuthLayout() {
           </div>
         </div>
 
-        <footer className="py-4">
+        <footer className="space-y-3 py-4">
           <p className="mx-auto w-fit max-w-full rounded-xl bg-forest-950/30 px-3 py-2 text-center text-xs text-white/90 backdrop-blur-sm">
-            EcoMap is not an emergency dispatch service. For emergencies, contact local emergency hotlines.
+            {branding.name} is not an emergency dispatch service. For emergencies, contact local emergency hotlines.
           </p>
+          <BrandDetails tone="light" className="mx-auto w-fit max-w-full text-center [&>div]:justify-center [&>p]:justify-center" />
         </footer>
       </div>
     </div>

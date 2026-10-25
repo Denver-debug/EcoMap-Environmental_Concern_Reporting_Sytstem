@@ -9,6 +9,7 @@ import { Notice, Skeleton } from '../../components/ui/feedback'
 import { PasswordField, SelectField, TextField } from '../../components/ui/inputs'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { barangaysQuery, municipalitiesQuery } from '../../lib/queries'
 
 const STEPS = [
@@ -138,6 +139,7 @@ function Stepper({ step, onSelect }) {
 
 /** Municipality choice as cards while the list is short; a dropdown beyond that. */
 function MunicipalityPicker({ query, value, onChange, error }) {
+  const { branding } = useSettings()
   const id = useId()
   const municipalities = query.data ?? []
 
@@ -166,7 +168,7 @@ function MunicipalityPicker({ query, value, onChange, error }) {
   if (!municipalities.length) {
     return (
       <Notice tone="attention" title="No municipalities yet">
-        EcoMap is set up one municipality at a time. Ask your local environment office about joining.
+        {branding.name} is set up one municipality at a time. Ask your local environment office about joining.
       </Notice>
     )
   }

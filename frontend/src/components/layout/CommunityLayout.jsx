@@ -3,8 +3,10 @@ import { CirclePlus, House, Map as MapIcon, Plus, Sparkles, UserRound } from 'lu
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
+import { useSettings } from '../../hooks/useSettings'
 import { Logo } from '../ui/brand'
 import { PageLoader } from '../ui/feedback'
+import { AnnouncementBanner } from './AnnouncementBanner'
 import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
@@ -13,7 +15,7 @@ const NAV = [
   { to: '/app', label: 'Home', icon: House, end: true },
   { to: '/app/map', label: 'Map', icon: MapIcon },
   { to: '/app/report', label: 'Report', icon: Plus, primary: true },
-  { to: '/app/missions', label: 'Missions', icon: Sparkles },
+  { to: '/app/missions', label: 'Missions', icon: Sparkles, missions: true },
   { to: '/app/profile', label: 'Profile', icon: UserRound },
 ]
 
@@ -21,7 +23,7 @@ const DESKTOP_NAV = [
   { to: '/app', label: 'Home', end: true },
   { to: '/app/map', label: 'Map' },
   { to: '/app/reports', label: 'My reports' },
-  { to: '/app/missions', label: 'Missions' },
+  { to: '/app/missions', label: 'Missions', missions: true },
   { to: '/app/profile', label: 'Profile' },
 ]
 
@@ -32,6 +34,11 @@ const DESKTOP_NAV = [
 export function CommunityLayout() {
   const { user } = useAuth()
   const location = useLocation()
+  const { branding, features } = useSettings()
+  // Missions holds challenges, the leaderboard, and badges; hidden when all are off.
+  const showMissions = features.challenges || features.gamification
+  const nav = NAV.filter((item) => !item.missions || showMissions)
+  const desktopNav = DESKTOP_NAV.filter((item) => !item.missions || showMissions)
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -42,12 +49,12 @@ export function CommunityLayout() {
       <header className="sticky top-0 z-[1000] border-b border-line bg-white/90 backdrop-blur-md supports-[backdrop-filter]:bg-white/80">
         <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-brand-500 via-lagoon-400 to-sun-400" />
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <Link to="/app" className="group min-w-0 rounded-lg" aria-label="EcoMap home">
+          <Link to="/app" className="group min-w-0 rounded-lg" aria-label={`${branding.name} home`}>
             <Logo />
           </Link>
 
           <nav aria-label="Main" className="ml-6 hidden flex-1 items-center gap-1 lg:flex">
-            {DESKTOP_NAV.map((item) => (
+            {desktopNav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -78,6 +85,8 @@ export function CommunityLayout() {
         </div>
       </header>
 
+      <AnnouncementBanner />
+
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:pb-12">
         <Suspense fallback={<PageLoader />}>
           <div key={location.pathname} className="animate-page-in">
@@ -90,8 +99,8 @@ export function CommunityLayout() {
         aria-label="Main"
         className="safe-bottom fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-white/95 shadow-[0_-8px_24px_-18px_rgb(6_61_51/0.35)] backdrop-blur-md lg:hidden"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-5">
-          {NAV.map((item) => (
+        <ul className={clsx('mx-auto grid max-w-md', nav.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
+          {nav.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}

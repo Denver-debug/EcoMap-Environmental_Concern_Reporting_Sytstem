@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { DemoBanner, ErrorState, Notice, PageLoader } from '../../components/ui/feedback'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { formatDateTime, formatNumber } from '../../lib/format'
 import { toPoint } from '../../lib/geo'
@@ -24,7 +25,8 @@ export function ReportDetailPage() {
     queryFn: () => api.get(`/reports/${id}`).then((response) => response.data),
   })
   const config = useQuery(mapConfigQuery(report.data?.municipality?.id))
-  const points = useQuery(gamificationSummaryQuery())
+  const { features } = useSettings()
+  const points = useQuery({ ...gamificationSummaryQuery(), enabled: features.gamification })
   useDocumentTitle(report.data?.reference ?? 'Report')
 
   if (report.isLoading) return <PageLoader label="Loading report" />
@@ -120,13 +122,15 @@ export function ReportDetailPage() {
             <ReportJourney timeline={data.timeline} currentStatus={data.status.value} points={data.points_awarded} timeZone={timeZone} />
           </Card>
 
-          <PointsPanel balance={points.data?.balance} loading={points.isLoading}>
-            {data.points_awarded > 0
-              ? `+${formatNumber(data.points_awarded)} from this report · Credited once on verification.`
-              : ['rejected', 'duplicate'].includes(data.status.value)
-                ? 'Rejected and duplicate reports do not earn points.'
-                : 'No reward until MENRO verifies this report.'}
-          </PointsPanel>
+          {features.gamification && (
+            <PointsPanel balance={points.data?.balance} loading={points.isLoading}>
+              {data.points_awarded > 0
+                ? `+${formatNumber(data.points_awarded)} from this report · Credited once on verification.`
+                : ['rejected', 'duplicate'].includes(data.status.value)
+                  ? 'Rejected and duplicate reports do not earn points.'
+                  : 'No reward until MENRO verifies this report.'}
+            </PointsPanel>
+          )}
 
           <Card title="Pinned location">
             <MapViewToggle destination={toPoint(data.latitude, data.longitude)} destinationLabel={`Report ${data.reference}`} className="h-52">

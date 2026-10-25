@@ -16,6 +16,7 @@ import {
   Menu,
   ScrollText,
   Settings,
+  SlidersHorizontal,
   Users,
   Wrench,
   X,
@@ -26,8 +27,9 @@ import { StaffMunicipalityProvider } from '../../app/StaffMunicipalityProvider'
 import { useAuth } from '../../hooks/useAuth'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
 import { formatDate } from '../../lib/format'
-import { Logo } from '../ui/brand'
+import { BrandDetails, Logo } from '../ui/brand'
 import { PageLoader } from '../ui/feedback'
+import { AnnouncementBanner } from './AnnouncementBanner'
 import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
@@ -54,6 +56,7 @@ const NAVIGATION = {
     { to: '/admin/challenges', label: 'Challenges', icon: Flag },
     { to: '/admin/district', label: 'Municipality comparison', icon: Globe },
     { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
+    { to: '/admin/settings', label: 'System settings', icon: SlidersHorizontal },
     { to: '/menro', label: 'MENRO workspace', icon: ClipboardList },
     { to: '/admin/notifications', label: 'Notifications', icon: Bell },
     { to: '/admin/account', label: 'Account settings', icon: Settings },
@@ -105,7 +108,7 @@ function SidebarContent({ area, onNavigate }) {
         <div className="absolute -top-20 -right-20 size-48 rounded-full bg-sun-300/15 blur-3xl" />
       </div>
       <div className="group px-1">
-        <Logo tone="light" />
+        <Logo tone="light" slot="sidebar_logo" />
       </div>
       <ScopeSummary area={area} />
       <nav aria-label={AREA_TITLES[area]} className="flex-1">
@@ -139,6 +142,7 @@ function SidebarContent({ area, onNavigate }) {
           ))}
         </ul>
       </nav>
+      <BrandDetails tone="light" className="relative px-1" />
       <p className="relative px-1 text-xs leading-5 text-white/65">
         Signed in as {user?.name}. Access is limited to your assigned jurisdiction.
       </p>
@@ -247,6 +251,8 @@ function StaffShell({ area }) {
           <UserMenu links={areaLinks(user, area)} />
         </div>
       </header>
+
+      <AnnouncementBanner />
 
       <main id="main" className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <Suspense fallback={<PageLoader />}>

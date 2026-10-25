@@ -8,6 +8,7 @@ import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { firstName, formatNumber, formatRelative, greeting } from '../../lib/format'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
@@ -25,7 +26,8 @@ export function CommunityDashboard() {
   const timeZone = municipality?.timezone
 
   const summary = useQuery(reportSummaryQuery())
-  const points = useQuery(gamificationSummaryQuery())
+  const { features } = useSettings()
+  const points = useQuery({ ...gamificationSummaryQuery(), enabled: features.gamification })
   const recent = useQuery({
     queryKey: ['reports', 'list', { per_page: 4 }],
     queryFn: () => api.get('/reports', { per_page: 4 }),
@@ -39,6 +41,7 @@ export function CommunityDashboard() {
   const challenges = useQuery({
     queryKey: ['challenges', { filter: 'active', per_page: 2 }],
     queryFn: () => api.get('/challenges', { filter: 'active', per_page: 2 }).then((response) => response.data),
+    enabled: features.challenges,
   })
   const notifications = useQuery({
     queryKey: ['notifications', 'list', { per_page: 3 }],
@@ -151,41 +154,47 @@ export function CommunityDashboard() {
             />
           </div>
 
-          <PointsPanel balance={points.data?.balance} loading={points.isLoading} linkTo="/app/profile">
-            {counts?.in_review > 0 ? 'Reports in review: no reward until verified.' : 'Points are credited once MENRO verifies a report.'}
-          </PointsPanel>
+          {features.gamification && (
+            <PointsPanel balance={points.data?.balance} loading={points.isLoading} linkTo="/app/profile">
+              {counts?.in_review > 0 ? 'Reports in review: no reward until verified.' : 'Points are credited once MENRO verifies a report.'}
+            </PointsPanel>
+          )}
 
-          <Card title="Active missions" actions={<CardLink to="/app/missions">All missions</CardLink>}>
-            {challenges.data?.length ? (
-              <div className="space-y-3">
-                {challenges.data.map((challenge) => (
-                  <ChallengeCard key={challenge.id} challenge={challenge} to={`/app/missions/${challenge.id}`} timeZone={timeZone} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState icon={Flag} title="No active missions" description="New challenges from your MENRO office will appear here." className="py-6" />
-            )}
-          </Card>
+          {features.challenges && (
+            <Card title="Active missions" actions={<CardLink to="/app/missions">All missions</CardLink>}>
+              {challenges.data?.length ? (
+                <div className="space-y-3">
+                  {challenges.data.map((challenge) => (
+                    <ChallengeCard key={challenge.id} challenge={challenge} to={`/app/missions/${challenge.id}`} timeZone={timeZone} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState icon={Flag} title="No active missions" description="New challenges from your MENRO office will appear here." className="py-6" />
+              )}
+            </Card>
+          )}
 
-          <Card title="Badges" actions={<CardLink to="/app/profile">View all</CardLink>}>
-            {earnedBadges.length ? (
-              <ul className="flex flex-wrap gap-2">
-                {earnedBadges.map((badge) => (
-                    <li
-                      key={badge.id}
-                      className="group inline-flex items-center gap-2 rounded-full bg-sun-50 py-1 pr-3 pl-1 text-sm font-semibold text-sun-900 ring-1 ring-sun-200 transition-transform duration-200 hover:-translate-y-0.5"
-                    >
-                      <span className="inline-flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-sun-200 to-sun-400 shadow-sm transition-transform duration-300 group-hover:rotate-12">
-                        <DynamicIcon name={badge.icon} className="size-4 text-sun-900" />
-                      </span>
-                      {badge.name}
-                    </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted">Get a report verified to earn your first badge.</p>
-            )}
-          </Card>
+          {features.gamification && (
+            <Card title="Badges" actions={<CardLink to="/app/profile">View all</CardLink>}>
+              {earnedBadges.length ? (
+                <ul className="flex flex-wrap gap-2">
+                  {earnedBadges.map((badge) => (
+                      <li
+                        key={badge.id}
+                        className="group inline-flex items-center gap-2 rounded-full bg-sun-50 py-1 pr-3 pl-1 text-sm font-semibold text-sun-900 ring-1 ring-sun-200 transition-transform duration-200 hover:-translate-y-0.5"
+                      >
+                        <span className="inline-flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-sun-200 to-sun-400 shadow-sm transition-transform duration-300 group-hover:rotate-12">
+                          <DynamicIcon name={badge.icon} className="size-4 text-sun-900" />
+                        </span>
+                        {badge.name}
+                      </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">Get a report verified to earn your first badge.</p>
+              )}
+            </Card>
+          )}
 
           <Card title="Notifications" actions={<CardLink to="/app/notifications">View all</CardLink>}>
             {notifications.data?.length ? (

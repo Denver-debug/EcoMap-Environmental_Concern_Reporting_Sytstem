@@ -21,12 +21,14 @@ import {
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Badge } from '../../components/ui/Badge'
-import { Logo } from '../../components/ui/brand'
+import { AnnouncementBanner } from '../../components/layout/AnnouncementBanner'
+import { BrandDetails, Logo } from '../../components/ui/brand'
 import { Button } from '../../components/ui/Button'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { Reveal } from '../../components/ui/Reveal'
 import { Scenery } from '../../components/ui/Scenery'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { categoriesQuery, municipalitiesQuery } from '../../lib/queries'
 import { HeroMap } from './HeroMap'
 import { HowItWorks } from './HowItWorks'
@@ -64,32 +66,34 @@ const OFFICE_FEATURES = [
   { icon: Flag, title: 'Challenges and participation', text: 'Run missions that reward verified community reports.' },
 ]
 
-const FAQS = [
+/** Questions name the configured system; the EcoPoints one only shows while rewards are on. */
+const faqs = (name, { gamification }) => [
   {
-    question: 'Is EcoMap for emergencies?',
-    answer: 'No. EcoMap is not an emergency dispatch service. For fires, floods, or anything urgent, contact your local emergency hotlines.',
+    question: `Is ${name} for emergencies?`,
+    answer: `No. ${name} is not an emergency dispatch service. For fires, floods, or anything urgent, contact your local emergency hotlines.`,
   },
   {
     question: 'Who can see my report?',
     answer:
       'Your name and contact details are visible only to authorized MENRO personnel. Public maps never show who reported a concern, and pins on them are approximate.',
   },
-  {
+  gamification && {
     question: 'How do EcoPoints work?',
     answer:
       'Points are credited once, when MENRO verifies your report. Submitting alone earns nothing, and rejected or duplicate reports do not earn points. Missions and challenges can add bonus points and badges.',
   },
   {
-    question: 'Does EcoMap track my location?',
+    question: `Does ${name} track my location?`,
     answer: 'No. Your location is read only when you tap "Use my current location" while reporting, and you can always place the pin yourself instead. Residents are never tracked, and nobody’s live location is shown on any map.',
   },
   {
     question: 'My municipality is not listed. What can I do?',
-    answer: 'EcoMap is set up one municipality at a time, together with its MENRO office. Ask your local environment office about joining.',
+    answer: `${name} is set up one municipality at a time, together with its MENRO office. Ask your local environment office about joining.`,
   },
-]
+].filter(Boolean)
 
 function LandingNav() {
+  const { branding } = useSettings()
   const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 8)
 
   useEffect(() => {
@@ -106,7 +110,7 @@ function LandingNav() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link to="/" className="group min-w-0 rounded-lg" aria-label="EcoMap home">
+        <Link to="/" className="group min-w-0 rounded-lg" aria-label={`${branding.name} home`}>
           <Logo showTagline="sm" />
         </Link>
         <nav aria-label="Sections" className="ml-6 hidden flex-1 items-center gap-1 md:flex">
@@ -126,7 +130,7 @@ function LandingNav() {
           </Button>
           <Button to="/register" size="sm">
             <span className="sm:hidden">Join</span>
-            <span className="hidden sm:inline">Join EcoMap</span>
+            <span className="hidden sm:inline">Join {branding.short_name}</span>
           </Button>
         </div>
       </div>
@@ -135,6 +139,7 @@ function LandingNav() {
 }
 
 function Hero() {
+  const { branding } = useSettings()
   return (
     <section className="relative isolate">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -156,9 +161,9 @@ function Hero() {
           <h1 className="mt-5 text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
             Spot it. Pin it. <span className="text-gradient">Watch it get fixed.</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-ink-soft">
-            Report illegal dumping, waste burning, or polluted waters with a photo and a pin. Your Municipal Environment and Natural
-            Resources Office verifies it, sends a team, and you follow every step until it is resolved.
+          <p className="mt-5 max-w-xl text-lg leading-8 whitespace-pre-line text-ink-soft">
+            {branding.welcome_message ||
+              'Report illegal dumping, waste burning, or polluted waters with a photo and a pin. Your Municipal Environment and Natural Resources Office verifies it, sends a team, and you follow every step until it is resolved.'}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button to="/register" size="lg" iconRight={ArrowRight}>
@@ -288,6 +293,8 @@ const MAP_DOTS = [
 const JOURNEY_STEPS = ['Submitted', 'Verified', 'Assigned', 'In Progress', 'Resolved']
 
 function Features() {
+  const { features } = useSettings()
+
   return (
     <section id="features" className="scroll-mt-20 bg-gradient-to-b from-transparent via-white/70 to-transparent py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -346,29 +353,31 @@ function Features() {
             </ol>
           </FeatureCard>
 
-          <FeatureCard
-            icon={Sparkles}
-            title="Earn EcoPoints and badges"
-            text="Verified reports earn points. Keep going to unlock badges like Coastal Guardian."
-            iconClassName="bg-white/70 text-sun-700"
-            className="surface-sun border-transparent [&_p]:text-sun-900"
-          >
-            <div className="flex items-end justify-between gap-3">
-              <span className="font-display text-5xl font-extrabold tracking-tight text-ink">+25</span>
-              <div className="flex -space-x-2">
-                {['badge-check', 'waves', 'flag', 'calendar-check'].map((icon, index) => (
-                  <span
-                    key={icon}
-                    aria-hidden="true"
-                    className="inline-flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-white to-sun-200 text-sun-800 shadow-md ring-2 ring-white transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:rotate-12"
-                    style={{ transitionDelay: `${index * 60}ms` }}
-                  >
-                    <DynamicIcon name={icon} className="size-4.5" />
-                  </span>
-                ))}
+          {features.gamification && (
+            <FeatureCard
+              icon={Sparkles}
+              title="Earn EcoPoints and badges"
+              text="Verified reports earn points. Keep going to unlock badges like Coastal Guardian."
+              iconClassName="bg-white/70 text-sun-700"
+              className="surface-sun border-transparent [&_p]:text-sun-900"
+            >
+              <div className="flex items-end justify-between gap-3">
+                <span className="font-display text-5xl font-extrabold tracking-tight text-ink">+25</span>
+                <div className="flex -space-x-2">
+                  {['badge-check', 'waves', 'flag', 'calendar-check'].map((icon, index) => (
+                    <span
+                      key={icon}
+                      aria-hidden="true"
+                      className="inline-flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-white to-sun-200 text-sun-800 shadow-md ring-2 ring-white transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:rotate-12"
+                      style={{ transitionDelay: `${index * 60}ms` }}
+                    >
+                      <DynamicIcon name={icon} className="size-4.5" />
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-          </FeatureCard>
+            </FeatureCard>
+          )}
 
           <FeatureCard
             icon={Trophy}
@@ -481,11 +490,12 @@ function Offices() {
 }
 
 function Faq() {
+  const { branding, features } = useSettings()
   return (
     <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-16 sm:px-6">
       <SectionHeading eyebrow="FAQ" title="Good questions" />
       <div className="mt-10 space-y-3">
-        {FAQS.map((item, index) => (
+        {faqs(branding.name, features).map((item, index) => (
           <Reveal key={item.question} delay={index * 60}>
             <details className="accordion group card overflow-hidden transition-colors open:border-brand-200">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-ink transition-colors hover:text-brand-700 [&::-webkit-details-marker]:hidden">
@@ -531,17 +541,20 @@ function FinalCta() {
 }
 
 function Footer() {
+  const { branding } = useSettings()
+
   return (
     <footer className="border-t border-line bg-white/70">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
-          <Link to="/" className="group inline-flex rounded-lg" aria-label="EcoMap home">
+          <Link to="/" className="group inline-flex rounded-lg" aria-label={`${branding.name} home`}>
             <Logo />
           </Link>
           <p className="mt-3 text-sm leading-6 text-muted">
             Connecting residents with their Municipal Environment and Natural Resources Office to report, respond to, and resolve
             environmental concerns.
           </p>
+          <BrandDetails className="mt-4" />
         </div>
         <nav aria-label="Footer">
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-ink-soft">
@@ -567,8 +580,10 @@ function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted sm:flex-row sm:justify-between sm:px-6">
-          <p>EcoMap is not an emergency dispatch service. For emergencies, contact local emergency hotlines.</p>
-          <p>© {new Date().getFullYear()} EcoMap</p>
+          <p>{branding.name} is not an emergency dispatch service. For emergencies, contact local emergency hotlines.</p>
+          <p>
+            © {new Date().getFullYear()} {branding.organization || branding.name}
+          </p>
         </div>
       </div>
     </footer>
@@ -583,6 +598,7 @@ export function LandingPage() {
       <a href="#main" className="sr-only z-[1300] rounded-lg bg-white px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
+      <AnnouncementBanner />
       <LandingNav />
       <main id="main">
         <Hero />

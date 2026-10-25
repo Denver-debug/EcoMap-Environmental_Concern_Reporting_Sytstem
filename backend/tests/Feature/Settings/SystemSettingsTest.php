@@ -107,3 +107,102 @@ describe('settings service', function () {
             ->and($settings->update(['map.default_zoom' => 11, 'theme.primary' => '#0a7a55'], $admin))->toBe([]);
     });
 });
+
+describe('administration', function () {
+    beforeEach(function () {
+        ['office' => $this->office] = createTenant();
+        $this->admin = User::factory()->systemAdmin()->create();
+    });
+
+    it('lets system administrators read every setting with defaults and history', function () {
+        $this->actingAs($this->admin)->getJson(route('api.admin.settings.show'))
+            ->assertOk()
+            ->assertJsonPath('data.values.branding.name', 'EcoMap')
+            ->assertJsonPath('data.values.notifications.notify_admins_on_submission', true)
+            ->assertJsonPath('data.defaults.reports.max_photos', 5)
+            ->assertJsonPath('data.theme_defaults.primary', '#05825a')
+            ->assertJsonPath('data.services.routing_driver', config('ecomap.routing.driver'));
+    });
+
+    it('saves a partial change and records who made it', function () {
+        $response = $this->actingAs($this->admin)->putJson(route('api.admin.settings.update'), [
+            'branding' => ['name' => 'Gloria EcoWatch', 'contact_email' => 'menro@gloria.gov.ph'],
+            'theme' => ['primary' => '#0B6E4F'],
+            'features' => ['challenges' => false],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.values.branding.name', 'Gloria EcoWatch')
+            ->assertJsonPath('data.values.theme.primary', '#0b6e4f');
+        expect($response->json('meta.changed'))->toEqualCanonicalizing(['branding.name', 'branding.contact_email', 'theme.primary', 'features.challenges']);
+
+        $changes = $this->actingAs($this->admin)->getJson(route('api.admin.settings.show'))->json('data.changes');
+        expect($changes['branding.name']['updated_by'])->toBe($this->admin->name);
+
+        $this->getJson(route('api.settings.public'))
+            ->assertJsonPath('data.branding.name', 'Gloria EcoWatch')
+            ->assertJsonPath('data.features.challenges', false);
+
+        expect(ActivityLog::query()->where('action', 'settings.updated')->where('actor_id', $this->admin->id)->exists())->toBeTrue();
+    });
+
+    it('ignores keys that are not editable settings', function () {
+        $this->actingAs($this->admin)->putJson(route('api.admin.settings.update'), [
+            'branding' => ['assets' => ['primary_logo' => ['path' => '../../.env']]],
+            'app' => ['key' => 'base64:stolen'],
+        ])->assertOk()->assertJsonPath('meta.changed', []);
+    });
+
+    it('validates values and their ranges', function (array $payload, string $field) {
+        $this->actingAs($this->admin)->putJson(route('api.admin.settings.update'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$field]);
+    })->with([
+        'blank name' => [['branding' => ['name' => '']], 'branding.name'],
+        'bad colour' => [['theme' => ['primary' => 'green']], 'theme.primary'],
+        'zoom out of range' => [['map' => ['default_zoom' => 30]], 'map.default_zoom'],
+        'too many photos' => [['reports' => ['max_photos' => 9]], 'reports.max_photos'],
+        'unknown layer' => [['map' => ['default_layer' => 'night']], 'map.default_layer'],
+        'invalid email' => [['branding' => ['contact_email' => 'not-an-email']], 'branding.contact_email'],
+        'empty announcement' => [['announcement' => ['enabled' => true]], 'announcement.message'],
+    ]);
+
+    it('refuses colours that would make text or buttons unreadable', function () {
+        $this->actingAs($this->admin)->putJson(route('api.admin.settings.update'), [
+            // #7a7a7a reads poorly with both white and dark button text.
+            'theme' => ['text' => '#c8d0cc', 'primary' => '#7a7a7a', 'secondary' => '#a7f0cd'],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['theme.text', 'theme.primary', 'theme.secondary']);
+
+        // Judged against the saved palette: a light background needs dark text.
+        $this->actingAs($this->admin)->putJson(route('api.admin.settings.update'), ['theme' => ['background' => '#1a1a1a']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['theme.text']);
+    });
+
+    it('restores a group to its defaults', function () {
+        $this->actingAs($this->admin)->putJson(route('api.admin.settings.update'), ['map' => ['default_zoom' => 12]])->assertOk();
+
+        $this->actingAs($this->admin)->postJson(route('api.admin.settings.reset'), ['group' => 'map'])
+            ->assertOk()
+            ->assertJsonPath('data.values.map.default_zoom', 9)
+            ->assertJsonPath('meta.changed', ['map.default_zoom']);
+
+        $this->actingAs($this->admin)->postJson(route('api.admin.settings.reset'), ['group' => 'secrets'])->assertUnprocessable();
+    });
+
+    it('is refused to MENRO administrators and community members', function () {
+        $menroAdmin = User::factory()->menroAdmin($this->office)->create();
+        $resident = User::factory()->create();
+
+        foreach ([$menroAdmin, $resident] as $user) {
+            $this->actingAs($user)->getJson(route('api.admin.settings.show'))->assertForbidden();
+            $this->actingAs($user)->putJson(route('api.admin.settings.update'), ['branding' => ['name' => 'Hacked']])->assertForbidden();
+            $this->actingAs($user)->postJson(route('api.admin.settings.reset'), ['group' => 'branding'])->assertForbidden();
+        }
+
+        $this->app['auth']->forgetGuards();
+        $this->putJson(route('api.admin.settings.update'), ['branding' => ['name' => 'Hacked']])->assertUnauthorized();
+        expect(app(SystemSettings::class)->get('branding.name'))->toBe('EcoMap');
+    });
+});

@@ -50,6 +50,7 @@ const UsersPage = page(() => import('../features/admin/UsersPage'), 'UsersPage')
 const CatalogPage = page(() => import('../features/admin/CatalogPage'), 'CatalogPage')
 const PointsPage = page(() => import('../features/admin/PointsPage'), 'PointsPage')
 const AuditLogPage = page(() => import('../features/admin/AuditLogPage'), 'AuditLogPage')
+const SettingsPage = page(() => import('../features/admin/settings/SettingsPage'), 'SettingsPage')
 const DistrictOverviewPage = page(() => import('../features/admin/DistrictOverviewPage'), 'DistrictOverviewPage')
 
 /** Challenge management routes, shared by the MENRO and admin areas. */
@@ -145,6 +146,7 @@ const routes = [
                   { path: 'points', element: <PointsPage /> },
                   { path: 'district', element: <DistrictOverviewPage title="Municipality comparison" /> },
                   { path: 'audit', element: <AuditLogPage /> },
+                  { path: 'settings', element: <SettingsPage /> },
                   { path: 'notifications', element: <NotificationsPage /> },
                   { path: 'account', element: <AccountPage /> },
                   ...challengeRoutes('/admin/challenges'),

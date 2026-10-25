@@ -28,6 +28,27 @@ final class SettingsRegistry
     public const THEME_COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'muted', 'border', 'success', 'warning', 'danger', 'link'];
 
     /**
+     * The built-in palette each theme colour falls back to (also sent to
+     * the settings page, so both sides judge contrast on the same values).
+     *
+     * @var array<string, string>
+     */
+    public const THEME_DEFAULTS = [
+        'primary' => '#05825a',
+        'secondary' => '#063d33',
+        'accent' => '#ffc021',
+        'background' => '#f3f8f3',
+        'surface' => '#ffffff',
+        'text' => '#10241c',
+        'muted' => '#566b61',
+        'border' => '#dfe9e2',
+        'success' => '#05825a',
+        'warning' => '#e0950b',
+        'danger' => '#c42b1c',
+        'link' => '#066a4a',
+    ];
+
+    /**
      * @var list<string>
      */
     public const MAP_LAYERS = ['street', 'satellite', 'topo'];

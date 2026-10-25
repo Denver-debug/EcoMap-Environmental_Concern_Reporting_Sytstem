@@ -11,6 +11,7 @@ import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
 import { useAuth } from '../../hooks/useAuth'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
 import { api, apiUrl } from '../../lib/api'
 import { formatDateTime, formatNumber } from '../../lib/format'
@@ -61,6 +62,7 @@ export function ConcernListPage({ preset = 'all' }) {
     page: Number(params.get('page') ?? 1),
   }
   const search = useDebouncedValue(filters.search)
+  const { pagination } = useSettings()
 
   const query = {
     municipality_id: municipality?.id,
@@ -75,7 +77,7 @@ export function ConcernListPage({ preset = 'all' }) {
     search: search || undefined,
     sort: config.sort,
     page: filters.page,
-    per_page: 15,
+    per_page: pagination.per_page,
   }
 
   const concerns = useQuery({

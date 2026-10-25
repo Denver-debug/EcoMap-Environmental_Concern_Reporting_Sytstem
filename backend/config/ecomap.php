@@ -54,6 +54,9 @@ return [
         'max_dimension' => 2400,
     ],
 
+    // Uploaded logos and the favicon (private disk, served through the API).
+    'branding_disk' => env('ECOMAP_BRANDING_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Resolution evidence

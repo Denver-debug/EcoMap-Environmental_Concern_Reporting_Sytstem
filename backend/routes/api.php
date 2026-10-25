@@ -3,15 +3,18 @@
 use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\BadgeController as AdminBadgeController;
 use App\Http\Controllers\Api\Admin\BarangayController as AdminBarangayController;
+use App\Http\Controllers\Api\Admin\BrandingAssetController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\GeographyController;
 use App\Http\Controllers\Api\Admin\MunicipalityController as AdminMunicipalityController;
 use App\Http\Controllers\Api\Admin\OverviewController as AdminOverviewController;
 use App\Http\Controllers\Api\Admin\PointRuleController;
+use App\Http\Controllers\Api\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Auth\CurrentUserController;
 use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\Auth\SessionController;
+use App\Http\Controllers\Api\BrandingController;
 use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ConcernCategoryController;
 use App\Http\Controllers\Api\DistrictController;
@@ -58,6 +61,7 @@ Route::middleware('throttle:api')->group(function () {
     Route::get('/settings', SettingsController::class)
         ->middleware('cache.headers:public;no_cache;etag')
         ->name('api.settings.public');
+    Route::get('/branding/{slot}', BrandingController::class)->name('api.branding.show');
 });
 
 Route::prefix('auth')->name('api.auth.')->group(function () {
@@ -87,10 +91,13 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
 
     // EcoPoints, badges, and leaderboards. All values are server-calculated.
-    Route::get('/gamification/summary', [GamificationController::class, 'summary'])->name('api.gamification.summary');
-    Route::get('/gamification/transactions', [GamificationController::class, 'transactions'])->name('api.gamification.transactions');
-    Route::get('/badges', [GamificationController::class, 'badges'])->name('api.badges.index');
-    Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
+    // Administrators can hide these from community members (points still accrue).
+    Route::middleware('feature:gamification')->group(function () {
+        Route::get('/gamification/summary', [GamificationController::class, 'summary'])->name('api.gamification.summary');
+        Route::get('/gamification/transactions', [GamificationController::class, 'transactions'])->name('api.gamification.transactions');
+        Route::get('/badges', [GamificationController::class, 'badges'])->name('api.badges.index');
+        Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
+    });
 
     // GIS. Community markers are public-safe; MENRO markers are scoped.
     // Map settings carry boundary geometry, so browsers revalidate with an
@@ -107,10 +114,12 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/district/overview', [DistrictController::class, 'overview'])->name('api.district.overview');
 
     // Challenges and missions open to the signed-in user.
-    Route::get('/challenges', [ChallengeController::class, 'index'])->name('api.challenges.index');
-    Route::get('/challenges/{challenge}', [ChallengeController::class, 'show'])->name('api.challenges.show');
-    Route::post('/challenges/{challenge}/participation', [ChallengeController::class, 'enroll'])->name('api.challenges.enroll');
-    Route::delete('/challenges/{challenge}/participation', [ChallengeController::class, 'withdraw'])->name('api.challenges.withdraw');
+    Route::middleware('feature:challenges')->group(function () {
+        Route::get('/challenges', [ChallengeController::class, 'index'])->name('api.challenges.index');
+        Route::get('/challenges/{challenge}', [ChallengeController::class, 'show'])->name('api.challenges.show');
+        Route::post('/challenges/{challenge}/participation', [ChallengeController::class, 'enroll'])->name('api.challenges.enroll');
+        Route::delete('/challenges/{challenge}/participation', [ChallengeController::class, 'withdraw'])->name('api.challenges.withdraw');
+    });
 
     // Administration. Platform-only endpoints check manage-platform; shared
     // endpoints scope MENRO administrators to their own municipality.
@@ -152,6 +161,12 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::post('/point-adjustments', [PointRuleController::class, 'adjust'])->name('point-adjustments.store');
 
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+
+        Route::get('/settings', [AdminSettingsController::class, 'show'])->name('settings.show');
+        Route::put('/settings', [AdminSettingsController::class, 'update'])->name('settings.update');
+        Route::post('/settings/reset', [AdminSettingsController::class, 'reset'])->name('settings.reset');
+        Route::post('/settings/assets/{slot}', [BrandingAssetController::class, 'store'])->name('settings.assets.store');
+        Route::delete('/settings/assets/{slot}', [BrandingAssetController::class, 'destroy'])->name('settings.assets.destroy');
     });
 
     // Challenge administration (system and MENRO administrators).

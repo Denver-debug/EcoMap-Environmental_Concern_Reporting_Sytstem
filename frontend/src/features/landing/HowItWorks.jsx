@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LogoMark } from '../../components/ui/brand'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useSettings } from '../../hooks/useSettings'
 
 const STEP_DURATION = 5500
 
@@ -224,6 +225,7 @@ const SCREENS = [ReportScreen, VerifyScreen, RespondScreen, ResolveScreen]
  * motion); each step is also a button.
  */
 export function HowItWorks() {
+  const { branding } = useSettings()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const root = useRef(null)
   const [active, setActive] = useState(0)
@@ -309,8 +311,14 @@ export function HowItWorks() {
             </div>
             <div className="mt-3 flex items-center gap-1.5 border-b border-line bg-white px-4 py-2.5">
               <LogoMark className="size-5" />
-              <span className="font-display text-sm font-extrabold text-forest-900">
-                Eco<span className="text-brand-600">Map</span>
+              <span className="truncate font-display text-sm font-extrabold text-forest-900">
+                {branding.short_name === 'EcoMap' ? (
+                  <>
+                    Eco<span className="text-brand-600">Map</span>
+                  </>
+                ) : (
+                  branding.short_name
+                )}
               </span>
             </div>
             <div key={active} className="animate-slide-up p-4">

@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../../components/ui/feedba
 import { PageHeader, Pagination, Tabs } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { gamificationSummaryQuery } from '../../lib/queries'
 import { BadgeGrid } from './BadgeGrid'
@@ -13,21 +14,23 @@ import { ChallengeCard } from './ChallengeCard'
 import { LeaderboardPanel } from './LeaderboardPanel'
 
 const SECTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'mine', label: 'Joined' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'leaderboard', label: 'Leaderboard' },
-  { value: 'badges', label: 'Badges' },
+  { value: 'active', label: 'Active', feature: 'challenges' },
+  { value: 'upcoming', label: 'Upcoming', feature: 'challenges' },
+  { value: 'mine', label: 'Joined', feature: 'challenges' },
+  { value: 'completed', label: 'Completed', feature: 'challenges' },
+  { value: 'leaderboard', label: 'Leaderboard', feature: 'gamification' },
+  { value: 'badges', label: 'Badges', feature: 'gamification' },
 ]
 
 export function MissionsPage() {
   useDocumentTitle('Missions')
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const section = SECTIONS.some((item) => item.value === params.get('tab')) ? params.get('tab') : 'active'
+  const { features } = useSettings()
+  const sections = SECTIONS.filter((item) => features[item.feature])
+  const section = sections.some((item) => item.value === params.get('tab')) ? params.get('tab') : sections[0]?.value
   const page = Number(params.get('page') ?? 1)
-  const isChallengeList = !['leaderboard', 'badges'].includes(section)
+  const isChallengeList = Boolean(section) && !['leaderboard', 'badges'].includes(section)
   const timeZone = user?.municipality?.timezone
 
   const challenges = useQuery({
@@ -38,11 +41,22 @@ export function MissionsPage() {
   })
   const summary = useQuery({ ...gamificationSummaryQuery(), enabled: section === 'badges' })
 
+  if (!sections.length) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Missions & challenges" />
+        <Card>
+          <EmptyState icon={Flag} title="Missions are not available" description="Your MENRO office has not turned on missions or rewards." />
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-5">
-      <PageHeader title="Missions & challenges" subtitle="Help your community and earn EcoPoints for verified reports" />
+      <PageHeader title="Missions & challenges" subtitle={features.gamification ? 'Help your community and earn EcoPoints for verified reports' : 'Help your community with challenges from your MENRO office'} />
 
-      <Tabs tabs={SECTIONS} value={section} onChange={(value) => setParams({ tab: value }, { replace: true })} label="Mission sections" />
+      <Tabs tabs={sections} value={section} onChange={(value) => setParams({ tab: value }, { replace: true })} label="Mission sections" />
 
       {isChallengeList && (
         <section aria-label="Challenges">
