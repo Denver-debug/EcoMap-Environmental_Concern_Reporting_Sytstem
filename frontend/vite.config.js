@@ -9,6 +9,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      // MapLibre (the optional 3D view) is one ~1 MB chunk, loaded only when
+      // someone opens 3D; every other chunk stays far below this.
+      chunkSizeWarningLimit: 1100,
+    },
     server: {
       port: 5173,
       // Same-origin API in development: cookies and CSRF work without CORS.

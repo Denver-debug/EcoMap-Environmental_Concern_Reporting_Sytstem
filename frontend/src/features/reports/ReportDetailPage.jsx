@@ -3,6 +3,7 @@ import { ArrowLeft, MapPin } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { LocationFacts } from '../../components/map/LocationFacts'
 import { MapLegend } from '../../components/map/MapLegend'
+import { MapViewToggle } from '../../components/map/MapViewToggle'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
@@ -10,6 +11,7 @@ import { DemoBanner, ErrorState, Notice, PageLoader } from '../../components/ui/
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { api } from '../../lib/api'
 import { formatDateTime, formatNumber } from '../../lib/format'
+import { toPoint } from '../../lib/geo'
 import { gamificationSummaryQuery, mapConfigQuery } from '../../lib/queries'
 import { EvidenceGallery } from './EvidenceGallery'
 import { ReportJourney } from './ReportJourney'
@@ -127,12 +129,14 @@ export function ReportDetailPage() {
           </PointsPanel>
 
           <Card title="Pinned location">
-            <MunicipalityMap
-              config={config.data}
-              markers={[{ id: data.id, lat: data.latitude, lng: data.longitude, status: data.status, category: data.category, is_mine: true }]}
-              focus={{ lat: data.latitude, lng: data.longitude }}
-              className="h-52"
-            />
+            <MapViewToggle destination={toPoint(data.latitude, data.longitude)} destinationLabel={`Report ${data.reference}`} className="h-52">
+              <MunicipalityMap
+                config={config.data}
+                markers={[{ id: data.id, lat: data.latitude, lng: data.longitude, status: data.status, category: data.category, is_mine: true }]}
+                focus={{ lat: data.latitude, lng: data.longitude }}
+                className="h-52"
+              />
+            </MapViewToggle>
             <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
             <div className="mt-4 border-t border-line pt-4">
               <LocationFacts concern={data} />

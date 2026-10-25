@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, CircleMarker, Marker, Polyline, useMap, useMapEvents } from 'react-leaflet'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { MapViewToggle } from '../../components/map/MapViewToggle'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -366,25 +367,37 @@ export function NavigationPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 space-y-2">
-          <MunicipalityMap
-            config={config.data}
-            focus={destination}
-            fitPoints={fitPoints}
-            fitLabel="Fit route and destination"
-            scrollWheelZoom
+          <MapViewToggle
+            destination={destination}
+            destinationLabel={`Report ${data.reference}`}
+            route={selected?.geometry.coordinates}
+            device={device}
             className="h-[55dvh] min-h-80 lg:h-[calc(100dvh-12rem)]"
-            label={coverageLabel(config.data)}
           >
-            <RouteLayers routes={routes} selectedIndex={selected ? routes.indexOf(selected) : -1} onSelect={setRouteIndex} />
-            {startMode === 'manual' && <ClickToPlace onPick={(point) => {
-              setManualStart(point)
-              requestRoute(point)
-            }} />}
-            {startPoint && startMode === 'manual' && <Marker position={[startPoint.lat, startPoint.lng]} icon={START_ICON} title="Start point" />}
-            {device && <DeviceMarker fix={device} />}
-            <Marker position={[destination.lat, destination.lng]} icon={DESTINATION_ICON} title={`Report location (${data.reference})`} />
-            <MapCommands command={command} follow={follow && live} device={device} onUserPan={() => setFollow(false)} />
-          </MunicipalityMap>
+            <MunicipalityMap
+              config={config.data}
+              focus={destination}
+              fitPoints={fitPoints}
+              fitLabel="Fit route and destination"
+              scrollWheelZoom
+              className="h-[55dvh] min-h-80 lg:h-[calc(100dvh-12rem)]"
+              label={coverageLabel(config.data)}
+            >
+              <RouteLayers routes={routes} selectedIndex={selected ? routes.indexOf(selected) : -1} onSelect={setRouteIndex} />
+              {startMode === 'manual' && (
+                <ClickToPlace
+                  onPick={(point) => {
+                    setManualStart(point)
+                    requestRoute(point)
+                  }}
+                />
+              )}
+              {startPoint && startMode === 'manual' && <Marker position={[startPoint.lat, startPoint.lng]} icon={START_ICON} title="Start point" />}
+              {device && <DeviceMarker fix={device} />}
+              <Marker position={[destination.lat, destination.lng]} icon={DESTINATION_ICON} title={`Report location (${data.reference})`} />
+              <MapCommands command={command} follow={follow && live} device={device} onUserPan={() => setFollow(false)} />
+            </MunicipalityMap>
+          </MapViewToggle>
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-soft">
             <li className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="size-3 rounded-full ring-2 ring-white" style={{ background: MAP_COLORS.device }} /> You

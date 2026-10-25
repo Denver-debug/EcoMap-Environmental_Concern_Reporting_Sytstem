@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { MapLegend } from '../../components/map/MapLegend'
 import { LocationFacts } from '../../components/map/LocationFacts'
+import { MapViewToggle } from '../../components/map/MapViewToggle'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Avatar } from '../../components/ui/brand'
@@ -630,12 +631,14 @@ export function ConcernWorkspacePage() {
           )}
           {data.reporter && <ReporterCard reporter={data.reporter} />}
           <Card title="Location">
-            <MunicipalityMap
-              config={config.data}
-              markers={[{ id: data.id, lat: data.latitude, lng: data.longitude, status: data.status, category: data.category, is_mine: true }]}
-              focus={{ lat: data.latitude, lng: data.longitude }}
-              className="h-60"
-            />
+            <MapViewToggle destination={toPoint(data.latitude, data.longitude)} destinationLabel={`Report ${data.reference}`} className="h-60">
+              <MunicipalityMap
+                config={config.data}
+                markers={[{ id: data.id, lat: data.latitude, lng: data.longitude, status: data.status, category: data.category, is_mine: true }]}
+                focus={{ lat: data.latitude, lng: data.longitude }}
+                className="h-60"
+              />
+            </MapViewToggle>
             <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
             <div className="mt-4 space-y-4 border-t border-line pt-4">
               <LocationFacts concern={data} />
