@@ -5,8 +5,8 @@ import { ToastContext } from './contexts'
 
 const ICONS = { success: CircleCheck, error: CircleAlert, info: Info }
 const TONES = {
-  success: { border: 'border-brand-200', icon: 'bg-brand-100 text-brand-700', bar: 'bg-gradient-to-r from-brand-400 to-lagoon-400' },
-  error: { border: 'border-danger-100', icon: 'bg-danger-50 text-danger-600', bar: 'bg-gradient-to-r from-coral-400 to-danger-600' },
+  success: { border: 'border-success-200', icon: 'bg-success-100 text-success-700', bar: 'bg-gradient-to-r from-brand-400 to-lagoon-400' },
+  error: { border: 'border-danger-100', icon: 'bg-danger-50 text-danger-600', bar: 'bg-gradient-to-r from-coral-400 to-danger-solid' },
   info: { border: 'border-water-100', icon: 'bg-water-50 text-water-600', bar: 'bg-gradient-to-r from-water-300 to-water-500' },
 }
 
@@ -51,7 +51,7 @@ export function ToastProvider({ children }) {
               key={toast.id}
               role={toast.tone === 'error' ? 'alert' : 'status'}
               className={clsx(
-                'pointer-events-auto relative flex w-full max-w-sm animate-slide-up items-start gap-3 overflow-hidden rounded-2xl border bg-white px-4 py-3 text-ink shadow-[var(--shadow-raised)]',
+                'pointer-events-auto relative flex w-full max-w-sm animate-slide-up items-start gap-3 overflow-hidden rounded-2xl border bg-surface px-4 py-3 text-ink shadow-[var(--shadow-raised)]',
                 tone.border,
               )}
             >

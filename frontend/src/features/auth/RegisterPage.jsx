@@ -49,7 +49,7 @@ const PASSWORD_RULES = [
 ]
 
 const STRENGTH = [
-  { label: 'Too short', bar: 'bg-danger-600', text: 'text-danger-700' },
+  { label: 'Too short', bar: 'bg-danger-solid', text: 'text-danger-700' },
   { label: 'Weak', bar: 'bg-coral-500', text: 'text-danger-600' },
   { label: 'Fair', bar: 'bg-sun-500', text: 'text-sun-800' },
   { label: 'Good', bar: 'bg-lagoon-500', text: 'text-lagoon-700' },
@@ -222,7 +222,7 @@ function MunicipalityPicker({ query, value, onChange, error }) {
               <span
                 className={clsx(
                   'inline-flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors',
-                  checked ? 'bg-brand-600 text-white' : 'bg-lagoon-50 text-lagoon-700',
+                  checked ? 'bg-primary text-on-primary' : 'bg-lagoon-50 text-lagoon-700',
                 )}
               >
                 <Landmark aria-hidden="true" className="size-5" />
@@ -235,7 +235,7 @@ function MunicipalityPicker({ query, value, onChange, error }) {
                 aria-hidden="true"
                 className={clsx(
                   'inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
-                  checked ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong',
+                  checked ? 'border-primary bg-primary text-on-primary' : 'border-line-strong',
                 )}
               >
                 {checked && <Check className="size-3 animate-pop-in" strokeWidth={3} />}

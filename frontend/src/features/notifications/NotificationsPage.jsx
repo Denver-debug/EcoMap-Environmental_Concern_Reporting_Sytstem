@@ -82,7 +82,7 @@ export function NotificationsPage() {
                       onClick={() => open(notification)}
                       className={clsx('flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-canvas', !notification.read_at && 'bg-brand-50/60')}
                     >
-                      <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-line">
+                      <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-brand-700 ring-1 ring-line">
                         <Icon aria-hidden="true" className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -90,7 +90,7 @@ export function NotificationsPage() {
                           <span className={clsx('min-w-0 text-sm break-words', notification.read_at ? 'font-medium text-ink-soft' : 'font-semibold text-ink')}>
                             {notification.title}
                           </span>
-                          {!notification.read_at && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-600" aria-label="Unread" />}
+                          {!notification.read_at && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
                         </span>
                         <span className="mt-0.5 block text-sm break-words text-muted">{notification.body}</span>
                         <span className="mt-1 block text-xs text-faint">{formatRelative(notification.created_at)}</span>

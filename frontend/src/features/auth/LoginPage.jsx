@@ -100,7 +100,7 @@ export function LoginPage() {
       {import.meta.env.DEV && (
         <details className="accordion group/demo mt-5 rounded-2xl border border-dashed border-line-strong bg-canvas-raised text-sm">
           <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl p-3 [&::-webkit-details-marker]:hidden">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-lagoon-600 shadow-sm ring-1 ring-line">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-lagoon-600 shadow-sm ring-1 ring-line">
               <FlaskConical aria-hidden="true" className="size-4.5" />
             </span>
             <span className="min-w-0 flex-1">
@@ -122,7 +122,7 @@ export function LoginPage() {
                     onClick={() => setValues({ ...values, email: account.email, password: DEMO_PASSWORD })}
                     aria-pressed={selected}
                     className={clsx(
-                      'flex w-full items-center gap-3 rounded-xl border bg-white p-2 text-left transition-[transform,border-color,box-shadow] duration-200',
+                      'flex w-full items-center gap-3 rounded-xl border bg-surface p-2 text-left transition-[transform,border-color,box-shadow] duration-200',
                       selected ? 'border-brand-400 ring-3 ring-brand-100' : 'border-line hover:-translate-y-px hover:border-brand-200 hover:shadow-sm',
                     )}
                   >

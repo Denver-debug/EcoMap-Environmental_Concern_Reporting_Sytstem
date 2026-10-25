@@ -81,6 +81,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
 
     Route::patch('/profile', [ProfileController::class, 'update'])->name('api.profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('api.profile.password');
+    Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('api.profile.appearance');
 
     // Community reporting: the signed-in user's own reports.
     Route::get('/reports', [ReportController::class, 'index'])->name('api.reports.index');

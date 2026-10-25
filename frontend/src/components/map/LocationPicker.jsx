@@ -185,7 +185,7 @@ export function LocationPicker({ config, value, onChange, error, label, purpose 
         <div className="space-y-1.5 rounded-lg bg-canvas-raised px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-3 rounded-full bg-water-600 ring-2 ring-white" />
+              <span aria-hidden="true" className="size-3 rounded-full ring-2 ring-surface" style={{ background: MAP_COLORS.device }} />
               Your device
             </span>
             <span className="inline-flex items-center gap-1.5">

@@ -56,11 +56,11 @@ export function AuditLogPage() {
         />
         <label className="min-w-0 text-xs font-medium text-muted">
           From
-          <input type="date" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value, page: 1 })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-white px-3 text-sm text-ink" />
+          <input type="date" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value, page: 1 })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
         </label>
         <label className="min-w-0 text-xs font-medium text-muted">
           To
-          <input type="date" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value, page: 1 })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-white px-3 text-sm text-ink" />
+          <input type="date" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value, page: 1 })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
         </label>
       </FilterBar>
 

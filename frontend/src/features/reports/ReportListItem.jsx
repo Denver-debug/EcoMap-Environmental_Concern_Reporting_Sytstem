@@ -15,7 +15,7 @@ export function ReportListItem({ report, to, timeZone, showReporter = false }) {
             <ImageOff aria-hidden="true" className="size-5" />
           </span>
         )}
-        <span className="absolute -right-0.5 -bottom-0.5 inline-flex size-6 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-line">
+        <span className="absolute -right-0.5 -bottom-0.5 inline-flex size-6 items-center justify-center rounded-full bg-surface text-brand-700 ring-1 ring-line">
           <DynamicIcon name={report.category?.icon} className="size-3.5" />
         </span>
       </span>

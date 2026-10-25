@@ -186,7 +186,7 @@ function DuplicateDialog({ concern, open, onClose, action }) {
         <legend className="sr-only">Original report</legend>
         {options.map((item) => (
           <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
-            <input type="radio" name="duplicate_of" className="mt-1 accent-brand-600" checked={selected === item.id} onChange={() => setSelected(item.id)} />
+            <input type="radio" name="duplicate_of" className="mt-1 accent-primary" checked={selected === item.id} onChange={() => setSelected(item.id)} />
             <span className="min-w-0 text-sm">
               <span className="font-mono">{item.reference}</span> · {item.category?.name}
               <span className="block text-xs text-muted">

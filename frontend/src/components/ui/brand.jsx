@@ -122,7 +122,7 @@ export function Avatar({ name, size = 'md', className }) {
     <span
       aria-hidden="true"
       className={clsx(
-        'inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-lagoon-100 font-semibold text-brand-800 ring-2 ring-white',
+        'inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-lagoon-100 font-semibold text-brand-800 ring-2 ring-surface',
         size === 'sm' && 'size-8 text-xs',
         size === 'md' && 'size-10 text-sm',
         size === 'lg' && 'size-14 text-lg',

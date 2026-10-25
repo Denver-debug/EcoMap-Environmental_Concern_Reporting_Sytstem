@@ -12,6 +12,36 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" /></noscript>
     <title>EcoMap · Report. Respond. Restore.</title>
+    <!--
+      Before anything paints: light or dark mode, the administrator's colours,
+      title, and favicon from this browser's last visit, so pages do not flash.
+      Precedence matches AppearanceProvider: saved choice (copied to
+      localStorage) > platform default > device setting.
+    -->
+    <script>
+      (function () {
+        try {
+          var snapshot = JSON.parse(localStorage.getItem('ecomap.settings') || 'null') || {}
+          var preference = localStorage.getItem('ecomap.appearance') || snapshot.default_mode || 'system'
+          var dark = preference === 'dark' || (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+          if (snapshot.theme_css) {
+            var style = document.createElement('style')
+            style.id = 'ecomap-theme'
+            style.textContent = snapshot.theme_css
+            document.head.appendChild(style)
+          }
+          if (snapshot.title) document.title = snapshot.title
+          if (snapshot.favicon) {
+            var icon = document.querySelector('link[rel="icon"]')
+            icon.href = snapshot.favicon
+            icon.type = 'image/png'
+          }
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'light')
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -12,6 +12,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { formatDateTime, formatNumber } from '../../lib/format'
 import { gamificationSummaryQuery } from '../../lib/queries'
+import { AppearanceOptions } from '../../components/layout/AppearanceMenu'
 import { PasswordForm, ProfileForm } from '../auth/AccountForms'
 import { BadgeGrid } from './BadgeGrid'
 
@@ -99,6 +100,10 @@ export function ProfilePage() {
           <PasswordForm />
         </Card>
       </div>
+
+      <Card title="Appearance" description="Light, dark, or matching your device. Saved to your account.">
+        <AppearanceOptions />
+      </Card>
     </div>
   )
 }

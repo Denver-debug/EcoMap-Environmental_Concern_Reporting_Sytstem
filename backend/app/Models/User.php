@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Appearance;
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
 use Carbon\CarbonImmutable;
@@ -28,6 +29,7 @@ use Illuminate\Support\Str;
  * @property CarbonImmutable|null $email_verified_at
  * @property string $password
  * @property UserStatus $status
+ * @property Appearance|null $appearance
  * @property bool $is_demo
  * @property CarbonImmutable|null $last_login_at
  * @property string|null $remember_token
@@ -37,7 +39,7 @@ use Illuminate\Support\Str;
  * @property-read Barangay|null $barangay
  * @property-read Collection<int, RoleAssignment> $roleAssignments
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'municipality_id', 'barangay_id'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'municipality_id', 'barangay_id', 'appearance'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -63,6 +65,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
+            'appearance' => Appearance::class,
             'is_demo' => 'boolean',
             'last_login_at' => 'datetime',
         ];

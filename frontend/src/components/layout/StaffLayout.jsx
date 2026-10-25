@@ -30,6 +30,7 @@ import { formatDate } from '../../lib/format'
 import { BrandDetails, Logo } from '../ui/brand'
 import { PageLoader } from '../ui/feedback'
 import { AnnouncementBanner } from './AnnouncementBanner'
+import { AppearanceMenu } from './AppearanceMenu'
 import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
@@ -123,7 +124,7 @@ function SidebarContent({ area, onNavigate }) {
                   clsx(
                     'group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all duration-200',
                     isActive
-                      ? 'bg-white font-semibold text-forest-900 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.5)]'
+                      ? 'bg-surface font-semibold text-forest-900 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.5)]'
                       : 'text-white/80 hover:translate-x-0.5 hover:bg-white/10 hover:text-white',
                   )
                 }
@@ -171,7 +172,7 @@ function MunicipalitySwitcher() {
       <select
         value={municipality.id}
         onChange={(event) => select(event.target.value)}
-        className="h-9 max-w-[11rem] min-w-0 truncate rounded-lg border border-line-strong bg-white px-2 text-sm font-medium focus:border-brand-500 focus:ring-3 focus:ring-brand-100 focus:outline-none sm:max-w-[14rem]"
+        className="h-9 max-w-[11rem] min-w-0 truncate rounded-lg border border-line-strong bg-surface px-2 text-sm font-medium focus:border-brand-500 focus:ring-3 focus:ring-brand-100 focus:outline-none sm:max-w-[14rem]"
       >
         {municipalities.map((item) => (
           <option key={item.id} value={item.id}>
@@ -205,18 +206,18 @@ function StaffShell({ area }) {
 
   return (
     <div className="min-h-dvh lg:pl-64">
-      <a href="#main" className="sr-only z-[1300] rounded-lg bg-white px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <a href="#main" className="sr-only z-[1300] rounded-lg bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-[1001] hidden w-64 overflow-hidden bg-gradient-to-b from-forest-900 via-forest-900 to-forest-800 lg:block">
+      <aside className="palette-light fixed inset-y-0 left-0 z-[1001] hidden w-64 overflow-hidden bg-gradient-to-b from-nav via-nav to-nav-raised lg:block">
         <SidebarContent area={area} />
       </aside>
 
       {drawerOpen && (
         <div className="fixed inset-0 z-[1200] lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <button type="button" className="absolute inset-0 animate-fade-in bg-forest-950/50 backdrop-blur-[2px]" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] animate-slide-up overflow-hidden bg-gradient-to-b from-forest-900 via-forest-900 to-forest-800 shadow-[var(--shadow-raised)]">
+          <button type="button" className="absolute inset-0 animate-fade-in bg-nav-deep/60 backdrop-blur-[2px]" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />
+          <div className="palette-light absolute inset-y-0 left-0 w-[min(18rem,85vw)] animate-slide-up overflow-hidden bg-gradient-to-b from-nav via-nav to-nav-raised shadow-[var(--shadow-raised)]">
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
@@ -230,7 +231,7 @@ function StaffShell({ area }) {
         </div>
       )}
 
-      <header className="sticky top-0 z-[1000] border-b border-line bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-[1000] border-b border-line bg-surface/90 backdrop-blur-md">
         <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-brand-500 via-lagoon-400 to-sun-400" />
         <div className="flex h-16 items-center gap-2 px-3 sm:px-6 lg:px-8">
           <button
@@ -247,6 +248,7 @@ function StaffShell({ area }) {
             <MunicipalitySwitcher />
           </div>
           <span className="hidden text-sm text-muted xl:inline">{formatDate(new Date())}</span>
+          <AppearanceMenu />
           <NotificationBell to={notificationsPath} />
           <UserMenu links={areaLinks(user, area)} />
         </div>

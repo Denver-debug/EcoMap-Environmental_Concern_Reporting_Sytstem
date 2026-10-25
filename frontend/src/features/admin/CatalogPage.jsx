@@ -85,7 +85,7 @@ function CatalogModal({ kind, item, onClose }) {
             hint="Used for this category's map markers and legend when maps are coloured by category. Must keep white symbols readable."
             error={errors('color')}
           >
-            <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white ring-2 ring-white shadow" style={{ background: values.color ?? categoryColor({ slug: item?.slug ?? values.name }) }}>
+            <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white ring-2 ring-surface shadow" style={{ background: values.color ?? categoryColor({ slug: item?.slug ?? values.name }) }}>
               <DynamicIcon name={values.icon} className="size-4" />
             </span>
           </ColorField>

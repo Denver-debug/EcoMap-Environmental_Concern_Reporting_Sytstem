@@ -4,14 +4,14 @@ import { Link } from 'react-router'
 
 const VARIANTS = {
   primary:
-    'bg-brand-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),var(--shadow-glow)] hover:bg-brand-700 active:bg-brand-800',
-  secondary: 'bg-white text-brand-700 shadow-sm ring-1 ring-line-strong ring-inset hover:bg-brand-50 hover:ring-brand-200',
+    'bg-primary text-on-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.18),var(--shadow-glow)] hover:bg-primary-hover active:bg-primary-active',
+  secondary: 'bg-surface text-brand-700 shadow-sm ring-1 ring-line-strong ring-inset hover:bg-brand-50 hover:ring-brand-200',
   ghost: 'text-ink-soft hover:bg-brand-50 hover:text-ink',
-  danger: 'bg-danger-600 text-white shadow-sm hover:bg-danger-700',
-  'danger-outline': 'bg-white text-danger-700 ring-1 ring-danger-100 ring-inset hover:bg-danger-50',
-  dark: 'bg-forest-900 text-white shadow-sm hover:bg-forest-800',
+  danger: 'bg-danger-solid text-white shadow-sm hover:bg-danger-solid-hover',
+  'danger-outline': 'bg-surface text-danger-700 ring-1 ring-danger-100 ring-inset hover:bg-danger-50',
+  dark: 'bg-nav text-white shadow-sm hover:bg-nav-raised',
   light: 'bg-white/10 text-white ring-1 ring-white/30 ring-inset hover:bg-white/20',
-  white: 'bg-white text-brand-700 shadow-[0_8px_20px_-10px_rgb(3_43_36/0.45)] hover:bg-brand-50',
+  white: 'bg-surface text-brand-700 shadow-[0_8px_20px_-10px_rgb(3_43_36/0.45)] hover:bg-brand-50',
 }
 
 const SIZES = {

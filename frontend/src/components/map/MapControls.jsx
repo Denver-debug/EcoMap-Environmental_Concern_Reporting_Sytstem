@@ -95,7 +95,7 @@ export function LayerSwitcher({ layers, value, onChange }) {
                   onChange(layer.id)
                   setOpen(false)
                 }}
-                className="size-4 accent-[var(--color-brand-600)]"
+                className="size-4 accent-primary"
               />
               {layer.label}
             </label>

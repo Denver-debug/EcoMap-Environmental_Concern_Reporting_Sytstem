@@ -90,7 +90,7 @@ export function CommunityMapPage() {
             type="button"
             onClick={() => setShowFilters((open) => !open)}
             aria-expanded={showFilters}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-sm font-semibold text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas lg:hidden"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-surface px-3 text-sm font-semibold text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas lg:hidden"
           >
             <SlidersHorizontal aria-hidden="true" className="size-4" />
             Filters

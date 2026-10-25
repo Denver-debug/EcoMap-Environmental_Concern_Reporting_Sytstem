@@ -111,7 +111,7 @@ function Pin({ pin, active, index, onSelect }) {
         <svg viewBox="0 0 34 42" aria-hidden="true" className="h-10 w-8 drop-shadow-[0_6px_6px_rgb(6_61_51/0.3)]">
           <path d="M17 1C8.2 1 1 8 1 16.8 1 28.5 17 41 17 41s16-12.5 16-24.2C33 8 25.8 1 17 1Z" fill={pin.color} stroke="#ffffff" strokeWidth="2.5" />
         </svg>
-        <span className="absolute top-[5px] left-1/2 inline-flex size-[22px] -translate-x-1/2 items-center justify-center rounded-full bg-white" style={{ color: pin.color }}>
+        <span className="absolute top-[5px] left-1/2 inline-flex size-[22px] -translate-x-1/2 items-center justify-center rounded-full bg-surface" style={{ color: pin.color }}>
           <DynamicIcon name={pin.icon} className="size-3.5" />
         </span>
       </span>
@@ -147,7 +147,7 @@ export function HeroMap() {
     >
       <div
         aria-hidden="true"
-        className="absolute -top-5 -left-1 z-20 animate-float rounded-2xl bg-white px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-sun-200 sm:-left-8"
+        className="absolute -top-5 -left-1 z-20 animate-float rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-sun-200 sm:-left-8"
       >
         <span className="flex items-center gap-2 text-sm font-bold text-sun-900">
           <span className="inline-flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-sun-200 to-sun-400">
@@ -160,7 +160,7 @@ export function HeroMap() {
 
       <div
         aria-hidden="true"
-        className="absolute top-[38%] -right-1 z-20 hidden animate-float-slow rounded-2xl bg-white px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-brand-200 min-[420px]:block sm:-right-8"
+        className="absolute top-[38%] -right-1 z-20 hidden animate-float-slow rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-brand-200 min-[420px]:block sm:-right-8"
       >
         <span className="flex items-center gap-2 text-sm font-bold text-brand-800">
           <span className="inline-flex size-7 items-center justify-center rounded-full bg-brand-100 text-brand-600">
@@ -171,10 +171,10 @@ export function HeroMap() {
         <span className="block pl-9 text-[11px] text-muted">Before &amp; after photos</span>
       </div>
 
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-white shadow-[0_30px_60px_-30px_rgb(6_61_51/0.5)] ring-1 ring-line">
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-surface shadow-[0_30px_60px_-30px_rgb(6_61_51/0.5)] ring-1 ring-line">
         <div className="relative aspect-[4/3]">
           <MapArt />
-          <p className="absolute top-3 right-3 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-ink-soft backdrop-blur">
+          <p className="absolute top-3 right-3 rounded-full bg-surface/85 px-2.5 py-1 text-[11px] font-semibold text-ink-soft backdrop-blur">
             Illustrative preview
           </p>
           {PINS.map((item, index) => (
@@ -182,7 +182,7 @@ export function HeroMap() {
           ))}
         </div>
 
-        <div className="border-t border-line bg-white p-4">
+        <div className="border-t border-line bg-surface p-4">
           <div key={pin.id} className="flex animate-slide-up items-start gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm" style={{ background: pin.color }}>
               <DynamicIcon name={pin.icon} className="size-5" />

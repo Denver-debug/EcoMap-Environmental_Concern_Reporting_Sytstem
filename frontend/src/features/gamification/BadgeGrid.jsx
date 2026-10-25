@@ -15,13 +15,13 @@ export function BadgeGrid({ badges = [], timeZone, wide = false }) {
             key={badge.id}
             className={clsx(
               'group flex gap-3 rounded-xl border p-3 transition-[transform,box-shadow] duration-200',
-              earned ? 'border-sun-200 bg-gradient-to-br from-sun-50 to-white hover:-translate-y-0.5 hover:shadow-[var(--shadow-raised)]' : 'border-dashed border-line-strong bg-white',
+              earned ? 'border-sun-200 bg-gradient-to-br from-sun-50 to-surface hover:-translate-y-0.5 hover:shadow-[var(--shadow-raised)]' : 'border-dashed border-line-strong bg-surface',
             )}
           >
             <span
               className={clsx(
                 'inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-transform duration-300',
-                earned ? 'bg-gradient-to-br from-sun-200 via-sun-300 to-sun-500 text-sun-900 shadow-[0_6px_14px_-6px_rgb(217_127_6/0.7)] ring-2 ring-white group-hover:scale-110 group-hover:rotate-12' : 'bg-canvas text-faint',
+                earned ? 'bg-gradient-to-br from-sun-200 via-sun-300 to-sun-500 text-sun-900 shadow-[0_6px_14px_-6px_rgb(217_127_6/0.7)] ring-2 ring-surface group-hover:scale-110 group-hover:rotate-12' : 'bg-canvas text-faint',
               )}
             >
               {earned ? <DynamicIcon name={badge.icon} className="size-5" /> : <Lock aria-hidden="true" className="size-4.5" />}

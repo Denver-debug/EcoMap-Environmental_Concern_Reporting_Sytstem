@@ -319,7 +319,7 @@ function SettingsForm({ tab, data }) {
           ['dark', 'Dark', 'Dark mode unless someone chooses otherwise.'],
         ].map(([value, label, description]) => (
           <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ring-line has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-200">
-            <input type="radio" name="default_mode" value={value} checked={draft.appearance.default_mode === value} onChange={() => set('appearance', 'default_mode')(value)} className="mt-1 size-4 accent-[var(--color-brand-600)]" />
+            <input type="radio" name="default_mode" value={value} checked={draft.appearance.default_mode === value} onChange={() => set('appearance', 'default_mode')(value)} className="mt-1 size-4 accent-primary" />
             <span>
               <span className="block text-sm font-semibold text-ink">{label}</span>
               <span className="block text-xs text-muted">{description}</span>

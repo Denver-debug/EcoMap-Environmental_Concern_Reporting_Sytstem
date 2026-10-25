@@ -116,11 +116,11 @@ export function AnalyticsPage() {
           <>
             <label className="min-w-0 text-xs font-medium text-muted">
               From
-              <input type="date" value={range.from} max={range.to} onChange={(event) => setRange({ ...range, from: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-white px-3 text-sm text-ink" />
+              <input type="date" value={range.from} max={range.to} onChange={(event) => setRange({ ...range, from: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
             </label>
             <label className="min-w-0 text-xs font-medium text-muted">
               To
-              <input type="date" value={range.to} min={range.from} onChange={(event) => setRange({ ...range, to: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-white px-3 text-sm text-ink" />
+              <input type="date" value={range.to} min={range.from} onChange={(event) => setRange({ ...range, to: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
             </label>
           </>
         )}

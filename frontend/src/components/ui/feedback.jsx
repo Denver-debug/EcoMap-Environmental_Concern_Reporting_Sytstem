@@ -37,8 +37,8 @@ export function EmptyState({ icon: Icon, title, description, action, className }
   return (
     <div className={clsx('flex flex-col items-center px-4 py-10 text-center', className)}>
       {Icon && (
-        <span className="relative mb-4 inline-flex size-14 animate-float items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-lagoon-100 text-brand-700 shadow-[var(--shadow-card)] ring-4 ring-white">
-          <span aria-hidden="true" className="absolute -top-1 -right-1 size-3 rounded-full bg-sun-300 ring-2 ring-white" />
+        <span className="relative mb-4 inline-flex size-14 animate-float items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-lagoon-100 text-brand-700 shadow-[var(--shadow-card)] ring-4 ring-surface">
+          <span aria-hidden="true" className="absolute -top-1 -right-1 size-3 rounded-full bg-sun-300 ring-2 ring-surface" />
           <Icon aria-hidden="true" className="size-6" />
         </span>
       )}
@@ -70,7 +70,7 @@ const NOTICE_TONES = {
   info: 'border-water-100 bg-water-50 text-water-700',
   attention: 'border-attention-100 bg-attention-50 text-attention-700',
   danger: 'border-danger-100 bg-danger-50 text-danger-700',
-  success: 'border-brand-200 bg-brand-50 text-brand-800',
+  success: 'border-success-200 bg-success-50 text-success-800',
 }
 
 const NOTICE_ICONS = { info: Info, attention: TriangleAlert, danger: CircleAlert, success: CircleCheck }

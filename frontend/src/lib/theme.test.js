@@ -51,6 +51,23 @@ describe('built-in palette', () => {
     }
   })
 
+  it('matches the dark and always-light blocks in index.css', () => {
+    const block = (opening) => {
+      const start = css.indexOf(opening)
+      assert.ok(start >= 0, `index.css should contain ${opening}`)
+      return css.slice(start, css.indexOf('}', start))
+    }
+    const darkBlock = block("[data-theme='dark'] .palette-theme {")
+    const lightBlock = block("[data-theme='dark'] :is(.palette-light, .surface-hero, .surface-sun) {")
+
+    for (const [name, value] of Object.entries(DEFAULT_TOKENS.dark)) {
+      assert.ok(darkBlock.includes(`--color-${name}: ${value};`), `dark block: --color-${name} should be ${value}`)
+    }
+    for (const [name, value] of Object.entries(DEFAULT_TOKENS.light)) {
+      assert.ok(lightBlock.includes(`--color-${name}: ${value};`), `always-light block: --color-${name} should be ${value}`)
+    }
+  })
+
   it('matches the light values in index.css', () => {
     for (const [name, value] of Object.entries(DEFAULT_TOKENS.light)) {
       if (!value.startsWith('#')) continue

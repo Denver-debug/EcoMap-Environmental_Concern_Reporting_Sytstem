@@ -6,11 +6,11 @@
  * EcoPoints and rewards, and coral for warmth. Deep lagoon greens remain for
  * navigation surfaces. Text colours keep WCAG AA contrast on white.
  */
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-
+/*
+ * Colours are emitted in full (static) so the dark-mode block, map code, and
+ * administrator themes can rely on every variable existing.
+ */
+@theme static {
   --color-forest-950: #032b24;
   --color-forest-900: #063d33;
   --color-forest-800: #0a5244;
@@ -101,6 +101,7 @@
   --color-primary: #05825a;
   --color-primary-hover: #066a4a;
   --color-primary-active: #075539;
+  --color-primary-alt: #0b7f78;
   --color-on-primary: #ffffff;
   --color-nav: #063d33;
   --color-nav-raised: #0a5244;
@@ -113,6 +114,13 @@
   --color-chart-2: #b87a12;
   --color-chart-3: #1f7a52;
   --color-chart-grid: #e4ebe6;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
 
   --radius-card: 1rem;
   --shadow-card: 0 1px 2px rgb(6 61 51 / 0.05), 0 1px 3px rgb(6 61 51 / 0.04);
@@ -268,6 +276,205 @@
   }
 }
 
+/*
+ * Dark mode. <html data-theme="dark"> is set by the boot script in
+ * index.html and by AppearanceProvider. The numbered scales are remapped:
+ * light tints (50-300, used as backgrounds) become deep tinted surfaces and
+ * dark shades (600-950, used as text) become light ones, so most components
+ * need no dark: variants at all. Solid fills use the semantic tokens.
+ *
+ * Generated from lib/theme.js (DEFAULT_TOKENS); theme.test.js keeps the two
+ * in step.
+ */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *):not(:where(.palette-light, .palette-light *, .surface-hero, .surface-hero *, .surface-sun, .surface-sun *, [data-theme=light], [data-theme=light] *)));
+
+[data-theme='dark'],
+[data-theme='dark'] .palette-theme {
+  color-scheme: dark;
+  --color-canvas: #0d1613;
+  --color-canvas-raised: #122019;
+  --color-surface: #15211c;
+  --color-map-bg: #18241f;
+  --color-line: #26372f;
+  --color-line-strong: #36493f;
+  --color-ink: #e4ede8;
+  --color-ink-soft: #c3d2ca;
+  --color-muted: #98aca2;
+  --color-faint: #7a8f85;
+  --color-forest-600: #81b8a9;
+  --color-forest-700: #a0ccbf;
+  --color-forest-800: #bcddd3;
+  --color-forest-900: #cfe8e0;
+  --color-forest-950: #def0ea;
+  --color-brand-50: #002517;
+  --color-brand-100: #002f1e;
+  --color-brand-200: #003e28;
+  --color-brand-300: #16543c;
+  --color-brand-400: #34c98a;
+  --color-brand-500: #10a56f;
+  --color-brand-600: #76bc9b;
+  --color-brand-700: #98cfb4;
+  --color-brand-800: #b6dfca;
+  --color-brand-900: #caeada;
+  --color-lagoon-50: #002422;
+  --color-lagoon-100: #002e2b;
+  --color-lagoon-300: #00544f;
+  --color-lagoon-400: #2cc9b8;
+  --color-lagoon-500: #13ab9e;
+  --color-lagoon-600: #77b9b3;
+  --color-lagoon-700: #99cdc7;
+  --color-sun-50: #301700;
+  --color-sun-100: #3c1e00;
+  --color-sun-200: #4d2900;
+  --color-sun-300: #643e17;
+  --color-sun-400: #ffc021;
+  --color-sun-500: #f5a30b;
+  --color-sun-600: #de9a59;
+  --color-sun-700: #ecb482;
+  --color-sun-800: #f6cba6;
+  --color-sun-900: #fcdabd;
+  --color-coral-50: #390d04;
+  --color-coral-100: #44150a;
+  --color-coral-300: #6a382b;
+  --color-coral-400: #ff8664;
+  --color-coral-500: #f96540;
+  --color-coral-600: #ec8e76;
+  --color-attention-50: #2e1900;
+  --color-attention-100: #392000;
+  --color-attention-500: #e0950b;
+  --color-attention-600: #d3a062;
+  --color-attention-700: #e3b888;
+  --color-water-50: #022038;
+  --color-water-100: #002848;
+  --color-water-300: #224b6e;
+  --color-water-400: #45a8eb;
+  --color-water-500: #1f8ad6;
+  --color-water-600: #76b1e6;
+  --color-water-700: #98c6f2;
+  --color-danger-50: #390c07;
+  --color-danger-100: #44150e;
+  --color-danger-600: #ed8d7d;
+  --color-danger-700: #f9aa9c;
+  --color-success-50: #002517;
+  --color-success-100: #002f1e;
+  --color-success-200: #003e28;
+  --color-success-600: #76bc9b;
+  --color-success-700: #98cfb4;
+  --color-success-800: #b6dfca;
+  --color-primary: #05825a;
+  --color-primary-hover: #066a4a;
+  --color-primary-active: #075539;
+  --color-primary-alt: #0b7f78;
+  --color-on-primary: #ffffff;
+  --color-nav: #032b24;
+  --color-nav-raised: #063d33;
+  --color-nav-deep: #021d18;
+  --color-danger-solid: #c42b1c;
+  --color-danger-solid-hover: #9d2316;
+  --color-link: #98cfb4;
+  --color-chart-1: #7cb6e6;
+  --color-chart-2: #e7b04e;
+  --color-chart-3: #5fd39a;
+  --color-chart-grid: #26372f;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.25);
+  --shadow-raised: 0 14px 30px -16px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/*
+ * Areas that are colourful in both modes (staff sidebar, hero panels, reward
+ * cards) keep the light-mode palette inside, so their white text and white
+ * chips stay as designed. .palette-theme switches back for content nested in
+ * them, such as the sign-in form card.
+ */
+[data-theme='dark'] :is(.palette-light, .surface-hero, .surface-sun) {
+  color-scheme: light;
+  --color-canvas: #f3f8f3;
+  --color-canvas-raised: #f8fbf8;
+  --color-surface: #ffffff;
+  --color-map-bg: #e8efe9;
+  --color-line: #dfe9e2;
+  --color-line-strong: #c7d7cc;
+  --color-ink: #10241c;
+  --color-ink-soft: #2c4338;
+  --color-muted: #566b61;
+  --color-faint: #7a8f85;
+  --color-forest-600: #117a66;
+  --color-forest-700: #0d6655;
+  --color-forest-800: #0a5244;
+  --color-forest-900: #063d33;
+  --color-forest-950: #032b24;
+  --color-brand-50: #ecfcf3;
+  --color-brand-100: #d2f8e4;
+  --color-brand-200: #a7f0cd;
+  --color-brand-300: #6fe0ae;
+  --color-brand-400: #34c98a;
+  --color-brand-500: #10a56f;
+  --color-brand-600: #05825a;
+  --color-brand-700: #066a4a;
+  --color-brand-800: #075539;
+  --color-brand-900: #064430;
+  --color-lagoon-50: #ecfdfa;
+  --color-lagoon-100: #cdf9f0;
+  --color-lagoon-300: #5fe3cf;
+  --color-lagoon-400: #2cc9b8;
+  --color-lagoon-500: #13ab9e;
+  --color-lagoon-600: #0b7f78;
+  --color-lagoon-700: #0f6e69;
+  --color-sun-50: #fffbea;
+  --color-sun-100: #fff2c2;
+  --color-sun-200: #ffe58a;
+  --color-sun-300: #ffd44d;
+  --color-sun-400: #ffc021;
+  --color-sun-500: #f5a30b;
+  --color-sun-600: #d97f06;
+  --color-sun-700: #b35d09;
+  --color-sun-800: #91480f;
+  --color-sun-900: #773c10;
+  --color-coral-50: #fff3ef;
+  --color-coral-100: #ffe2d8;
+  --color-coral-300: #ffab92;
+  --color-coral-400: #ff8664;
+  --color-coral-500: #f96540;
+  --color-coral-600: #e2491f;
+  --color-attention-50: #fff7e8;
+  --color-attention-100: #ffebc2;
+  --color-attention-500: #e0950b;
+  --color-attention-600: #b97606;
+  --color-attention-700: #925a08;
+  --color-water-50: #ebf6fe;
+  --color-water-100: #cfe9fc;
+  --color-water-300: #7cc4f4;
+  --color-water-400: #45a8eb;
+  --color-water-500: #1f8ad6;
+  --color-water-600: #1570b3;
+  --color-water-700: #135a8f;
+  --color-danger-50: #fff0ee;
+  --color-danger-100: #ffd8d2;
+  --color-danger-600: #c42b1c;
+  --color-danger-700: #9d2316;
+  --color-success-50: #ecfcf3;
+  --color-success-100: #d2f8e4;
+  --color-success-200: #a7f0cd;
+  --color-success-600: #05825a;
+  --color-success-700: #066a4a;
+  --color-success-800: #075539;
+  --color-primary: #05825a;
+  --color-primary-hover: #066a4a;
+  --color-primary-active: #075539;
+  --color-primary-alt: #0b7f78;
+  --color-on-primary: #ffffff;
+  --color-nav: #063d33;
+  --color-nav-raised: #0a5244;
+  --color-nav-deep: #032b24;
+  --color-danger-solid: #c42b1c;
+  --color-danger-solid-hover: #9d2316;
+  --color-link: #066a4a;
+  --color-chart-1: #3a7cb0;
+  --color-chart-2: #b87a12;
+  --color-chart-3: #1f7a52;
+  --color-chart-grid: #e4ebe6;
+}
+
 /* Registered so the spotlight glow can glide between pointer positions. */
 @property --glow-x {
   syntax: '<percentage>';
@@ -340,7 +547,7 @@
 
 @layer components {
   .card {
-    @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+    @apply rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)];
   }
 
   /* Clickable cards lift slightly and pick up a green edge. */
@@ -395,7 +602,7 @@
   }
 
   .skeleton {
-    background: linear-gradient(90deg, var(--color-line) 0%, #eef6f0 40%, var(--color-line) 80%);
+    background: linear-gradient(90deg, var(--color-line) 0%, color-mix(in srgb, var(--color-line) 35%, var(--color-surface)) 40%, var(--color-line) 80%);
     background-size: 200% 100%;
     @apply animate-shimmer;
   }
@@ -654,6 +861,28 @@
 
 .map-shell--native:fullscreen {
   border-radius: 0;
+}
+
+/* Dark mode: softer glows behind the page, darker overlays, lighter dot grid. */
+[data-theme='dark'] body {
+  background-image:
+    radial-gradient(60rem 28rem at 110% -8%, rgb(255 192 33 / 0.05), transparent 70%),
+    radial-gradient(48rem 26rem at -12% -6%, rgb(52 201 138 / 0.07), transparent 70%);
+}
+
+[data-theme='dark'] dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+[data-theme='dark'] .bg-dots:not(.palette-light .bg-dots) {
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0);
+}
+
+/* Switching themes should not animate every colour on the page. */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

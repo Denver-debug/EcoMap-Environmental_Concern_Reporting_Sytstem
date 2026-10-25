@@ -7,6 +7,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { Logo } from '../ui/brand'
 import { PageLoader } from '../ui/feedback'
 import { AnnouncementBanner } from './AnnouncementBanner'
+import { AppearanceMenu } from './AppearanceMenu'
 import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
@@ -42,11 +43,11 @@ export function CommunityLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only z-[1300] rounded-lg bg-white px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <a href="#main" className="sr-only z-[1300] rounded-lg bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-[1000] border-b border-line bg-white/90 backdrop-blur-md supports-[backdrop-filter]:bg-white/80">
+      <header className="sticky top-0 z-[1000] border-b border-line bg-surface/90 backdrop-blur-md supports-[backdrop-filter]:bg-surface/80">
         <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-brand-500 via-lagoon-400 to-sun-400" />
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link to="/app" className="group min-w-0 rounded-lg" aria-label={`${branding.name} home`}>
@@ -74,11 +75,12 @@ export function CommunityLayout() {
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <Link
               to="/app/report"
-              className="group/report hidden min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-lagoon-600 px-3.5 text-sm font-semibold text-white shadow-[var(--shadow-glow)] transition-transform duration-150 hover:-translate-y-px active:translate-y-0 lg:inline-flex"
+              className="group/report hidden min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary-alt px-3.5 text-sm font-semibold text-on-primary shadow-[var(--shadow-glow)] transition-transform duration-150 hover:-translate-y-px active:translate-y-0 lg:inline-flex"
             >
               <CirclePlus aria-hidden="true" className="size-4 transition-transform duration-300 group-hover/report:rotate-90" />
               Report concern
             </Link>
+            <AppearanceMenu />
             <NotificationBell to="/app/notifications" />
             <UserMenu links={areaLinks(user, 'community')} showDetails={false} />
           </div>
@@ -97,7 +99,7 @@ export function CommunityLayout() {
 
       <nav
         aria-label="Main"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-white/95 shadow-[0_-8px_24px_-18px_rgb(6_61_51/0.35)] backdrop-blur-md lg:hidden"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-surface/95 shadow-[0_-8px_24px_-18px_rgb(6_61_51/0.35)] backdrop-blur-md lg:hidden"
       >
         <ul className={clsx('mx-auto grid max-w-md', nav.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
           {nav.map((item) => (
@@ -117,7 +119,7 @@ export function CommunityLayout() {
                     <>
                       <span
                         className={clsx(
-                          '-mt-7 inline-flex size-13 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-lagoon-600 text-white shadow-[var(--shadow-glow)] ring-4 ring-white transition-transform duration-200 group-hover:scale-105 group-active:scale-95',
+                          '-mt-7 inline-flex size-13 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-alt text-on-primary shadow-[var(--shadow-glow)] ring-4 ring-surface transition-transform duration-200 group-hover:scale-105 group-active:scale-95',
                           isActive && 'scale-105',
                         )}
                       >

@@ -3,7 +3,7 @@ import { ArrowBigUp, ChevronDown, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useId, useState } from 'react'
 
 const CONTROL =
-  'block w-full min-w-0 rounded-lg border bg-white text-sm text-ink placeholder:text-faint transition-colors focus:border-brand-500 focus:ring-3 focus:ring-brand-100 focus:outline-none disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted'
+  'block w-full min-w-0 rounded-lg border bg-surface text-sm text-ink placeholder:text-faint transition-colors focus:border-brand-500 focus:ring-3 focus:ring-brand-100 focus:outline-none disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted'
 
 function borderFor(error) {
   return error ? 'border-danger-600' : 'border-line-strong'
@@ -198,7 +198,7 @@ export function Checkbox({ label, description, error, className, id: providedId,
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="mt-0.5 size-5 shrink-0 rounded border-line-strong accent-brand-600"
+          className="mt-0.5 size-5 shrink-0 rounded border-line-strong accent-primary"
           {...props}
         />
         <span className="min-w-0 text-sm leading-5 text-ink">
@@ -271,7 +271,7 @@ export function ColorField({ label, value, onChange, error, hint, defaultColor =
           aria-label={`${label} picker`}
           value={value ?? defaultColor}
           onChange={(event) => onChange(event.target.value.toLowerCase())}
-          className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-white p-1"
+          className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-surface p-1"
         />
         <input
           id={id}

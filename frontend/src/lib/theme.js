@@ -248,11 +248,13 @@ const DARK_NEUTRALS = {
   faint: '#7a8f85',
 }
 
-function semanticTokens({ primary, primaryHover, primaryActive, nav, navRaised, navDeep, danger, dangerHover, link }) {
+function semanticTokens({ primary, primaryHover, primaryActive, primaryAlt, nav, navRaised, navDeep, danger, dangerHover, link }) {
   return {
     primary,
     'primary-hover': primaryHover,
     'primary-active': primaryActive,
+    // The second stop of brand gradients (leaf to lagoon by default).
+    'primary-alt': primaryAlt,
     'on-primary': readableTextOn(primary),
     nav,
     'nav-raised': navRaised,
@@ -276,6 +278,7 @@ function lightDefaults() {
       primary: FAMILIES.brand.light[600],
       primaryHover: FAMILIES.brand.light[700],
       primaryActive: FAMILIES.brand.light[800],
+      primaryAlt: FAMILIES.lagoon.light[600],
       nav: FAMILIES.forest.light[900],
       navRaised: FAMILIES.forest.light[800],
       navDeep: FAMILIES.forest.light[950],
@@ -304,6 +307,7 @@ function darkDefaults() {
       primary: FAMILIES.brand.light[600],
       primaryHover: FAMILIES.brand.light[700],
       primaryActive: FAMILIES.brand.light[800],
+      primaryAlt: FAMILIES.lagoon.light[600],
       nav: FAMILIES.forest.light[950],
       navRaised: FAMILIES.forest.light[900],
       navDeep: '#021d18',
@@ -352,19 +356,18 @@ export function themeTokens(theme = {}) {
 
   if (has('primary')) {
     const scale = readableLightScale(pick(buildScale(theme.primary, 600), FAMILIES.brand.steps))
-    Object.assign(light, flatten('brand', scale), {
+    const base = toOklch(scale[600])
+    const solids = {
       primary: scale[600],
       'primary-hover': scale[700],
       'primary-active': scale[800],
+      // A neighbouring hue at the same lightness, so gradient text stays readable.
+      'primary-alt': fromOklch({ ...base, h: (base.h + 25) % 360 }),
       'on-primary': readableTextOn(scale[600]),
-    })
+    }
+    Object.assign(light, flatten('brand', scale), solids)
     const darkScale = buildDarkScale(scale, scale[600])
-    Object.assign(dark, flatten('brand', darkScale), {
-      primary: scale[600],
-      'primary-hover': scale[700],
-      'primary-active': scale[800],
-      'on-primary': readableTextOn(scale[600]),
-    })
+    Object.assign(dark, flatten('brand', darkScale), solids)
     if (!has('link')) {
       light.link = scale[700]
       dark.link = darkScale[700]

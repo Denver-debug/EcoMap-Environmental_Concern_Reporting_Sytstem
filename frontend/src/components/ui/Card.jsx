@@ -23,10 +23,10 @@ export function Card({ ref, as: Tag = 'section', title, description, actions, ch
 }
 
 const STAT_TONES = {
-  default: 'bg-white',
+  default: 'bg-surface',
   dark: 'surface-hero border-transparent [&_.stat-label]:text-white/85 [&_.stat-hint]:text-white/80 [&_.stat-value]:text-white [&_.stat-icon]:bg-white/15 [&_.stat-icon]:text-white',
-  points: 'surface-sun border-transparent [&_.stat-label]:text-sun-900 [&_.stat-hint]:text-sun-900/80 [&_.stat-value]:text-ink [&_.stat-icon]:bg-white/60 [&_.stat-icon]:text-sun-800',
-  attention: 'bg-white [&_.stat-value]:text-attention-700 [&_.stat-icon]:bg-attention-50 [&_.stat-icon]:text-attention-600',
+  points: 'surface-sun border-transparent [&_.stat-label]:text-sun-900 [&_.stat-hint]:text-sun-900/80 [&_.stat-value]:text-ink [&_.stat-icon]:bg-surface/60 [&_.stat-icon]:text-sun-800',
+  attention: 'bg-surface [&_.stat-value]:text-attention-700 [&_.stat-icon]:bg-attention-50 [&_.stat-icon]:text-attention-600',
 }
 
 /** Icon chip colours, so a row of stats reads at a glance. */

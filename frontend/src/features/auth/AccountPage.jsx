@@ -1,5 +1,6 @@
-import { KeyRound, Lock, ShieldCheck, UserRound } from 'lucide-react'
+import { KeyRound, Lock, Palette, ShieldCheck, UserRound } from 'lucide-react'
 import { useId } from 'react'
+import { AppearanceOptions } from '../../components/layout/AppearanceMenu'
 import { Avatar } from '../../components/ui/brand'
 import { Card } from '../../components/ui/Card'
 import { PageHeader } from '../../components/ui/navigation'
@@ -76,6 +77,9 @@ export function AccountPage() {
         </SettingsSection>
         <SettingsSection icon={KeyRound} title="Password" description="Enter your current password, then choose a new one you do not use anywhere else.">
           <PasswordForm />
+        </SettingsSection>
+        <SettingsSection icon={Palette} title="Appearance" description="Light, dark, or matching your device. Saved to your account.">
+          <AppearanceOptions />
         </SettingsSection>
         <SettingsSection icon={ShieldCheck} title="Access" description="Roles are assigned by administrators. Every request is checked on the server.">
           <RoleSummary />

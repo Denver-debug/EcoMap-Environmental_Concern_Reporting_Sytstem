@@ -5,7 +5,7 @@ import { categoryColor, STATUS_GLYPHS, STATUS_GROUPS } from '../../lib/markers'
 /** A legend swatch drawn like the marker itself: colour plus glyph. */
 function Swatch({ color, glyph }) {
   return (
-    <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-white ring-1 ring-white" style={{ background: color }}>
+    <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-white ring-1 ring-surface" style={{ background: color }}>
       {glyph && (
         <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: glyph }} />
       )}

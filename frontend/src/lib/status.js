@@ -45,11 +45,11 @@ export function statusLabel(value) {
 export const TONE_CLASSES = {
   neutral: 'bg-canvas-raised text-ink-soft ring-line-strong',
   brand: 'bg-brand-50 text-brand-800 ring-brand-200',
-  success: 'bg-brand-100 text-brand-800 ring-brand-200',
+  success: 'bg-success-100 text-success-800 ring-success-200',
   attention: 'bg-attention-50 text-attention-700 ring-attention-100',
   water: 'bg-water-50 text-water-700 ring-water-100',
   danger: 'bg-danger-50 text-danger-700 ring-danger-100',
-  dark: 'bg-forest-900 text-white ring-forest-800',
+  dark: 'bg-nav text-white ring-nav-raised',
   sun: 'bg-sun-50 text-sun-800 ring-sun-200',
 }
 

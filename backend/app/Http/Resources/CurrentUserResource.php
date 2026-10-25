@@ -43,6 +43,8 @@ class CurrentUserResource extends JsonResource
             'phone' => $this->phone,
             'status' => $this->status->value,
             'is_demo' => $this->is_demo,
+            // null: follow the platform default appearance.
+            'appearance' => $this->appearance?->value,
             'municipality' => $this->municipality ? [
                 'id' => $this->municipality->id,
                 'name' => $this->municipality->name,

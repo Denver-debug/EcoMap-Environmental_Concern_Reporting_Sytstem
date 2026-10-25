@@ -74,7 +74,7 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
             <button
               type="button"
               onClick={() => onChange(files.filter((_, position) => position !== index))}
-              className="absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-full bg-forest-950/75 text-white hover:bg-forest-950"
+              className="absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-full bg-nav-deep/75 text-white hover:bg-nav-deep"
               aria-label={`Remove photo ${index + 1}`}
             >
               <X aria-hidden="true" className="size-4" />

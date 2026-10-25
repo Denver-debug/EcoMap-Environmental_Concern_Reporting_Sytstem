@@ -79,7 +79,7 @@ function CheckboxChips({ legend, options, selected, onChange, disabled, error })
               key={option.value}
               className={clsx(
                 'inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-3 text-sm ring-1 ring-inset has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500',
-                checked ? 'bg-brand-50 font-semibold text-brand-800 ring-brand-200' : 'bg-white text-ink-soft ring-line-strong',
+                checked ? 'bg-brand-50 font-semibold text-brand-800 ring-brand-200' : 'bg-surface text-ink-soft ring-line-strong',
                 disabled && 'cursor-not-allowed opacity-60',
               )}
             >

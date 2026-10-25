@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { ArrowLeft, ArrowRight, BadgeCheck, EyeOff, LogIn, MapPin, ShieldCheck, Sprout, UserPlus } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Button } from '../../components/ui/Button'
+import { AppearanceMenu } from '../../components/layout/AppearanceMenu'
 import { BrandDetails, Logo } from '../../components/ui/brand'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useSettings } from '../../hooks/useSettings'
@@ -106,7 +107,7 @@ function AuthTabs({ mode, search, className }) {
       <span
         aria-hidden="true"
         className={clsx(
-          'absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-white shadow-[0_6px_16px_-8px_rgb(6_61_51/0.4)] ring-1 ring-line transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]',
+          'absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-surface shadow-[0_6px_16px_-8px_rgb(6_61_51/0.4)] ring-1 ring-line transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]',
           mode === 'register' && 'translate-x-full',
         )}
       />
@@ -227,13 +228,16 @@ export function AuthLayout() {
           <Link to="/" className="group rounded-lg" aria-label={`${branding.name} home`}>
             <Logo tone="light" showTagline="sm" slot="login_logo" />
           </Link>
-          <Link
-            to="/"
-            className="group/back inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap text-white/90 ring-1 ring-white/20 transition-colors ring-inset hover:bg-white/15 hover:text-white"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4 transition-transform group-hover/back:-translate-x-0.5" />
-            Back to home
-          </Link>
+          <div className="flex items-center gap-1">
+            <AppearanceMenu tone="light" />
+            <Link
+              to="/"
+              className="group/back inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap text-white/90 ring-1 ring-white/20 transition-colors ring-inset hover:bg-white/15 hover:text-white"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4 transition-transform group-hover/back:-translate-x-0.5" />
+              Back to home
+            </Link>
+          </div>
         </header>
 
         <div className="grid flex-1 place-items-center py-2 lg:py-4">
@@ -241,7 +245,7 @@ export function AuthLayout() {
             {...card}
             className="spotlight w-full max-w-md animate-page-in rounded-[2rem] shadow-[0_40px_80px_-32px_rgb(3_43_36/0.65)] lg:max-w-4xl"
           >
-            <div className="grid overflow-hidden rounded-[calc(2rem-1px)] bg-white text-ink lg:min-h-[35rem] lg:grid-cols-2">
+            <div className="palette-theme grid overflow-hidden rounded-[calc(2rem-1px)] bg-surface text-ink lg:min-h-[35rem] lg:grid-cols-2">
               <main className={clsx('min-w-0 p-5 sm:p-8 lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-10', SLIDE, mode === 'register' && 'lg:translate-x-full')}>
                 <AuthTabs mode={mode} search={search} className="mb-6 lg:hidden" />
                 <div key={mode} className={clsx(mode === 'register' ? 'animate-step-forward' : 'animate-step-back', 'lg:animate-swap-in')}>

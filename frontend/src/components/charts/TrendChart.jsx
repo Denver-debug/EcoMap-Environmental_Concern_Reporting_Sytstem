@@ -6,9 +6,9 @@ import { formatNumber } from '../../lib/format'
  * CVD ΔE 8.7, normal-vision ΔE 15.1, all ≥ 3:1). Order is fixed per series.
  */
 const SERIES = [
-  { key: 'submitted', label: 'Submitted', color: '#3a7cb0' },
-  { key: 'verified', label: 'Verified', color: '#b87a12' },
-  { key: 'resolved', label: 'Resolved', color: '#1f7a52' },
+  { key: 'submitted', label: 'Submitted', color: 'var(--color-chart-1)' },
+  { key: 'verified', label: 'Verified', color: 'var(--color-chart-2)' },
+  { key: 'resolved', label: 'Resolved', color: 'var(--color-chart-3)' },
 ]
 
 const HEIGHT = 220
@@ -104,7 +104,7 @@ export function TrendChart({ data = [] }) {
           <svg width={width} height={HEIGHT} className="block" aria-hidden="true">
             {ticks.map((tick) => (
               <g key={tick}>
-                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(tick)} y2={y(tick)} stroke="#e4ebe6" strokeWidth="1" />
+                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(tick)} y2={y(tick)} style={{ stroke: 'var(--color-chart-grid)' }} strokeWidth="1" />
                 <text x={MARGIN.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-faint text-[11px] tabular-nums">
                   {formatNumber(tick)}
                 </text>
@@ -119,14 +119,14 @@ export function TrendChart({ data = [] }) {
               ) : null,
             )}
 
-            {activeRow && <line x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} stroke="#9fb0a6" strokeWidth="1" />}
+            {activeRow && <line x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} style={{ stroke: 'var(--color-faint)' }} strokeWidth="1" />}
 
             {SERIES.map((series) => (
               <g key={series.key}>
                 <polyline
                   points={data.map((row, index) => `${x(index)},${y(row[series.key])}`).join(' ')}
                   fill="none"
-                  stroke={series.color}
+                  style={{ stroke: series.color }}
                   strokeWidth="2"
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -135,8 +135,7 @@ export function TrendChart({ data = [] }) {
                   cx={x(active ?? data.length - 1)}
                   cy={y(data[active ?? data.length - 1][series.key])}
                   r="4"
-                  fill={series.color}
-                  stroke="#ffffff"
+                  style={{ fill: series.color, stroke: 'var(--color-surface)' }}
                   strokeWidth="2"
                 />
               </g>
@@ -146,7 +145,7 @@ export function TrendChart({ data = [] }) {
 
         {activeRow && (
           <div
-            className="pointer-events-none absolute top-1 z-10 min-w-36 rounded-lg border border-line bg-white px-3 py-2 text-xs shadow-[var(--shadow-raised)]"
+            className="pointer-events-none absolute top-1 z-10 min-w-36 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-[var(--shadow-raised)]"
             style={x(active) > width / 2 ? { right: width - x(active) + 10 } : { left: x(active) + 10 }}
           >
             <p className="mb-1 font-semibold text-ink">{activeRow.label}</p>

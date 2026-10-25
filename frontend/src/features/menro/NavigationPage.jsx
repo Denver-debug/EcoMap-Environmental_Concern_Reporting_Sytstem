@@ -400,13 +400,14 @@ export function NavigationPage() {
           </MapViewToggle>
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-soft">
             <li className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-3 rounded-full ring-2 ring-white" style={{ background: MAP_COLORS.device }} /> You
+              <span aria-hidden="true" className="size-3 rounded-full ring-2 ring-surface" style={{ background: MAP_COLORS.device }} /> You
             </li>
             <li className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="nav-start-marker !size-4 !text-[9px]">A</span> Chosen start
             </li>
             <li className="inline-flex items-center gap-1.5">
-              <MapPinned aria-hidden="true" className="size-4" style={{ color: MAP_COLORS.boundary }} /> Report (destination)
+              {/* On a white chip, like the marker on the map, so it shows in dark mode too. */}
+              <MapPinned aria-hidden="true" className="size-4 rounded bg-white p-px" style={{ color: MAP_COLORS.boundary }} /> Report (destination)
             </li>
             <li className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="h-1 w-5 rounded-full" style={{ background: MAP_COLORS.route }} /> Route
@@ -547,7 +548,7 @@ export function NavigationPage() {
                       <legend className="mb-1 text-sm font-medium text-ink">Other routes</legend>
                       {routes.map((option, index) => (
                         <label key={index} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
-                          <input type="radio" name="route" checked={option === selected} onChange={() => setRouteIndex(index)} className="size-4 accent-[var(--color-brand-600)]" />
+                          <input type="radio" name="route" checked={option === selected} onChange={() => setRouteIndex(index)} className="size-4 accent-primary" />
                           <span className="font-semibold text-ink">Route {index + 1}</span>
                           <span className="tabular text-muted">
                             {formatDistance(option.distance_m)} · {formatDuration(option.duration_s)}

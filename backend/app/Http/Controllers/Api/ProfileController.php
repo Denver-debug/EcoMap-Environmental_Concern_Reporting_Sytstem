@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Appearance;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\CurrentUserResource;
@@ -10,6 +11,7 @@ use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -27,6 +29,22 @@ class ProfileController extends Controller
         if ($changed !== []) {
             $activity->log('user.profile_updated', $user, ['fields' => $changed], $user, $user->municipality_id);
         }
+
+        return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
+    }
+
+    /**
+     * Light, dark, or system appearance; null returns to the platform default.
+     */
+    public function updateAppearance(Request $request): CurrentUserResource
+    {
+        $validated = $request->validate([
+            'appearance' => ['present', 'nullable', Rule::enum(Appearance::class)],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $user->forceFill(['appearance' => $validated['appearance']])->save();
 
         return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
     }

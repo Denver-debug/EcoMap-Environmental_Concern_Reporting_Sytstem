@@ -25,7 +25,7 @@ export function BarList({ items, label, emptyText = 'No data for this period.', 
             <span className="truncate text-ink-soft">{item.label}</span>
             <span className="flex min-w-0 items-center gap-2">
               <span className="h-2.5 min-w-0 flex-1" aria-hidden="true">
-                <span className="block h-full origin-left animate-grow-x rounded-r-[4px] bg-brand-600" style={{ width: `${width}%` }} />
+                <span className="block h-full origin-left animate-grow-x rounded-r-[4px] bg-primary" style={{ width: `${width}%` }} />
               </span>
               <span className="tabular w-10 shrink-0 text-right font-semibold text-ink">
                 {formatNumber(item.count)}

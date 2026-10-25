@@ -73,7 +73,7 @@ export function UserMenu({ links = [], showDetails = true }) {
       {open && (
         <div
           id={menuId}
-          className="absolute right-0 z-[1100] mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right animate-pop-in rounded-2xl border border-line bg-white p-1.5 shadow-[var(--shadow-raised)]"
+          className="absolute right-0 z-[1100] mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right animate-pop-in rounded-2xl border border-line bg-surface p-1.5 shadow-[var(--shadow-raised)]"
         >
           <div className="flex items-center gap-3 rounded-xl bg-gradient-to-br from-brand-50 to-lagoon-50 px-3 py-2.5">
             <Avatar name={user.name} size="md" />

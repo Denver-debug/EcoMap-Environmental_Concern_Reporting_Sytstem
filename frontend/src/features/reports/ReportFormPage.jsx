@@ -34,7 +34,7 @@ function CategoryPicker({ categories, value, onChange, error }) {
               key={category.id}
               className={clsx(
                 'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm font-semibold transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-100',
-                selected ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line-strong bg-white text-ink-soft hover:border-brand-200',
+                selected ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line-strong bg-surface text-ink-soft hover:border-brand-200',
               )}
             >
               <input

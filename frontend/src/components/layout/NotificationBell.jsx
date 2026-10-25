@@ -25,7 +25,7 @@ export function NotificationBell({ to, tone = 'dark' }) {
       {unread > 0 && (
         <span className="absolute top-1 right-1 inline-flex">
           <span aria-hidden="true" className="absolute inset-0 animate-ping-soft rounded-full bg-coral-400" />
-          <span className="tabular relative inline-flex min-w-4.5 items-center justify-center rounded-full bg-coral-500 px-1 text-[10px] leading-4.5 font-bold text-white ring-2 ring-white">
+          <span className="tabular relative inline-flex min-w-4.5 items-center justify-center rounded-full bg-coral-500 px-1 text-[10px] leading-4.5 font-bold text-white ring-2 ring-surface">
             {unread > 99 ? '99+' : unread}
           </span>
         </span>

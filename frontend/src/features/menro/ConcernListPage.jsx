@@ -181,11 +181,11 @@ export function ConcernListPage({ preset = 'all' }) {
         />
         <label className="min-w-0 text-xs font-medium text-muted">
           From
-          <input type="date" value={filters.from} onChange={(event) => update({ from: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-white px-3 text-sm text-ink" />
+          <input type="date" value={filters.from} onChange={(event) => update({ from: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
         </label>
         <label className="min-w-0 text-xs font-medium text-muted">
           To
-          <input type="date" value={filters.to} onChange={(event) => update({ to: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-white px-3 text-sm text-ink" />
+          <input type="date" value={filters.to} onChange={(event) => update({ to: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
         </label>
         <div className="flex items-end">
           <Checkbox label="Needs attention" checked={filters.attention} onChange={(event) => update({ attention: event.target.checked })} />

@@ -45,11 +45,11 @@ export function Tabs({ tabs, value, onChange, label = 'Sections', className }) {
 
   return (
     <div className={clsx('-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
-      <div ref={list} role="tablist" aria-label={label} className="relative inline-flex min-w-full gap-1 rounded-xl bg-white p-1 shadow-[var(--shadow-card)] ring-1 ring-line sm:min-w-0">
+      <div ref={list} role="tablist" aria-label={label} className="relative inline-flex min-w-full gap-1 rounded-xl bg-surface p-1 shadow-[var(--shadow-card)] ring-1 ring-line sm:min-w-0">
         <span
           ref={pill}
           aria-hidden="true"
-          className="absolute inset-y-1 left-0 rounded-lg bg-brand-600 opacity-0 shadow-[var(--shadow-glow)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
+          className="absolute inset-y-1 left-0 rounded-lg bg-primary opacity-0 shadow-[var(--shadow-glow)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
         />
         {tabs.map((tab) => {
           const selected = tab.value === value
@@ -62,7 +62,7 @@ export function Tabs({ tabs, value, onChange, label = 'Sections', className }) {
               onClick={() => onChange(tab.value)}
               className={clsx(
                 'relative inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200',
-                selected ? 'text-white' : 'text-ink-soft hover:bg-brand-50 hover:text-ink',
+                selected ? 'text-on-primary' : 'text-ink-soft hover:bg-brand-50 hover:text-ink',
               )}
             >
               {tab.label}
@@ -95,7 +95,7 @@ export function Pagination({ meta, onPageChange, className }) {
           type="button"
           disabled={meta.current_page <= 1}
           onClick={() => onPageChange(meta.current_page - 1)}
-          className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-white px-3 text-sm font-semibold text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas disabled:opacity-50"
+          className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-surface px-3 text-sm font-semibold text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas disabled:opacity-50"
         >
           <ChevronLeft aria-hidden="true" className="size-4" />
           <span className="hidden sm:inline">Previous</span>
@@ -105,7 +105,7 @@ export function Pagination({ meta, onPageChange, className }) {
           type="button"
           disabled={meta.current_page >= meta.last_page}
           onClick={() => onPageChange(meta.current_page + 1)}
-          className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-white px-3 text-sm font-semibold text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas disabled:opacity-50"
+          className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-surface px-3 text-sm font-semibold text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas disabled:opacity-50"
         >
           <span className="hidden sm:inline">Next</span>
           <span className="sr-only sm:hidden">Next page</span>
@@ -132,7 +132,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search', label = '
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-white pr-9 pl-9 text-sm placeholder:text-faint focus:border-brand-500 focus:ring-3 focus:ring-brand-100 focus:outline-none"
+          className="block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface pr-9 pl-9 text-sm placeholder:text-faint focus:border-brand-500 focus:ring-3 focus:ring-brand-100 focus:outline-none"
         />
         {value && (
           <button
