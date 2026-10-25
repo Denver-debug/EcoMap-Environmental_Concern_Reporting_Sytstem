@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\RoleSlug;
 use App\Models\User;
+use App\Services\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -22,7 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Settings are memoized per request; scoped keeps queue workers fresh.
+        $this->app->scoped(SystemSettings::class);
     }
 
     /**

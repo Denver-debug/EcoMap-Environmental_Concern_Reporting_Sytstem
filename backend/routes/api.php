@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\MunicipalityController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => ['status' => 'ok'])->name('api.health');
@@ -49,6 +50,12 @@ Route::middleware('throttle:api')->group(function () {
     Route::get('/municipalities', [MunicipalityController::class, 'index'])->name('api.municipalities.index');
     Route::get('/municipalities/{municipality}/barangays', [MunicipalityController::class, 'barangays'])->name('api.municipalities.barangays');
     Route::get('/categories', [ConcernCategoryController::class, 'index'])->name('api.categories.index');
+
+    // Branding and feature switches for every page, including sign-in.
+    // Browsers revalidate with an ETag so changes appear on the next load.
+    Route::get('/settings', SettingsController::class)
+        ->middleware('cache.headers:public;no_cache;etag')
+        ->name('api.settings.public');
 });
 
 Route::prefix('auth')->name('api.auth.')->group(function () {

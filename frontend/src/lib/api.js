@@ -8,6 +8,8 @@
  * - Gives up after 30 s (2 min for uploads) with ApiError 408.
  */
 
+import { systemName } from './branding'
+
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export class ApiError extends Error {
@@ -50,10 +52,14 @@ function withHint(message, hint) {
 
 /** The error for a failed request. Server error details are never shown. */
 function failure(status, data) {
-  if (status === 0) return new ApiError(0, withHint('Unable to reach EcoMap. Check your connection and try again.', 'unreachable'))
-  if (status === 408) return new ApiError(408, withHint('EcoMap is taking too long to respond. Please try again.', 'server'))
-  if (status === 502 || status === 504) return new ApiError(status, withHint('EcoMap is temporarily unavailable. Please try again in a moment.', 'unreachable'))
-  if (status === 503) return new ApiError(status, 'EcoMap is temporarily unavailable. Please try again in a moment.')
+  const name = systemName()
+  if (status === 0) return new ApiError(0, withHint(`Unable to reach ${name}. Check your connection and try again.`, 'unreachable'))
+  if (status === 408) return new ApiError(408, withHint(`${name} is taking too long to respond. Please try again.`, 'server'))
+  if (status === 502 || status === 504) return new ApiError(status, withHint(`${name} is temporarily unavailable. Please try again in a moment.`, 'unreachable'))
+  // A 503 can carry a specific reason (e.g. the routing service is down);
+  // Laravel's maintenance-mode response only says "Service Unavailable".
+  const reason = data?.message && data.message !== 'Service Unavailable' ? data.message : null
+  if (status === 503) return new ApiError(status, reason ?? `${name} is temporarily unavailable. Please try again in a moment.`)
   if (status >= 500) return new ApiError(status, withHint('Something went wrong on our side. Please try again.', 'server'))
 
   const message = status === 404 ? DEFAULT_MESSAGES[404] : (data?.message ?? DEFAULT_MESSAGES[status] ?? 'The request could not be completed.')

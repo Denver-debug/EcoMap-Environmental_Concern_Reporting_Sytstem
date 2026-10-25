@@ -123,4 +123,106 @@ return [
         'report_verified' => 25,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Map providers
+    |--------------------------------------------------------------------------
+    |
+    | Tile layers and the optional 3D style. These URLs are sent to browsers,
+    | so they may only carry public, origin-restricted keys. System
+    | administrators choose which layers are offered and the default one;
+    | the providers themselves are deployment configuration.
+    |
+    | The defaults are free services with fair-use policies (OpenStreetMap
+    | tile policy, Esri terms of use, OpenTopoMap capacity limits). Use a
+    | commercial or self-hosted provider for heavy production traffic.
+    |
+    */
+
+    'map' => [
+        'layers' => [
+            'street' => [
+                'label' => 'Street',
+                'url' => env('ECOMAP_TILES_STREET_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+                'attribution' => env('ECOMAP_TILES_STREET_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
+                'max_native_zoom' => 19,
+            ],
+            'satellite' => [
+                'label' => 'Satellite',
+                'url' => env('ECOMAP_TILES_SATELLITE_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+                'attribution' => env('ECOMAP_TILES_SATELLITE_ATTRIBUTION', 'Imagery &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'),
+                'max_native_zoom' => 18,
+            ],
+            'topo' => [
+                'label' => 'Terrain',
+                'url' => env('ECOMAP_TILES_TOPO_URL', 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'),
+                'attribution' => env('ECOMAP_TILES_TOPO_ATTRIBUTION', 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM &middot; Style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'),
+                'max_native_zoom' => 17,
+            ],
+        ],
+
+        // MapLibre GL style for the optional 3D view, plus elevation tiles
+        // for terrain. Leave the style empty to turn 3D off entirely.
+        'three_d' => [
+            'style_url' => env('ECOMAP_MAP_3D_STYLE_URL', 'https://tiles.openfreemap.org/styles/liberty'),
+            'terrain_url' => env('ECOMAP_MAP_TERRAIN_URL', 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'),
+            'terrain_encoding' => env('ECOMAP_MAP_TERRAIN_ENCODING', 'terrarium'),
+            'terrain_attribution' => env('ECOMAP_MAP_TERRAIN_ATTRIBUTION', 'Elevation: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (AWS Open Data)'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Road routing
+    |--------------------------------------------------------------------------
+    |
+    | Driver: osrm, openrouteservice, or none. Requests are made by the API, so
+    | keys stay on the server. The default OSRM servers are the FOSSGIS demo
+    | instances used by openstreetmap.org: fine for light use, not for
+    | production traffic. Durations never include live traffic.
+    |
+    */
+
+    'routing' => [
+        'driver' => env('ECOMAP_ROUTING_DRIVER', 'osrm'),
+        'timeout' => (int) env('ECOMAP_ROUTING_TIMEOUT', 8),
+        'max_distance_km' => 300,
+        'osrm' => [
+            // FOSSGIS runs one server per mode; the path segment stays "driving".
+            'profiles' => [
+                'driving' => ['url' => env('ECOMAP_OSRM_DRIVING_URL', 'https://routing.openstreetmap.de/routed-car'), 'profile' => 'driving'],
+                'walking' => ['url' => env('ECOMAP_OSRM_WALKING_URL', 'https://routing.openstreetmap.de/routed-foot'), 'profile' => 'driving'],
+            ],
+            'name' => 'OSRM',
+            'attribution' => 'Routing by <a href="https://project-osrm.org">OSRM</a> &middot; &copy; OpenStreetMap contributors',
+        ],
+        'openrouteservice' => [
+            'url' => env('ORS_URL', 'https://api.openrouteservice.org'),
+            'key' => env('ORS_API_KEY'),
+            'name' => 'openrouteservice',
+            'attribution' => 'Routing by <a href="https://openrouteservice.org">openrouteservice</a> &middot; &copy; OpenStreetMap contributors',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reverse geocoding
+    |--------------------------------------------------------------------------
+    |
+    | Driver: nominatim or none. Nominatim's public instance allows at most
+    | one request per second and requires results to be cached.
+    |
+    */
+
+    'geocoding' => [
+        'driver' => env('ECOMAP_GEOCODER_DRIVER', 'nominatim'),
+        'url' => env('ECOMAP_NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+        'timeout' => 8,
+        'cache_days' => 7,
+        'attribution' => 'Address from <a href="https://nominatim.openstreetmap.org">Nominatim</a> &middot; &copy; OpenStreetMap contributors',
+    ],
+
+    // Identifies EcoMap to map services, as their usage policies require.
+    'http_user_agent' => env('ECOMAP_HTTP_USER_AGENT', 'EcoMap/1.0 (+'.env('FRONTEND_URL', 'http://localhost:5173').')'),
+
 ];

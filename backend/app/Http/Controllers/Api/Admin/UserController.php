@@ -12,6 +12,7 @@ use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\RoleAssignmentService;
+use App\Services\SystemSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -96,7 +97,7 @@ class UserController extends Controller
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
         ], [
             'municipality_id.required' => 'Choose the municipality this resident lives in.',
-            'municipality_id.exists' => 'Choose a municipality that is currently served by EcoMap.',
+            'municipality_id.exists' => 'Choose a municipality that is currently served by '.app(SystemSettings::class)->get('branding.name').'.',
             'barangay_id.exists' => 'Choose a barangay within the selected municipality.',
         ]);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Services\SystemSettings;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'municipality_id.exists' => 'Choose a municipality that is currently served by EcoMap.',
+            'municipality_id.exists' => 'Choose a municipality that is currently served by '.app(SystemSettings::class)->get('branding.name').'.',
             'barangay_id.exists' => 'Choose a barangay within the selected municipality.',
             'phone.regex' => 'Enter a valid contact number.',
         ];
