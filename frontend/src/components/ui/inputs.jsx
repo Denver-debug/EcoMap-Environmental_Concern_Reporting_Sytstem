@@ -1,6 +1,6 @@
 import clsx from 'clsx'
-import { ChevronDown } from 'lucide-react'
-import { useId } from 'react'
+import { ArrowBigUp, ChevronDown, Eye, EyeOff, LockKeyhole } from 'lucide-react'
+import { useId, useState } from 'react'
 
 const CONTROL =
   'block w-full min-w-0 rounded-lg border bg-white text-sm text-ink placeholder:text-faint transition-colors focus:border-brand-500 focus:ring-3 focus:ring-brand-100 focus:outline-none disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted'
@@ -45,25 +45,99 @@ function describedBy(id, error, hint) {
   return undefined
 }
 
-export function TextField({ label, error, hint, required, className, inputClassName, id: providedId, ...props }) {
+/** Leading icon; placed after its control so it can follow the control's focus and error state. */
+function ControlIcon({ icon: Icon }) {
+  return (
+    <Icon
+      aria-hidden="true"
+      className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-faint transition-colors peer-focus:text-brand-600 peer-aria-invalid:text-danger-600"
+    />
+  )
+}
+
+export function TextField({ label, error, hint, required, className, inputClassName, icon, trailing, id: providedId, ...props }) {
   const generated = useId()
   const id = providedId ?? generated
 
+  const input = (
+    <input
+      id={id}
+      required={required}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(id, error, hint)}
+      className={clsx(CONTROL, borderFor(error), 'peer h-11 px-3', icon && 'pl-10', trailing && 'pr-12', inputClassName)}
+      {...props}
+    />
+  )
+
   return (
     <Field id={id} label={label} error={error} hint={hint} required={required} className={className}>
-      <input
-        id={id}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, error, hint)}
-        className={clsx(CONTROL, borderFor(error), 'h-11 px-3', inputClassName)}
-        {...props}
-      />
+      {icon || trailing ? (
+        <div className="relative">
+          {input}
+          {icon && <ControlIcon icon={icon} />}
+          {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
+        </div>
+      ) : (
+        input
+      )}
     </Field>
   )
 }
 
-export function SelectField({ label, error, hint, required, className, options = [], placeholder, id: providedId, children, ...props }) {
+/**
+ * Password input with a show/hide toggle. A Caps Lock warning takes the
+ * place of the hint while it applies.
+ */
+export function PasswordField({ hint, icon = LockKeyhole, onKeyDown, onKeyUp, onBlur, ...props }) {
+  const [visible, setVisible] = useState(false)
+  const [capsLock, setCapsLock] = useState(false)
+  const checkCapsLock = (event) => setCapsLock(event.getModifierState?.('CapsLock') ?? false)
+
+  return (
+    <TextField
+      {...props}
+      type={visible ? 'text' : 'password'}
+      icon={icon}
+      hint={
+        capsLock ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-attention-700">
+            <ArrowBigUp aria-hidden="true" className="size-3.5" />
+            Caps Lock is on
+          </span>
+        ) : (
+          hint
+        )
+      }
+      onKeyDown={(event) => {
+        checkCapsLock(event)
+        onKeyDown?.(event)
+      }}
+      onKeyUp={(event) => {
+        checkCapsLock(event)
+        onKeyUp?.(event)
+      }}
+      onBlur={(event) => {
+        setCapsLock(false)
+        onBlur?.(event)
+      }}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          aria-label="Show password"
+          aria-pressed={visible}
+          title={visible ? 'Hide password' : 'Show password'}
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-brand-50 hover:text-brand-700"
+        >
+          {visible ? <EyeOff aria-hidden="true" className="size-4.5" /> : <Eye aria-hidden="true" className="size-4.5" />}
+        </button>
+      }
+    />
+  )
+}
+
+export function SelectField({ label, error, hint, required, className, options = [], placeholder, icon, id: providedId, children, ...props }) {
   const generated = useId()
   const id = providedId ?? generated
 
@@ -75,7 +149,7 @@ export function SelectField({ label, error, hint, required, className, options =
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, error, hint)}
-          className={clsx(CONTROL, borderFor(error), 'h-11 appearance-none pr-9 pl-3')}
+          className={clsx(CONTROL, borderFor(error), 'peer h-11 appearance-none pr-9', icon ? 'pl-10' : 'pl-3')}
           {...props}
         >
           {placeholder !== undefined && <option value="">{placeholder}</option>}
@@ -86,6 +160,7 @@ export function SelectField({ label, error, hint, required, className, options =
           ))}
           {children}
         </select>
+        {icon && <ControlIcon icon={icon} />}
         <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" />
       </div>
     </Field>
