@@ -33,7 +33,7 @@ export function MyReportsPage() {
   const query = { status: FILTERS[filter]?.status, search: debouncedSearch || undefined, page, per_page: 10 }
   const reports = useQuery({
     queryKey: ['reports', 'list', query],
-    queryFn: () => api.get('/reports', query),
+    queryFn: ({ signal }) => api.get('/reports', query, { signal }),
     placeholderData: keepPreviousData,
   })
 

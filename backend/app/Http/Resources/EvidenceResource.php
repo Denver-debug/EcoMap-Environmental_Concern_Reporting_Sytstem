@@ -24,6 +24,7 @@ class EvidenceResource extends JsonResource
             'purpose' => $this->purpose->value,
             'purpose_label' => $this->purpose->label(),
             'url' => self::urlFor($this->resource),
+            'thumbnail_url' => self::thumbnailUrlFor($this->resource),
             'mime_type' => $this->mime_type,
             'size_bytes' => $this->size_bytes,
             'width' => $this->width,
@@ -40,5 +41,13 @@ class EvidenceResource extends JsonResource
     public static function urlFor(ConcernEvidence $evidence): string
     {
         return route('api.evidence.show', $evidence, absolute: false);
+    }
+
+    /**
+     * Small JPEG preview for lists and galleries.
+     */
+    public static function thumbnailUrlFor(ConcernEvidence $evidence): string
+    {
+        return route('api.evidence.show', ['evidence' => $evidence, 'size' => 'thumb'], absolute: false);
     }
 }

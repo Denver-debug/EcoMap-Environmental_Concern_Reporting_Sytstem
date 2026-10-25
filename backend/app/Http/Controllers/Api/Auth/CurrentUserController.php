@@ -14,6 +14,6 @@ class CurrentUserController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return new CurrentUserResource($user->load(['municipality', 'barangay']));
+        return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
     }
 }

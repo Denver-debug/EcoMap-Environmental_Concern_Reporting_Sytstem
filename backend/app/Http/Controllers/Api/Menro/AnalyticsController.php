@@ -50,11 +50,13 @@ class AnalyticsController extends Controller
             ->when($request->filled('category_id'), fn ($query) => $query->where('concern_category_id', $request->integer('category_id')))
             ->when($request->filled('barangay_id'), fn ($query) => $query->where('barangay_id', $request->integer('barangay_id')));
 
+        $totals = $analytics->statusCounts($scope);
+
         return response()->json(['data' => [
             'municipality' => ['id' => $municipality->id, 'name' => $municipality->name, 'timezone' => $municipality->timezone],
             'period' => ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String()],
-            'totals' => $analytics->statusCounts($scope),
-            'by_status' => $analytics->byStatus($scope),
+            'totals' => $totals,
+            'by_status' => $analytics->byStatus($scope, $totals),
             'by_category' => $analytics->byCategory($scope),
             'by_barangay' => $analytics->byBarangay($scope, $municipality->id),
             'monthly' => $analytics->monthlyTrend($trendScope, $from, $to, $municipality->timezone),

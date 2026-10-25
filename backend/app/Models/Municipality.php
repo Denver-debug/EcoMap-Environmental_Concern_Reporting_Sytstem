@@ -65,6 +65,23 @@ class Municipality extends Model
     }
 
     /**
+     * Every column except the boundary geometry, which can be several
+     * megabytes. Adds a `has_boundary` flag so resources can still report
+     * whether a boundary is configured. Use wherever the geometry is not shown.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withoutBoundary(Builder $query): void
+    {
+        $query->select($query->qualifyColumns([
+            'id', 'province_id', 'district_id', 'name', 'slug', 'psgc_code', 'timezone',
+            'center_lat', 'center_lng', 'default_zoom', 'boundary_source', 'boundary_verified',
+            'is_active', 'is_demo', 'onboarded_at', 'created_at', 'updated_at',
+        ]))->selectRaw("CASE WHEN municipalities.boundary_geojson IS NULL OR municipalities.boundary_geojson = '' THEN 0 ELSE 1 END AS has_boundary");
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     #[Scope]
@@ -124,6 +141,19 @@ class Municipality extends Model
     public function hasMapCenter(): bool
     {
         return $this->center_lat !== null && $this->center_lng !== null;
+    }
+
+    /**
+     * Whether a boundary is configured, without needing the geometry when the
+     * model was loaded through {@see self::withoutBoundary()}.
+     */
+    public function hasBoundary(): bool
+    {
+        if (array_key_exists('has_boundary', $this->attributes)) {
+            return (bool) $this->attributes['has_boundary'];
+        }
+
+        return $this->boundary_geojson !== null && $this->boundary_geojson !== '';
     }
 
     /**

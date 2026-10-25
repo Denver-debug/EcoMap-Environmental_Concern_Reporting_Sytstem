@@ -56,7 +56,7 @@ export function AnalyticsPage() {
 
   const analytics = useQuery({
     queryKey: ['analytics', query],
-    queryFn: () => api.get('/menro/analytics', query).then((response) => response.data),
+    queryFn: ({ signal }) => api.get('/menro/analytics', query, { signal }).then((response) => response.data),
     enabled: Boolean(municipality?.id),
     placeholderData: keepPreviousData,
   })
@@ -65,7 +65,7 @@ export function AnalyticsPage() {
   const barangays = useQuery(barangaysQuery(municipality?.id))
   const markers = useQuery({
     queryKey: ['menro', 'map', municipality?.id, query],
-    queryFn: () => api.get('/menro/map', query).then((response) => response.data),
+    queryFn: ({ signal }) => api.get('/menro/map', query, { signal }).then((response) => response.data),
     enabled: Boolean(municipality?.id) && can('access_menro'),
     placeholderData: keepPreviousData,
   })

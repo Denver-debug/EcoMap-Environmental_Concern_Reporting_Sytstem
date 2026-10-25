@@ -29,7 +29,7 @@ class ReportController extends Controller
 
         $query = EnvironmentalConcern::query()
             ->whereBelongsTo($user, 'reporter')
-            ->with(['category', 'municipality', 'barangay', 'evidence']);
+            ->with(['category', 'municipality:id,name', 'barangay:id,name', 'evidence']);
 
         ConcernFilters::apply($query, $request);
         ConcernFilters::sort($query, $request);

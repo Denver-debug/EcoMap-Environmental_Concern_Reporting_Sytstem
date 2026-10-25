@@ -44,7 +44,7 @@ class ChallengeController extends Controller
         $managed = $jurisdiction->managedMunicipalityIds($user);
 
         $query = $this->withStats(Challenge::query())
-            ->with(['municipality', 'rewardBadge'])
+            ->with(['municipality:id,name,timezone', 'rewardBadge'])
             ->when($managed !== null, fn (Builder $scoped) => $scoped->where(fn (Builder $visible) => $visible
                 ->where('scope', ChallengeScope::Platform)
                 ->orWhereIn('municipality_id', $managed ?? [])))
@@ -95,7 +95,7 @@ class ChallengeController extends Controller
     private function present(Challenge $challenge): Challenge
     {
         return $this->withStats(Challenge::query())
-            ->with(['municipality', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'createdBy:id,name', 'updatedBy:id,name'])
+            ->with(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'createdBy:id,name', 'updatedBy:id,name'])
             ->findOrFail($challenge->id);
     }
 

@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use stdClass;
 
 /**
  * Database-derived statistics. Counting rules:
@@ -26,18 +27,31 @@ use Illuminate\Support\Collection;
 class AnalyticsService
 {
     /**
+     * Hotspot grid cell indexes on a ~500 m (0.005°) grid. ROUND() behaves
+     * the same in MySQL and SQLite.
+     */
+    private const HOTSPOT_CELL = 'ROUND(latitude / 0.005) as cell_lat, ROUND(longitude / 0.005) as cell_lng';
+
+    /**
      * @param  Builder<EnvironmentalConcern>  $scope
      * @return array<string, int>
      */
     public function statusCounts(Builder $scope): array
     {
-        $counts = (clone $scope)
+        return $this->summarizeStatuses((clone $scope)
             ->toBase()
             ->reorder()
             ->selectRaw('status, COUNT(*) as aggregate')
             ->groupBy('status')
-            ->pluck('aggregate', 'status');
+            ->pluck('aggregate', 'status'));
+    }
 
+    /**
+     * @param  Collection<array-key, mixed>  $counts  report count keyed by status value
+     * @return array<string, int>
+     */
+    private function summarizeStatuses(Collection $counts): array
+    {
         $value = fn (ConcernStatus $status) => (int) ($counts[$status->value] ?? 0);
 
         return [
@@ -56,11 +70,12 @@ class AnalyticsService
 
     /**
      * @param  Builder<EnvironmentalConcern>  $scope
+     * @param  array<string, int>|null  $counts  statusCounts() of the same scope, when already loaded
      * @return list<array{value: string, label: string, group: string, count: int}>
      */
-    public function byStatus(Builder $scope): array
+    public function byStatus(Builder $scope, ?array $counts = null): array
     {
-        $counts = $this->statusCounts($scope);
+        $counts ??= $this->statusCounts($scope);
 
         return array_map(fn (ConcernStatus $status) => [
             'value' => $status->value,
@@ -182,11 +197,9 @@ class AnalyticsService
             ->whereNotNull('verified_at')
             ->get(['submitted_at', 'verified_at', 'resolved_at']);
 
-        $hours = fn (string $from, string $to): float => max(0.0, CarbonImmutable::parse($from)->diffInMinutes(CarbonImmutable::parse($to)) / 60);
-
-        $verification = $rows->map(fn (object $row) => $hours((string) $row->submitted_at, (string) $row->verified_at));
+        $verification = $rows->map(fn (object $row) => $this->hoursBetween((string) $row->submitted_at, (string) $row->verified_at));
         $resolution = $rows->filter(fn (object $row) => $row->resolved_at !== null)
-            ->map(fn (object $row) => $hours((string) $row->submitted_at, (string) $row->resolved_at));
+            ->map(fn (object $row) => $this->hoursBetween((string) $row->submitted_at, (string) $row->resolved_at));
 
         return [
             'verification' => $this->summarize($verification),
@@ -203,52 +216,60 @@ class AnalyticsService
      */
     public function hotspots(Builder $scope, int $limit = 8): array
     {
-        $rows = (clone $scope)->reorder()
-            ->with(['barangay:id,name', 'category:id,name'])
-            ->get(['id', 'latitude', 'longitude', 'barangay_id', 'concern_category_id']);
+        // Grid cells are computed and counted in the database, so the cost does
+        // not grow with the number of reports loaded into PHP. Ties go to the
+        // earliest report.
+        $cells = (clone $scope)->toBase()->reorder()
+            ->selectRaw(self::HOTSPOT_CELL.', COUNT(*) as aggregate, AVG(latitude) as lat, AVG(longitude) as lng, MIN(id) as first_id')
+            ->groupBy('cell_lat', 'cell_lng')
+            ->havingRaw('COUNT(*) >= 2')
+            ->orderByDesc('aggregate')
+            ->orderBy('first_id')
+            ->limit($limit)
+            ->get();
 
-        /** @var array<string, array{lat_sum: float, lng_sum: float, count: int, barangays: array<string, int>, categories: array<string, int>}> $cells */
-        $cells = [];
-
-        foreach ($rows as $concern) {
-            $lat = (float) $concern->latitude;
-            $lng = (float) $concern->longitude;
-            $key = sprintf('%.3f:%.3f', round($lat / 0.005) * 0.005, round($lng / 0.005) * 0.005);
-
-            $cells[$key] ??= ['lat_sum' => 0.0, 'lng_sum' => 0.0, 'count' => 0, 'barangays' => [], 'categories' => []];
-            $cells[$key]['lat_sum'] += $lat;
-            $cells[$key]['lng_sum'] += $lng;
-            $cells[$key]['count']++;
-
-            if ($concern->barangay !== null) {
-                $cells[$key]['barangays'][$concern->barangay->name] = ($cells[$key]['barangays'][$concern->barangay->name] ?? 0) + 1;
-            }
-
-            $cells[$key]['categories'][$concern->category->name] = ($cells[$key]['categories'][$concern->category->name] ?? 0) + 1;
+        if ($cells->isEmpty()) {
+            return [];
         }
 
-        $hotspots = [];
+        $barangayIds = $this->hotspotLeaders($scope, 'barangay_id');
+        $categoryIds = $this->hotspotLeaders($scope, 'concern_category_id');
+        $barangays = Barangay::query()->whereIn('id', $barangayIds->values())->pluck('name', 'id');
+        $categories = ConcernCategory::query()->whereIn('id', $categoryIds->values())->pluck('name', 'id');
 
-        foreach ($cells as $cell) {
-            if ($cell['count'] < 2) {
-                continue;
-            }
+        return array_values($cells->map(fn (stdClass $row) => [
+            'lat' => round((float) $row->lat, 4),
+            'lng' => round((float) $row->lng, 4),
+            'count' => (int) $row->aggregate,
+            'barangay' => $barangays->get($barangayIds->get(self::hotspotCellKey($row))),
+            'top_category' => $categories->get($categoryIds->get(self::hotspotCellKey($row))),
+        ])->all());
+    }
 
-            arsort($cell['barangays']);
-            arsort($cell['categories']);
+    /**
+     * The most reported barangay or category in each hotspot cell, keyed by
+     * cell. Ties go to the earliest report.
+     *
+     * @param  Builder<EnvironmentalConcern>  $scope
+     * @param  'barangay_id'|'concern_category_id'  $column
+     * @return Collection<string, int>
+     */
+    private function hotspotLeaders(Builder $scope, string $column): Collection
+    {
+        return (clone $scope)->toBase()->reorder()
+            ->whereNotNull($column)
+            ->selectRaw(self::HOTSPOT_CELL.", {$column} as leader_id, COUNT(*) as aggregate, MIN(id) as first_id")
+            ->groupBy('cell_lat', 'cell_lng', $column)
+            ->orderByDesc('aggregate')
+            ->orderBy('first_id')
+            ->get()
+            ->unique(fn (stdClass $row) => self::hotspotCellKey($row))
+            ->mapWithKeys(fn (stdClass $row) => [self::hotspotCellKey($row) => (int) $row->leader_id]);
+    }
 
-            $hotspots[] = [
-                'lat' => round($cell['lat_sum'] / $cell['count'], 4),
-                'lng' => round($cell['lng_sum'] / $cell['count'], 4),
-                'count' => $cell['count'],
-                'barangay' => array_key_first($cell['barangays']),
-                'top_category' => array_key_first($cell['categories']),
-            ];
-        }
-
-        usort($hotspots, fn (array $a, array $b) => $b['count'] <=> $a['count']);
-
-        return array_slice($hotspots, 0, $limit);
+    private static function hotspotCellKey(stdClass $row): string
+    {
+        return sprintf('%d:%d', $row->cell_lat, $row->cell_lng);
     }
 
     /**
@@ -290,18 +311,57 @@ class AnalyticsService
     public function municipalityComparison(?array $municipalityIds, CarbonInterface $from, CarbonInterface $to): array
     {
         $municipalities = Municipality::query()
+            ->withoutBoundary()
             ->with(['district:id,name', 'office:id,municipality_id,name'])
             ->when($municipalityIds !== null, fn ($query) => $query->whereIn('id', $municipalityIds ?? []))
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get();
 
-        return array_values($municipalities->map(function (Municipality $municipality) use ($from, $to) {
-            $scope = EnvironmentalConcern::query()
-                ->where('municipality_id', $municipality->id)
-                ->whereBetween('submitted_at', [$from, $to]);
-            $counts = $this->statusCounts($scope);
-            $times = $this->responseTimes($scope);
+        if ($municipalities->isEmpty()) {
+            return [];
+        }
+
+        // One grouped query per metric for every municipality, rather than a
+        // set of queries per municipality.
+        $ids = $municipalities->modelKeys();
+        $reports = EnvironmentalConcern::query()->toBase()
+            ->whereIn('municipality_id', $ids)
+            ->whereBetween('submitted_at', [$from, $to]);
+
+        $statusRows = (clone $reports)
+            ->selectRaw('municipality_id, status, COUNT(*) as aggregate')
+            ->groupBy('municipality_id', 'status')
+            ->get()
+            ->groupBy('municipality_id');
+
+        // Same population as responseTimes(): verified reports that were resolved.
+        $resolutionHours = (clone $reports)
+            ->whereNotNull('verified_at')
+            ->whereNotNull('resolved_at')
+            ->get(['municipality_id', 'submitted_at', 'resolved_at'])
+            ->groupBy('municipality_id')
+            ->map(fn (Collection $rows) => $this->summarize(
+                $rows->map(fn (object $row) => $this->hoursBetween((string) $row->submitted_at, (string) $row->resolved_at)),
+            )['median_hours']);
+
+        $participants = EcoPointTransaction::query()->toBase()
+            ->whereIn('municipality_id', $ids)
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw('municipality_id, COUNT(DISTINCT user_id) as aggregate')
+            ->groupBy('municipality_id')
+            ->pluck('aggregate', 'municipality_id');
+
+        $activeChallenges = Challenge::query()
+            ->whereIn('municipality_id', $ids)
+            ->where('status', ChallengeStatus::Active)
+            ->toBase()
+            ->selectRaw('municipality_id, COUNT(*) as aggregate')
+            ->groupBy('municipality_id')
+            ->pluck('aggregate', 'municipality_id');
+
+        return array_values($municipalities->map(function (Municipality $municipality) use ($statusRows, $resolutionHours, $participants, $activeChallenges) {
+            $counts = $this->summarizeStatuses(collect($statusRows->get($municipality->id, []))->pluck('aggregate', 'status'));
             $accepted = $counts['total'] - $counts['rejected'] - $counts['duplicate'];
 
             return [
@@ -318,13 +378,9 @@ class AnalyticsService
                 'resolved' => $counts['resolved'],
                 'not_accepted' => $counts['rejected'] + $counts['duplicate'],
                 'resolution_rate' => $accepted > 0 ? round($counts['resolved'] / $accepted * 100, 1) : null,
-                'median_resolution_hours' => $times['resolution']['median_hours'],
-                'participants' => EcoPointTransaction::query()
-                    ->where('municipality_id', $municipality->id)
-                    ->whereBetween('created_at', [$from, $to])
-                    ->distinct()
-                    ->count('user_id'),
-                'active_challenges' => Challenge::query()->where('municipality_id', $municipality->id)->where('status', ChallengeStatus::Active)->count(),
+                'median_resolution_hours' => $resolutionHours->get($municipality->id),
+                'participants' => (int) ($participants[$municipality->id] ?? 0),
+                'active_challenges' => (int) ($activeChallenges[$municipality->id] ?? 0),
             ];
         })->all());
     }
@@ -337,6 +393,15 @@ class AnalyticsService
     public function containsDemoData(Builder $scope): bool
     {
         return (clone $scope)->reorder()->where('is_demo', true)->exists();
+    }
+
+    /**
+     * Elapsed hours between two stored timestamps, never negative. Stored
+     * timestamps have whole seconds, so Unix timestamps are exact.
+     */
+    private function hoursBetween(string $from, string $to): float
+    {
+        return max(0.0, ((int) strtotime($to) - (int) strtotime($from)) / 3600);
     }
 
     /**

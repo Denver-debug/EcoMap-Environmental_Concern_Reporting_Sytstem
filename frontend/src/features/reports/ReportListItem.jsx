@@ -9,7 +9,7 @@ export function ReportListItem({ report, to, timeZone, showReporter = false }) {
     <Link to={to} className="group flex min-w-0 items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-brand-50/60 sm:gap-4">
       <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-canvas ring-1 ring-line">
         {report.cover_photo_url ? (
-          <img src={report.cover_photo_url} alt="" loading="lazy" className="size-full object-cover" />
+          <img src={report.cover_thumbnail_url ?? report.cover_photo_url} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
           <span className="flex size-full items-center justify-center text-faint">
             <ImageOff aria-hidden="true" className="size-5" />

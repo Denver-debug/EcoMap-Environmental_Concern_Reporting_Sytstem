@@ -52,7 +52,8 @@ class ConcernSummaryResource extends JsonResource
             'resolved_at' => $this->resolved_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'is_demo' => $this->is_demo,
-            'cover_photo_url' => $this->whenLoaded('evidence', fn () => $this->coverPhotoUrl()),
+            'cover_photo_url' => $this->whenLoaded('evidence', fn () => ($cover = $this->coverPhoto()) ? EvidenceResource::urlFor($cover) : null),
+            'cover_thumbnail_url' => $this->whenLoaded('evidence', fn () => ($cover = $this->coverPhoto()) ? EvidenceResource::thumbnailUrlFor($cover) : null),
             'reporter' => $this->when($personnel && $this->relationLoaded('reporter'), fn () => [
                 'id' => $this->reporter->id,
                 'name' => $this->reporter->name,
@@ -78,10 +79,8 @@ class ConcernSummaryResource extends JsonResource
             || ($this->assigned_to_id === $user->id && $jurisdiction->worksInMunicipality($user, $this->municipality_id));
     }
 
-    private function coverPhotoUrl(): ?string
+    private function coverPhoto(): ?ConcernEvidence
     {
-        $cover = $this->evidence->first(fn (ConcernEvidence $evidence) => $evidence->purpose === EvidencePurpose::Report);
-
-        return $cover ? EvidenceResource::urlFor($cover) : null;
+        return $this->evidence->first(fn (ConcernEvidence $evidence) => $evidence->purpose === EvidencePurpose::Report);
     }
 }

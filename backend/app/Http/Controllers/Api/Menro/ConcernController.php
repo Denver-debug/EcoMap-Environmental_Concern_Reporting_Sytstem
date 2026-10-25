@@ -32,7 +32,7 @@ class ConcernController extends Controller
 
         $query = EnvironmentalConcern::query()
             ->visibleTo($user)
-            ->with(['category', 'municipality', 'barangay', 'reporter:id,name', 'assignee:id,name', 'evidence']);
+            ->with(['category', 'municipality:id,name', 'barangay:id,name', 'reporter:id,name', 'assignee:id,name', 'evidence']);
 
         if ($request->filled('municipality_id')) {
             $municipalityId = $request->integer('municipality_id');

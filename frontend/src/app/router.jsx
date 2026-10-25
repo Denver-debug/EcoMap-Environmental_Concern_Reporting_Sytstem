@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, matchRoutes } from 'react-router'
 import { CommunityLayout } from '../components/layout/CommunityLayout'
 import { StaffLayout } from '../components/layout/StaffLayout'
 import { AuthLayout } from '../features/auth/AuthLayout'
@@ -8,8 +8,15 @@ import { RegisterPage } from '../features/auth/RegisterPage'
 import { RouteError } from './RouteError'
 import { GuestOnly, HomeRoute, RequireAbility, RequireAuth } from './guards'
 
-/** Lazy-load a named page export so each area ships as its own chunk. */
-const page = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })))
+/**
+ * Lazy-load a named page export so each area ships as its own chunk.
+ * `preload()` starts the download early; React reuses the same module.
+ */
+const page = (loader, name) => {
+  const Page = lazy(() => loader().then((module) => ({ default: module[name] })))
+  Page.preload = loader
+  return Page
+}
 
 const LandingPage = page(() => import('../features/landing/LandingPage'), 'LandingPage')
 
@@ -52,7 +59,7 @@ const challengeRoutes = (basePath) => [
   { path: 'challenges/:id/edit', element: <ChallengeFormPage basePath={basePath} /> },
 ]
 
-export const router = createBrowserRouter([
+const routes = [
   {
     errorElement: <RouteError />,
     children: [
@@ -163,4 +170,18 @@ export const router = createBrowserRouter([
       { path: '*', element: <RouteError notFound /> },
     ],
   },
-])
+]
+
+/**
+ * Start downloading the page for the current URL right away, alongside the
+ * session check, instead of after the route guards render it.
+ */
+function preloadCurrentPage() {
+  const element = matchRoutes(routes, window.location)?.at(-1)?.route.element
+  const pageElement = element?.type?.preload ? element : element?.props?.landing
+  pageElement?.type?.preload?.()
+}
+
+preloadCurrentPage()
+
+export const router = createBrowserRouter(routes)

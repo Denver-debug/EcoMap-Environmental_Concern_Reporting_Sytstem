@@ -65,7 +65,7 @@ export function CommunityMapPage() {
 
   const markers = useQuery({
     queryKey: ['map', 'community', municipalityId, params],
-    queryFn: () => api.get('/map/concerns', params),
+    queryFn: ({ signal }) => api.get('/map/concerns', params, { signal }),
     enabled: Boolean(municipalityId),
     placeholderData: keepPreviousData,
   })

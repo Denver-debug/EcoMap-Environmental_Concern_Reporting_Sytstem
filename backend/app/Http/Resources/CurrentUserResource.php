@@ -20,6 +20,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class CurrentUserResource extends JsonResource
 {
     /**
+     * Only the columns this resource reads, so boundary geometry is never
+     * loaded on the request every page makes.
+     *
+     * @var list<string>
+     */
+    public const RELATIONS = ['municipality:id,name,slug,timezone,is_demo', 'barangay:id,name'];
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array

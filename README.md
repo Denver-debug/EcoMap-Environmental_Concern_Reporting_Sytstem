@@ -69,7 +69,7 @@ php artisan key:generate
 php artisan migrate --seed    # reference data + development demo data
 ```
 
-`db:seed` always loads the reference data. That covers the roles, Oriental Mindoro's 2nd District, MENRO Gloria and its 27 barangays, the concern categories, the starter badges, and the +25 verification point rule. Outside production it also loads clearly labelled **demonstration data**. Set `ECOMAP_SEED_DEMO=false` to skip the demo data. Re-running the seeders is safe, and `php artisan migrate:fresh --seed` rebuilds everything.
+`db:seed` always loads the reference data. That covers the roles, Oriental Mindoro's 2nd District, MENRO Gloria and its 27 barangays, the concern categories, the starter badges, and the +25 verification point rule. Outside production it also loads clearly labelled **demonstration data**. Set `ECOMAP_SEED_DEMO=false` to skip the demo data. Re-running the seeders is safe: it restores the development accounts without duplicating demo records, and `php artisan migrate:fresh --seed` rebuilds everything.
 
 Evidence photos are stored on the private `local` disk (`storage/app/private`) and served only through an authorized endpoint. Do **not** run `storage:link` for them.
 
@@ -98,6 +98,10 @@ cd frontend && npm run dev
 
 Open **http://localhost:5173**. Challenge lifecycle changes are also applied whenever challenge lists are loaded, so a demo still works without the scheduler. Run the scheduler for exact timing.
 
+For usable speed, enable OPcache in the `php.ini` that runs `php artisan serve`. Laragon ships with it commented out, which makes every API request roughly 5–12× slower. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md#development-setup).
+
+MySQL must be running too (in Laragon, **Start All**). If sign-in reports that EcoMap is temporarily unavailable, or the registration page cannot load municipalities, the API or MySQL is not running. Development builds name the likely cause next to the message, and `backend/storage/logs/laravel.log` has the details.
+
 ## Development accounts
 
 These accounts are created by `DemoSeeder` **for local development only**. The password for all of them is `password`. The demo seeder never runs in production. Do not deploy a database seeded with these accounts.
@@ -113,7 +117,7 @@ These accounts are created by `DemoSeeder` **for local development only**. The p
 | MENRO administrator, fictional Demo Town | `demo.admin@ecomap.test` | `/menro` |
 | Community user, fictional Demo Town | `demo.resident@ecomap.test` | `/app` |
 
-The sign-in page lists these accounts only in development builds.
+The sign-in page lists these accounts only in development builds. If one stops working (password changed, account suspended, or role removed), run `php artisan db:seed` again. It restores the development accounts and never modifies accounts that are not demonstration data.
 
 **About the demonstration data:**
 - All demo reports, users, and challenges are flagged `is_demo`, and the interface labels them "Demonstration data · Not live municipal records".

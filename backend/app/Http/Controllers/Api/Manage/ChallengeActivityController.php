@@ -38,7 +38,7 @@ class ChallengeActivityController extends Controller
         $user = $request->user();
         $lifecycle->apply($challenge, $validated['action'], $user);
 
-        return new ChallengeResource($challenge->fresh(['municipality', 'barangays:id,name', 'categories:id,name', 'rewardBadge']));
+        return new ChallengeResource($challenge->fresh(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge']));
     }
 
     public function duplicate(Request $request, Challenge $challenge, ChallengeService $challenges): JsonResponse
@@ -50,7 +50,7 @@ class ChallengeActivityController extends Controller
         $user = $request->user();
         $copy = $challenges->duplicate($challenge, $user);
 
-        return (new ChallengeResource($copy->load(['municipality', 'barangays:id,name', 'categories:id,name', 'rewardBadge'])))
+        return (new ChallengeResource($copy->load(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge'])))
             ->response()
             ->setStatusCode(201);
     }

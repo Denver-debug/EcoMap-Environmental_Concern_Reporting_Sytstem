@@ -84,7 +84,11 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
 
     // GIS. Community markers are public-safe; MENRO markers are scoped.
-    Route::get('/map/municipalities/{municipality}', [MapController::class, 'municipality'])->name('api.map.municipality');
+    // Map settings carry boundary geometry, so browsers revalidate with an
+    // ETag and receive 304 Not Modified instead of the full body.
+    Route::get('/map/municipalities/{municipality}', [MapController::class, 'municipality'])
+        ->middleware('cache.headers:private;no_cache;etag')
+        ->name('api.map.municipality');
     Route::get('/map/concerns', [MapController::class, 'concerns'])->name('api.map.concerns');
 
     // Aggregate comparisons for district and system administrators.

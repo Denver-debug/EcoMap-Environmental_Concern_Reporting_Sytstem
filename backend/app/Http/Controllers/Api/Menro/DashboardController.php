@@ -36,10 +36,13 @@ class DashboardController extends Controller
 
         $scope = EnvironmentalConcern::query()->visibleTo($user)->where('municipality_id', $municipality->id);
         $monthStart = CarbonImmutable::now($municipality->timezone)->startOfMonth()->utc();
+        $counts = $analytics->statusCounts($scope);
 
+        // The dashboard shows no photos, so evidence is not loaded; responses
+        // are needed only for their timestamps in attentionReasons().
         $attention = (clone $scope)
             ->needsAttention()
-            ->with(['category', 'barangay', 'assignee:id,name', 'reporter:id,name', 'currentAssignment', 'responses', 'evidence'])
+            ->with(['category', 'barangay:id,name', 'assignee:id,name', 'reporter:id,name', 'currentAssignment', 'responses:id,environmental_concern_id,responded_at'])
             ->orderByRaw("CASE WHEN priority = 'high' THEN 0 ELSE 1 END")
             ->orderBy('submitted_at')
             ->limit(6)
@@ -49,7 +52,7 @@ class DashboardController extends Controller
             'municipality' => (new MunicipalityResource($municipality))->resolve($request),
             'scope' => $jurisdiction->managesMunicipality($user, $municipality->id) ? 'municipality' : 'assigned',
             'stats' => [
-                ...$analytics->statusCounts($scope),
+                ...$counts,
                 'this_month' => (clone $scope)->where('submitted_at', '>=', $monthStart)->count(),
                 'needs_attention' => (clone $scope)->needsAttention()->count(),
             ],
@@ -59,9 +62,9 @@ class DashboardController extends Controller
                 'target_date' => $concern->currentAssignment?->target_date?->toDateString(),
             ])->values(),
             'by_category' => $analytics->byCategory($scope),
-            'by_status' => $analytics->byStatus($scope),
+            'by_status' => $analytics->byStatus($scope, $counts),
             'recent' => ConcernSummaryResource::collection(
-                (clone $scope)->with(['category', 'barangay', 'assignee:id,name', 'reporter:id,name', 'evidence'])->latest('submitted_at')->latest('id')->limit(8)->get(),
+                (clone $scope)->with(['category', 'barangay:id,name', 'assignee:id,name', 'reporter:id,name'])->latest('submitted_at')->latest('id')->limit(8)->get(),
             )->resolve($request),
             'status_legend' => array_map(fn (ConcernStatus $status) => StatusPresenter::concern($status), ConcernStatus::cases()),
             'contains_demo_data' => $analytics->containsDemoData($scope),

@@ -30,6 +30,17 @@ it('returns the configured map settings with an unverified boundary flag', funct
         ->assertJsonPath('data.verification_points', 25);
 });
 
+it('lets the browser revalidate unchanged map settings', function () {
+    $etag = $this->actingAs($this->resident)->getJson(route('api.map.municipality', $this->municipality))
+        ->assertOk()
+        ->assertHeader('ETag')
+        ->headers->get('ETag');
+
+    $this->actingAs($this->resident)
+        ->getJson(route('api.map.municipality', $this->municipality), ['If-None-Match' => $etag])
+        ->assertStatus(304);
+});
+
 it('returns 404 for the map of a municipality that is not onboarded', function () {
     $inactive = Municipality::factory()->inactive()->create();
 

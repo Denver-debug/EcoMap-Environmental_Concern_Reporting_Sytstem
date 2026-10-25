@@ -64,7 +64,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | GET | `/reports/summary` | Counts: `total`, `in_review`, `in_response`, `resolved`, `not_accepted` (each report counted once) |
 | POST | `/reports` | Multipart. See the table below |
 | GET | `/reports/{id}` | Report detail for its reporter (internal fields omitted). The same resource is used for MENRO detail |
-| GET | `/evidence/{id}` | Streams an evidence photo after a policy check (404 when not permitted) |
+| GET | `/evidence/{id}` | Streams an evidence photo after a policy check (404 when not permitted). `?size=thumb` returns a JPEG preview of at most 480 px under the same check, or the original if no preview can be made |
 
 `POST /reports` fields:
 
@@ -87,7 +87,7 @@ Submitting earns no points.
 - `timeline`: the status history. `actor` and `internal_note` are included for personnel only.
 - `responses`: public responses only, unless the viewer is personnel.
 - `resolution` and `previous_resolutions`.
-- `evidence`: filtered per viewer.
+- `evidence`: filtered per viewer. Each item has `url` (full photo) and `thumbnail_url` (preview). Report list rows have `cover_photo_url` and `cover_thumbnail_url`.
 - `reporter`: personnel only; contact details for administrators only.
 - `current_assignment` and `assignments`: personnel only.
 - `points_awarded`.
@@ -97,7 +97,7 @@ Submitting earns no points.
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/map/municipalities/{id}` | Center, zoom, boundary (GeoJSON), `boundary_verified`, barangays with centroids and boundaries, and `verification_points` |
+| GET | `/map/municipalities/{id}` | Center, zoom, boundary (GeoJSON), `boundary_verified`, barangays with centroids and boundaries, and `verification_points`. Sent with an ETag; an unchanged configuration returns `304 Not Modified` |
 | GET | `/map/concerns` | Community markers: verified-or-later reports with coordinates rounded to 3 decimals and no reporter, description, or photos, plus the viewer's own reports (exact, with `id`). Filters: `municipality_id`, `category_id`, `status`, `barangay_id`, `from`, `to`, `mine` |
 | GET | `/menro/map` | MENRO markers: every report the user may open in a municipality, with exact coordinates. Same filters |
 

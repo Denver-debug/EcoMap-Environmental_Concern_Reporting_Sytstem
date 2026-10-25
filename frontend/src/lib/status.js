@@ -110,3 +110,11 @@ export const ROLE_LABELS = {
   menro_staff: 'MENRO Staff',
   community: 'Community User',
 }
+
+/** Where a role assignment applies. */
+export function roleScope(role) {
+  if (role.office?.name) return role.office.name
+  if (role.slug === 'system_admin') return 'All municipalities'
+  if (role.slug === 'district_admin') return 'District scope'
+  return 'Personal'
+}

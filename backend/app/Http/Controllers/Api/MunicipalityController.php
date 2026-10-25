@@ -17,6 +17,7 @@ class MunicipalityController extends Controller
     public function index(): AnonymousResourceCollection
     {
         $municipalities = Municipality::query()
+            ->withoutBoundary()
             ->active()
             ->with(['province', 'district', 'office'])
             ->orderBy('name')

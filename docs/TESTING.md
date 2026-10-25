@@ -6,8 +6,8 @@ This page records what is tested and the results of the latest full run. Re-run 
 
 | Check | Command | Result |
 |---|---|---|
-| Backend feature tests, SQLite (in memory) | `php artisan test --compact` | **213 passed**, 643 assertions |
-| Backend feature tests, MySQL 8.4 (`ecomap_test`) | `DB_CONNECTION=mysql DB_DATABASE=ecomap_test php artisan test --compact` | **213 passed**, 643 assertions |
+| Backend feature tests, SQLite (in memory) | `php artisan test --compact` | **234 passed**, 747 assertions |
+| Backend feature tests, MySQL 8.4 (`ecomap_test`) | `DB_CONNECTION=mysql DB_DATABASE=ecomap_test php artisan test --compact` | **234 passed**, 747 assertions |
 | Static analysis | `vendor/bin/phpstan analyse` (Larastan, level 7) | **0 errors** |
 | Code style | `vendor/bin/pint --test` | **passed** |
 | Frontend lint | `npm run lint` | **0 problems** |
@@ -21,9 +21,9 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Area | File | What it proves |
 |---|---|---|
 | Schema integrity | `SchemaIntegrityTest` | The database rejects:<br>• a barangay from another municipality (on reports and on residents)<br>• a second office for a municipality<br>• duplicate barangay names<br>• duplicate role assignments and point rules<br>• a second ledger entry for the same event<br>Ledger entries cannot be modified. |
-| Authentication | `Auth/AuthenticationTest` | Registration (role fields ignored, barangay and municipality consistency, inactive municipalities refused), login, wrong password, suspended accounts at login and mid-session, logout, 401 when signed out, role context in `/auth/me`. |
+| Authentication | `Auth/AuthenticationTest` | Registration (role fields ignored, barangay and municipality consistency, inactive and nonexistent municipalities refused, duplicate email refused, password stored hashed, new account signs in again), login (missing fields, wrong password, unknown email answered the same way), suspended accounts at login and mid-session, the session cookie staying signed in until logout invalidates it, 401 when signed out on protected endpoints, role context in `/auth/me`. |
 | Authorization matrix | `Policies/EnvironmentalConcernPolicyTest` | View, internal-view, contact, manage, and respond abilities for:<br>• the reporter and other residents<br>• the MENRO administrator of the same and of another municipality<br>• assigned, unassigned, and previously assigned staff<br>• district and system administrators<br>The query scope matches the policy. |
-| Directory | `Api/DirectoryTest` | Only active municipalities and barangays, no boundary payloads, category ordering. |
+| Directory | `Api/DirectoryTest` | Only active municipalities and barangays, an empty list when none is onboarded, id and name without boundary payloads or internal columns, category ordering. |
 | Report submission | `Reports/ReportSubmissionTest` | Private evidence storage and history, no points for submission, client-supplied status and reporter ignored, validation messages, barangay consistency, coverage radius and boundary checks, non-image, too many, and oversized files rejected. |
 | Report access and evidence | `Reports/ReportAccessTest` | Own reports only, filters, single-count summary, no internal fields for reporters, 404 for other residents and other municipalities, contact details only for administrators. Evidence streaming is limited to permitted viewers, and internal response photos are hidden from the reporter. |
 | Workflow | `Menro/ConcernWorkflowTest` | Full lifecycle with history and notifications. Covers:<br>• invalid transitions; rejection requires a reason<br>• duplicates must be from the same municipality<br>• assignment only to active personnel of the same office<br>• reassignment history<br>• staff cannot verify or reopen; unassigned staff get 404<br>• resolution needs evidence and confirmations<br>• reopening keeps earlier resolutions<br>• priority<br>• list scoping, attention filter, injection-safe status filter, staff list |
@@ -34,9 +34,9 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Challenge lifecycle | `Challenges/ChallengeLifecycleTest` | Publish to scheduled or active, refusal after the end date, pause, resume, complete, archive, invalid transitions, explicit early start, cross-municipality 403, scheduler activation and completion, idempotent scheduler (no duplicate rewards or revisions), snapshot kept after archiving. |
 | Challenge progress | `Challenges/ChallengeProgressTest` | Only verified reports count, municipality and platform scope, barangay and category filters, enrollment timing, evidence metric, distinct categories, daily cap, no double counting, paused challenges ignored, goal rewards (points and badge) issued once, reward limits, ranked individual and barangay rewards at completion. |
 | Community challenges | `Challenges/CommunityChallengeTest` | Only eligible published challenges listed, mission filter, 404 for other municipalities and drafts, single enrollment, client progress ignored, no enrollment after completion, leaving only before progress. |
-| Administration | `Admin/MunicipalityOnboardingTest`, `Admin/UserManagementTest`, `Admin/CatalogAdministrationTest` | Covers:<br>• onboarding with office and barangays, then registering and reporting in the new municipality **without code changes**<br>• duplicate and district validation; deactivation keeps reports<br>• boundary import and validation; scoped barangay management<br>• role-escalation prevention, self-suspension and self-demotion refused, scoped user lists<br>• categories, badges, point rules, adjustments, residents lookup, audit log scope, platform overview, office settings |
+| Administration | `Admin/MunicipalityOnboardingTest`, `Admin/UserManagementTest`, `Admin/CatalogAdministrationTest` | Covers:<br>• onboarding with office and barangays, then registering and reporting in the new municipality **without code changes**<br>• duplicate and district validation; deactivation keeps reports<br>• boundary import and validation; scoped barangay management<br>• role-escalation prevention, self-suspension and self-demotion refused, scoped user lists<br>• community accounts created by an administrator need an active municipality<br>• categories, badges, point rules, adjustments, residents lookup, audit log scope, platform overview, office settings |
 | Notifications | `NotificationTest` | List, unread count, mark one or all read, 404 for another user's notification. |
-| Seeders | `SeederTest` | Gloria with 27 barangays and no fabricated boundary, six not-onboarded municipalities, demo data flagged, re-runnable without duplicates, never seeded in production. |
+| Seeders | `SeederTest` | Gloria with 27 barangays and no fabricated boundary, six not-onboarded municipalities, demo data flagged, every README development account signs in, re-runnable without duplicates, re-running restores a changed or suspended development account, accounts that are not demo data are never modified, never seeded in production. |
 | HTTP basics | `ExampleTest` | API root redirect, health check, generic 404 body, JSON 401 for guests without a JSON accept header. |
 
 ## End-to-end and responsive checks (Playwright)
@@ -49,6 +49,12 @@ Feature tests (Pest) live in `backend/tests/Feature`.
   - The staff member records a response, which moves the report to In Progress, then resolves it with photo evidence and both confirmations.
   - The resident then sees "Resolved", the resolution text, and "+25 from this report · Credited once on verification."
   - Two further tests check isolation. A community user is redirected away from `/menro`, and the API returns 403, or 401 without a session. A MENRO administrator gets 404 for a Demo Town report in both the API and the UI.
+- **`auth.spec.js`:**
+  - A demo account signs in with the expected payload, stays signed in after a reload, and signs out; `/app` then redirects to sign-in.
+  - A wrong password shows the credentials error. A 502 from the proxy and a failed CSRF request are reported as unavailable or unreachable, not as a credentials problem.
+  - Registration lists the municipalities returned by the API, submits the chosen municipality id and barangay id, and the new account signs in again with that municipality.
+  - The municipality step shows loading, an error with a working **Try again**, and an empty directory that blocks continuing; it fits at 320 and 1440 px.
+  - A system administrator creates a community account with a municipality and barangay chosen from the directory.
 - **`responsive.spec.js`:**
   - Covers 32 key screens across the five roles (community, MENRO administrator, MENRO staff, district administrator, system administrator) at **320, 375, 390, 768, 1024, and 1440 px**.
   - Each screen must render its heading with no horizontal overflow (`scrollWidth ≤ innerWidth`) and no uncaught page errors.
@@ -65,6 +71,9 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Screenshots | Single-report maps centered on the town rather than the pin; the map label overlapped the zoom control; "Illustrative boundaries" appeared where no boundary exists. | `focus` prop for report maps, label moved, and one `coverageLabel()` helper. |
 | Screenshots | District and platform users defaulted to a municipality not yet onboarded. | The staff municipality picks the default office, then the first active municipality. |
 | Screenshots (768 px) | The community top navigation wrapped on tablets. | Tablets use the bottom navigation; the top navigation starts at 1024 px. The community responsive tests were re-run afterwards (6 passed). |
+| Sign-in investigation | With MySQL or the API stopped, sign-in said "Something went wrong" and registration said only that municipalities could not be loaded, which looked like broken accounts. A failed CSRF request surfaced the browser's raw "Failed to fetch". | Unreachable and unavailable APIs get their own messages, with the likely cause shown in development builds; the CSRF request reports failures as API errors and is retried. |
+| Sign-in investigation | Re-running `db:seed` skipped everything once demo reports existed, so a demo account with a changed password or suspension could only be repaired with `migrate:fresh`. | The demo seeder restores the development accounts on every run and refuses to modify accounts that are not demo data. |
+| Sign-in investigation | The administrator's **Create account** form had no municipality for community accounts, and the API accepted none or an inactive one. | Municipality and barangay pickers from the public directory; the API requires an active municipality for community accounts. |
 
 ## Not covered by automation
 
@@ -72,4 +81,4 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 - Photo EXIF stripping is implemented by GD re-encoding, but the fixtures carry no EXIF data, so it is not asserted.
 - Map tile rendering depends on the public OpenStreetMap tile servers; tests assert page structure, not tile imagery.
 - Email and SMS delivery (not implemented; notifications are in-app only).
-- Load and performance testing.
+- Load testing. Page-load and per-endpoint measurements were taken manually; method and results are in [PERFORMANCE.md](PERFORMANCE.md).

@@ -8,6 +8,7 @@ use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
 use App\Enums\ResponseVisibility;
 use App\Enums\RoleSlug;
+use App\Enums\UserStatus;
 use App\Models\Badge;
 use App\Models\Barangay;
 use App\Models\Challenge;
@@ -37,7 +38,9 @@ use RuntimeException;
  * badges, and challenge progress are internally consistent. All records are
  * flagged is_demo and photos are generated placeholders labelled as samples.
  *
- * Never runs in production. Runs once; rebuild with `migrate:fresh --seed`.
+ * Never runs in production. Development accounts are restored on every run
+ * (password, active status, roles); the records are seeded once. Rebuild
+ * them with `migrate:fresh --seed`.
  */
 class DemoSeeder extends Seeder
 {
@@ -126,12 +129,6 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        if (EnvironmentalConcern::query()->where('is_demo', true)->exists()) {
-            $this->command?->warn('Demonstration data already exists; skipping. Use `php artisan migrate:fresh --seed` to rebuild it.');
-
-            return;
-        }
-
         mt_srand(20261024);
         $this->workflow = $workflow;
         $this->now = CarbonImmutable::now()->subMinutes(5);
@@ -177,6 +174,12 @@ class DemoSeeder extends Seeder
         $eli->assignRole(RoleSlug::MenroStaff, $demoOffice);
         $rina = $this->user('Rina Lopez', 'demo.resident@ecomap.test', $demoTown, $demoTown->barangays()->first());
         $rina->assignRole(RoleSlug::Community);
+
+        if (EnvironmentalConcern::query()->where('is_demo', true)->exists()) {
+            $this->command?->warn('Development accounts restored. Demonstration records already exist; use `php artisan migrate:fresh --seed` to rebuild them.');
+
+            return;
+        }
 
         // Challenges (created first so verified reports earn progress) -----
         $coastalGuardian = Badge::query()->firstOrCreate(['slug' => 'coastal-guardian'], [
@@ -457,8 +460,13 @@ class DemoSeeder extends Seeder
     private function user(string $name, string $email, ?Municipality $municipality = null, ?Barangay $barangay = null): User
     {
         $user = User::query()->firstOrNew(['email' => $email]);
+
+        if ($user->exists && ! $user->is_demo) {
+            throw new RuntimeException("{$email} belongs to an account that is not demonstration data; refusing to modify it.");
+        }
+
         $user->fill(['name' => $name, 'password' => 'password', 'municipality_id' => $municipality?->id, 'barangay_id' => $barangay?->id]);
-        $user->forceFill(['is_demo' => true, 'email_verified_at' => $this->now])->save();
+        $user->forceFill(['is_demo' => true, 'status' => UserStatus::Active, 'email_verified_at' => $user->email_verified_at ?? $this->now])->save();
 
         return $user;
     }

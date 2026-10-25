@@ -10,7 +10,8 @@ class DatabaseSeeder extends Seeder
      * Seed the application's database.
      *
      * Reference data is always seeded and is safe to re-run. Demonstration
-     * data is added only outside production and only once.
+     * data is added only outside production: development accounts are
+     * restored on every run, sample records only once.
      */
     public function run(): void
     {

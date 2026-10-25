@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, ShieldPlus, Trash2, UserPlus } from 'lucide-react'
+import { Pencil, RefreshCw, ShieldPlus, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { EmptyState, ErrorState, FormError, SkeletonList } from '../../components/ui/feedback'
+import { EmptyState, ErrorState, FormError, Notice, SkeletonList } from '../../components/ui/feedback'
 import { FilterSelect, SelectField, TextField } from '../../components/ui/inputs'
 import { ConfirmDialog, Modal } from '../../components/ui/Modal'
 import { FilterBar, PageHeader, Pagination, SearchInput } from '../../components/ui/navigation'
@@ -15,6 +15,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatRelative } from '../../lib/format'
+import { barangaysQuery, municipalitiesQuery } from '../../lib/queries'
 import { ROLE_LABELS } from '../../lib/status'
 
 const ALL_ROLES = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }))
@@ -57,10 +58,68 @@ function RoleScopeFields({ role, values, setValues, geography, errors }) {
   return null
 }
 
+/** Home municipality of a community account; only municipalities EcoMap serves are offered. */
+function ResidenceFields({ values, setValues, errors }) {
+  const municipalities = useQuery(municipalitiesQuery())
+  const barangays = useQuery(barangaysQuery(values.municipality_id))
+
+  if (municipalities.isError) {
+    return (
+      <div role="alert">
+        <Notice tone="danger" title="Municipalities could not be loaded">
+          <p>{municipalities.error.message}</p>
+          <Button variant="secondary" size="sm" icon={RefreshCw} className="mt-2" loading={municipalities.isFetching} onClick={() => municipalities.refetch()}>
+            Try again
+          </Button>
+        </Notice>
+      </div>
+    )
+  }
+
+  const empty = municipalities.isSuccess && !municipalities.data.length
+
+  return (
+    <>
+      <SelectField
+        label="Municipality"
+        required
+        placeholder={municipalities.isLoading ? 'Loading municipalities…' : empty ? 'No municipality is onboarded yet' : 'Select municipality'}
+        disabled={!municipalities.data?.length}
+        value={values.municipality_id}
+        onChange={(event) => setValues({ ...values, municipality_id: event.target.value, barangay_id: '' })}
+        options={(municipalities.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
+        error={errors('municipality_id')}
+        hint={empty ? 'Onboard and activate a municipality before adding residents.' : undefined}
+      />
+      <SelectField
+        label="Barangay"
+        placeholder={!values.municipality_id ? 'Choose a municipality first' : barangays.isLoading ? 'Loading…' : barangays.isError ? 'Barangays unavailable' : 'Select barangay'}
+        disabled={!values.municipality_id}
+        value={values.barangay_id}
+        onChange={(event) => setValues({ ...values, barangay_id: event.target.value })}
+        options={(barangays.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
+        error={errors('barangay_id')}
+        hint="Optional."
+      />
+    </>
+  )
+}
+
 function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [values, setValues] = useState({ name: '', email: '', phone: '', password: '', role: roleOptions[0]?.value ?? 'menro_staff', menro_office_id: defaultOffice ?? '', district_id: '' })
+  const [values, setValues] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    role: roleOptions[0]?.value ?? 'menro_staff',
+    menro_office_id: defaultOffice ?? '',
+    district_id: '',
+    municipality_id: '',
+    barangay_id: '',
+  })
+  const resident = values.role === 'community'
 
   const create = useMutation({
     mutationFn: () =>
@@ -69,6 +128,9 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
         phone: values.phone || null,
         menro_office_id: values.menro_office_id ? Number(values.menro_office_id) : null,
         district_id: values.district_id ? Number(values.district_id) : null,
+        // Personnel take their municipality from their office or district.
+        municipality_id: resident && values.municipality_id ? Number(values.municipality_id) : null,
+        barangay_id: resident && values.barangay_id ? Number(values.barangay_id) : null,
       }),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
@@ -103,6 +165,7 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
         <TextField label="Temporary password" type="password" autoComplete="new-password" required value={values.password} onChange={(event) => setValues({ ...values, password: event.target.value })} error={errors('password')} />
         <SelectField label="Role" required value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} options={roleOptions} error={errors('role')} />
         <RoleScopeFields role={values.role} values={values} setValues={setValues} geography={geography} errors={errors} />
+        {resident && <ResidenceFields values={values} setValues={setValues} errors={errors} />}
       </div>
     </Modal>
   )

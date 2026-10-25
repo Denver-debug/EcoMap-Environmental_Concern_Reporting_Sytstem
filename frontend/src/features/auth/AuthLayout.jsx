@@ -1,23 +1,27 @@
 import clsx from 'clsx'
-import { ArrowLeft, BadgeCheck, EyeOff, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgeCheck, EyeOff, LogIn, MapPin, ShieldCheck, Sprout, UserPlus } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Button } from '../../components/ui/Button'
 import { Logo } from '../../components/ui/brand'
-import { Scenery } from '../../components/ui/Scenery'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { JourneyShowcase } from './JourneyShowcase'
 
-const COPY = {
+/** What the sliding panel says beside each form: an invitation to the other one. */
+const PANEL = {
   login: {
-    eyebrow: 'Welcome back',
-    lead: 'Local action.',
-    accent: 'Visible progress.',
-    text: 'Sign in to follow how your MENRO office responds to your reports, and see which missions are open near you.',
-  },
-  register: {
-    eyebrow: 'Join your community',
+    icon: MapPin,
+    eyebrow: 'New to EcoMap?',
     lead: 'Spot it. Pin it.',
     accent: 'Watch it get fixed.',
-    text: 'Report environmental concerns to your Municipal Environment and Natural Resources Office and follow every step to resolution.',
+    text: 'Report environmental concerns to your MENRO office and follow every step to resolution.',
+    action: { to: '/register', label: 'Create an account' },
+  },
+  register: {
+    icon: Sprout,
+    eyebrow: 'Already a member?',
+    lead: 'Local action.',
+    accent: 'Visible progress.',
+    text: 'Sign in to follow how your MENRO office responds to your reports and see which missions are open near you.',
+    action: { to: '/login', label: 'Sign in' },
   },
 }
 
@@ -31,6 +35,9 @@ const TABS = [
   { to: '/login', label: 'Sign in', icon: LogIn },
   { to: '/register', label: 'Join EcoMap', icon: UserPlus },
 ]
+
+/** Shared timing for the form and panel trading places. */
+const SLIDE = 'transition-transform duration-[650ms] ease-[cubic-bezier(0.55,0,0.2,1)]'
 
 /**
  * Pointer handlers that report the mouse position over the element as
@@ -51,37 +58,49 @@ function trackPointer(onMove, onLeave) {
   }
 }
 
-/** Drifting light and contour lines behind the panel, each at its own depth. */
-function PanelBackdrop() {
+/** Rolling hills along the bottom edge; they stretch to any width without growing taller. */
+function Hills({ className }) {
+  return (
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className={className}>
+      <path d="M0 196 C220 136 420 150 640 184 S1080 128 1440 164 V320 H0Z" fill="#fff" opacity="0.1" />
+      <path d="M0 252 C260 206 520 214 780 236 S1220 206 1440 222 V320 H0Z" fill="#fff" opacity="0.14" />
+      <path d="M560 320 C760 262 980 256 1180 276 S1380 270 1440 268 V320Z" fill="#fff" opacity="0.12" />
+    </svg>
+  )
+}
+
+/** Topographic rings, as on a survey map. */
+function Contours({ className }) {
+  return (
+    <svg viewBox="0 0 400 400" fill="none" stroke="currentColor" strokeWidth="1.2" className={className}>
+      {[40, 72, 104, 136, 168, 200].map((radius, index) => (
+        <ellipse key={radius} cx="200" cy="200" rx={radius * 1.15} ry={radius} transform={`rotate(${index * 7 - 18} 200 200)`} />
+      ))}
+    </svg>
+  )
+}
+
+/** Drifting light and hills across the whole page, each at its own depth. */
+function Backdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-      <div className="parallax absolute -top-32 -right-24 size-[28rem] [--depth:-30px]">
-        <div className="size-full animate-float-slow rounded-full bg-sun-300/30 blur-3xl" />
+      <div className="parallax absolute -top-40 right-[8%] size-[34rem] [--depth:-30px]">
+        <div className="size-full animate-float-slow rounded-full bg-sun-300/25 blur-3xl" />
       </div>
-      <div className="parallax absolute top-1/3 -left-40 size-96 [--depth:22px]">
+      <div className="parallax absolute top-1/4 -left-48 size-[30rem] [--depth:22px]">
         <div className="size-full animate-float rounded-full bg-brand-300/25 blur-3xl" />
       </div>
-      <div className="parallax absolute right-0 -bottom-24 size-80 rounded-full bg-water-300/30 blur-3xl [--depth:-14px]" />
-      <svg
-        viewBox="0 0 400 400"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        className="parallax absolute -top-16 -right-32 size-[36rem] text-white opacity-10 [--depth:10px]"
-      >
-        {[40, 72, 104, 136, 168, 200].map((radius, index) => (
-          <ellipse key={radius} cx="200" cy="200" rx={radius * 1.15} ry={radius} transform={`rotate(${index * 7 - 18} 200 200)`} />
-        ))}
-      </svg>
-      <Scenery sun={false} className="absolute inset-x-0 bottom-0 h-56 w-full" />
+      <div className="parallax absolute -right-24 bottom-0 size-[28rem] rounded-full bg-water-300/30 blur-3xl [--depth:-14px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.14)_1px,transparent_0)] bg-[size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_60%)]" />
+      <Hills className="absolute inset-x-0 bottom-0 h-40 w-full sm:h-56 lg:h-72" />
     </div>
   )
 }
 
-/** Sign in / Join switch; the pill slides between the two routes. */
-function AuthTabs({ mode, search }) {
+/** Sign in / Join switch for phones and tablets; the pill slides between the two routes. */
+function AuthTabs({ mode, search, className }) {
   return (
-    <nav aria-label="Account access" className="relative grid grid-cols-2 rounded-2xl bg-canvas p-1 ring-1 ring-line ring-inset">
+    <nav aria-label="Account access" className={clsx('relative grid grid-cols-2 rounded-2xl bg-canvas p-1 ring-1 ring-line ring-inset', className)}>
       <span
         aria-hidden="true"
         className={clsx(
@@ -108,13 +127,70 @@ function AuthTabs({ mode, search }) {
   )
 }
 
+/**
+ * The coloured half of the desktop card. It slides across to cover the form
+ * being left behind and invites the visitor to the other one.
+ */
+function SlidePanel({ mode, search }) {
+  const copy = PANEL[mode]
+
+  return (
+    <aside
+      aria-label={copy.eyebrow}
+      className={clsx('relative z-10 hidden p-2 lg:col-start-2 lg:row-start-1 lg:block', SLIDE, mode === 'register' && '-translate-x-full')}
+    >
+      <div className="surface-hero flex h-full flex-col rounded-[1.4rem] p-9">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute -top-20 -left-16 size-64 animate-float-slow rounded-full bg-sun-300/30 blur-3xl" />
+          <div className="parallax absolute -right-40 -bottom-44 size-[28rem] [--depth:-14px]">
+            <Contours className="size-full animate-spin-slow text-white opacity-20" />
+          </div>
+        </div>
+
+        <div className="my-auto">
+          <div key={mode} className="animate-swap-in">
+            <span className="relative inline-flex size-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur-sm">
+              <span aria-hidden="true" className="absolute inset-0 animate-ping-soft rounded-2xl bg-white/15" />
+              <copy.icon aria-hidden="true" className="relative size-6 text-sun-200" />
+            </span>
+            <p className="mt-6 text-sm font-semibold text-sun-200">{copy.eyebrow}</p>
+            <h2 className="mt-1.5 text-3xl leading-tight font-extrabold tracking-tight text-white">
+              {copy.lead} <span className="block">{copy.accent}</span>
+            </h2>
+            <p className="mt-3 max-w-xs text-sm leading-6 text-white/90">{copy.text}</p>
+          </div>
+          {/* Not keyed, so keyboard focus stays on it after switching. */}
+          <Button to={{ pathname: copy.action.to, search }} variant="white" size="lg" iconRight={ArrowRight} className="mt-7">
+            <span key={mode} className="animate-swap-in">
+              {copy.action.label}
+            </span>
+          </Button>
+        </div>
+
+        <ul className="mt-8 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-white/90">
+          {TRUST.map((item) => (
+            <li key={item.label} className="inline-flex items-center gap-1.5">
+              <item.icon aria-hidden="true" className="size-3.5 text-sun-200" />
+              {item.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  )
+}
+
+/**
+ * Sign-in and registration in one card. On desktop the form and a coloured
+ * panel trade places when switching between the two; phones and tablets
+ * show the form alone under a tab switch.
+ */
 export function AuthLayout() {
   const { pathname, search } = useLocation()
   const mode = pathname.startsWith('/register') ? 'register' : 'login'
-  const copy = COPY[mode]
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
-  const panel = trackPointer(
+  const scene = trackPointer(
     (style, x, y) => {
       if (reducedMotion) return
       style.setProperty('--px', (x * 2 - 1).toFixed(3))
@@ -138,83 +214,46 @@ export function AuthLayout() {
   )
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside {...panel} className="surface-hero hidden px-10 py-10 lg:flex lg:flex-col xl:px-14">
-        <PanelBackdrop />
+    <div {...scene} className="surface-hero min-h-dvh">
+      <Backdrop />
 
-        <Link to="/" className="group self-start rounded-lg" aria-label="EcoMap home">
-          <Logo tone="light" />
-        </Link>
-
-        <div className="my-auto w-full max-w-lg py-12">
-          <div key={mode} className="animate-slide-up">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-sun-300 opacity-75" />
-                <span className="relative inline-flex size-2 rounded-full bg-sun-300" />
-              </span>
-              {copy.eyebrow}
-            </p>
-            <h2 className="mt-4 text-4xl leading-[1.08] font-extrabold tracking-tight text-white xl:text-5xl">
-              {copy.lead} <span className="block text-sun-200">{copy.accent}</span>
-            </h2>
-            <p className="mt-4 max-w-md leading-7 text-white/90">{copy.text}</p>
-          </div>
-
-          <JourneyShowcase className="mt-14 max-w-md" />
-        </div>
-
-        <div className="space-y-4">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-white/90">
-            {TRUST.map((item) => (
-              <li key={item.label} className="inline-flex items-center gap-1.5">
-                <item.icon aria-hidden="true" className="size-4 text-sun-200" />
-                {item.label}
-              </li>
-            ))}
-          </ul>
-          <p className="w-fit rounded-xl bg-forest-950/30 px-3 py-2 text-xs text-white/90 backdrop-blur-sm">
-            EcoMap is not an emergency dispatch service. For emergencies, contact local emergency hotlines.
-          </p>
-        </div>
-      </aside>
-
-      <main className="relative isolate flex min-w-0 flex-col px-4 pt-5 pb-10 sm:px-8">
-        <div aria-hidden="true" className="surface-hero absolute inset-x-0 top-0 -z-10 h-60 rounded-b-[2.5rem] lg:hidden">
-          <Scenery sun={false} className="absolute inset-x-0 bottom-0 h-40 w-full" />
-        </div>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden lg:block">
-          <div className="absolute -top-24 -right-24 size-96 animate-float-slow rounded-full bg-sun-200/40 blur-3xl" />
-          <div className="absolute -bottom-24 -left-16 size-96 rounded-full bg-brand-200/40 blur-3xl" />
-          <div className="bg-dots absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_65%)]" />
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="group rounded-lg lg:hidden" aria-label="EcoMap home">
+      <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
+        <header className="flex items-center justify-between gap-3 py-4">
+          <Link to="/" className="group rounded-lg" aria-label="EcoMap home">
             <Logo tone="light" showTagline="sm" />
           </Link>
           <Link
             to="/"
-            className="group/back ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap text-white/90 transition-colors hover:bg-white/15 hover:text-white lg:text-ink-soft lg:hover:bg-brand-50 lg:hover:text-brand-700"
+            className="group/back inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap text-white/90 ring-1 ring-white/20 transition-colors ring-inset hover:bg-white/15 hover:text-white"
           >
             <ArrowLeft aria-hidden="true" className="size-4 transition-transform group-hover/back:-translate-x-0.5" />
             Back to home
           </Link>
-        </div>
+        </header>
 
-        <div className="flex flex-1 items-start justify-center pt-6 lg:items-center lg:py-10">
-          <div className="w-full max-w-md animate-page-in">
-            <div {...card} className="spotlight rounded-[1.5rem] shadow-[0_30px_60px_-28px_rgb(6_61_51/0.45)]">
-              <div className="rounded-[calc(1.5rem-1px)] bg-white p-5 sm:p-8">
-                <AuthTabs mode={mode} search={search} />
-                <div key={mode} className="mt-7 animate-page-in">
+        <div className="grid flex-1 place-items-center py-2 lg:py-4">
+          <div
+            {...card}
+            className="spotlight w-full max-w-md animate-page-in rounded-[2rem] shadow-[0_40px_80px_-32px_rgb(3_43_36/0.65)] lg:max-w-4xl"
+          >
+            <div className="grid overflow-hidden rounded-[calc(2rem-1px)] bg-white text-ink lg:min-h-[35rem] lg:grid-cols-2">
+              <main className={clsx('min-w-0 p-5 sm:p-8 lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-10', SLIDE, mode === 'register' && 'lg:translate-x-full')}>
+                <AuthTabs mode={mode} search={search} className="mb-6 lg:hidden" />
+                <div key={mode} className={clsx(mode === 'register' ? 'animate-step-forward' : 'animate-step-back', 'lg:animate-swap-in')}>
                   <Outlet />
                 </div>
-              </div>
+              </main>
+              <SlidePanel mode={mode} search={search} />
             </div>
           </div>
         </div>
-      </main>
+
+        <footer className="py-4">
+          <p className="mx-auto w-fit max-w-full rounded-xl bg-forest-950/30 px-3 py-2 text-center text-xs text-white/90 backdrop-blur-sm">
+            EcoMap is not an emergency dispatch service. For emergencies, contact local emergency hotlines.
+          </p>
+        </footer>
+      </div>
     </div>
   )
 }

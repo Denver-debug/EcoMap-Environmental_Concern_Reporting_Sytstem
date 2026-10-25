@@ -86,8 +86,12 @@ export function ProfilePage() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ProfileForm />
-        <PasswordForm />
+        <Card title="Profile" description="How MENRO personnel see you. Public leaderboards show only your first name and last initial.">
+          <ProfileForm />
+        </Card>
+        <Card title="Password">
+          <PasswordForm />
+        </Card>
       </div>
     </div>
   )

@@ -80,7 +80,7 @@ export function ConcernListPage({ preset = 'all' }) {
 
   const concerns = useQuery({
     queryKey: ['menro', 'concerns', query],
-    queryFn: () => api.get('/menro/concerns', query),
+    queryFn: ({ signal }) => api.get('/menro/concerns', query, { signal }),
     enabled: Boolean(municipality?.id),
     placeholderData: keepPreviousData,
   })

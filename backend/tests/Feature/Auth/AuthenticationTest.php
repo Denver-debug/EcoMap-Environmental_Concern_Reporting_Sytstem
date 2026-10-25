@@ -4,6 +4,8 @@ use App\Enums\RoleSlug;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 describe('register', function () {
     it('creates a community account and signs it in', function () {
@@ -79,6 +81,67 @@ describe('register', function () {
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['name', 'email', 'password', 'municipality_id']);
     });
+
+    it('rejects a municipality that does not exist with 422', function () {
+        $this->postJson(route('api.auth.register'), [
+            'name' => 'Ana Reyes',
+            'email' => 'ana@example.com',
+            'password' => 'secret-password',
+            'password_confirmation' => 'secret-password',
+            'municipality_id' => 999_999,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['municipality_id' => 'Choose a municipality that is currently served by EcoMap.']);
+    });
+
+    it('rejects an email that is already registered', function () {
+        ['municipality' => $municipality] = createTenant();
+        User::factory()->create(['email' => 'ana@example.com']);
+
+        $this->postJson(route('api.auth.register'), [
+            'name' => 'Ana Reyes',
+            'email' => 'ana@example.com',
+            'password' => 'secret-password',
+            'password_confirmation' => 'secret-password',
+            'municipality_id' => $municipality->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['email']);
+
+        expect(User::query()->where('email', 'ana@example.com')->count())->toBeOne();
+    });
+
+    it('stores the password hashed', function () {
+        ['municipality' => $municipality] = createTenant();
+
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
+            'name' => 'Ana Reyes',
+            'email' => 'ana@example.com',
+            'password' => 'secret-password',
+            'password_confirmation' => 'secret-password',
+            'municipality_id' => $municipality->id,
+        ])->assertCreated()->assertJsonMissingPath('data.password');
+
+        $stored = User::query()->where('email', 'ana@example.com')->value('password');
+        expect($stored)->not->toBe('secret-password')
+            ->and(Hash::check('secret-password', $stored))->toBeTrue();
+    });
+
+    it('lets a new account sign in again with its municipality', function () {
+        ['municipality' => $municipality] = createTenant();
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
+            'name' => 'Ana Reyes',
+            'email' => 'ana@example.com',
+            'password' => 'secret-password',
+            'password_confirmation' => 'secret-password',
+            'municipality_id' => $municipality->id,
+        ])->assertCreated();
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.logout'))->assertNoContent();
+
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.login'), [
+            'email' => 'ana@example.com',
+            'password' => 'secret-password',
+        ])->assertOk()
+            ->assertJsonPath('data.home', 'community')
+            ->assertJsonPath('data.municipality.id', $municipality->id);
+    });
 });
 
 describe('login', function () {
@@ -100,6 +163,21 @@ describe('login', function () {
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.login'), [
             'email' => 'ana@example.com',
             'password' => 'wrong-password',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+
+        $this->assertGuest('web');
+    });
+
+    it('requires an email and password', function () {
+        $this->postJson(route('api.auth.login'), [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email', 'password']);
+    });
+
+    it('gives an unknown email the same answer as a wrong password', function () {
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.login'), [
+            'email' => 'nobody@example.com',
+            'password' => 'password',
         ])->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
 
         $this->assertGuest('web');
@@ -130,6 +208,33 @@ describe('session', function () {
         $this->assertGuest('web');
     });
 
+    it('keeps the session cookie signed in until sign-out invalidates it', function () {
+        User::factory()->community()->create(['email' => 'ana@example.com']);
+        $name = config('session.cookie');
+
+        $session = $this->withHeaders(spaHeaders())
+            ->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'password'])
+            ->assertOk()
+            ->getCookie($name)
+            ?->getValue();
+
+        // Forget the in-memory user before each request, as a fresh server
+        // request would, so only the session cookie carries the sign-in.
+        $request = function () use ($name, $session) {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withHeaders(spaHeaders())->withCookie($name, (string) $session);
+        };
+
+        $request()->getJson(route('api.auth.me'))->assertOk()->assertJsonPath('data.email', 'ana@example.com');
+        $request()->postJson(route('api.auth.logout'))->assertNoContent();
+        $request()->getJson(route('api.auth.me'))->assertUnauthorized();
+    });
+
+    it('rejects guests on protected endpoints with 401', function (string $route) {
+        $this->getJson(route($route))->assertUnauthorized();
+    })->with(['api.reports.index', 'api.gamification.summary', 'api.admin.users.index', 'api.menro.dashboard', 'api.district.overview']);
+
     it('returns 403 and signs out a user suspended mid-session', function () {
         $user = User::factory()->suspended()->create();
 
@@ -151,5 +256,19 @@ describe('session', function () {
             ->assertJsonPath('data.default_municipality_id', null)
             ->assertJsonCount(1, 'data.staff_municipalities')
             ->assertJsonPath('data.staff_municipalities.0.id', $municipality->id);
+    });
+
+    it('loads only the municipality and barangay fields the session needs', function () {
+        ['municipality' => $municipality, 'barangay' => $barangay] = createTenant();
+        $user = User::factory()->community($municipality, $barangay)->create();
+
+        DB::enableQueryLog();
+        $this->actingAs($user)->getJson(route('api.auth.me'))
+            ->assertOk()
+            ->assertJsonPath('data.municipality.id', $municipality->id)
+            ->assertJsonPath('data.municipality.timezone', $municipality->timezone)
+            ->assertJsonPath('data.barangay.name', $barangay->name);
+
+        expect(collect(DB::getQueryLog())->pluck('query'))->each->not->toMatch('/select\s+\*\s+from\s+["`](municipalities|barangays)["`]/i');
     });
 });

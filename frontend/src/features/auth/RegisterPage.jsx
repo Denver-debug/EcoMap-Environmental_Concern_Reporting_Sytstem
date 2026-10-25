@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ArrowLeft, ArrowRight, Check, CircleCheck, EyeOff, Landmark, Mail, MapPin, MapPinned, Phone, Send, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CircleCheck, EyeOff, Landmark, Mail, MapPin, MapPinned, Phone, RefreshCw, Send, ShieldCheck, UserRound } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Notice, Skeleton } from '../../components/ui/feedback'
 import { PasswordField, SelectField, TextField } from '../../components/ui/inputs'
@@ -152,11 +152,14 @@ function MunicipalityPicker({ query, value, onChange, error }) {
 
   if (query.isError) {
     return (
-      <Notice tone="danger" title="Municipalities could not be loaded">
-        <button type="button" onClick={() => query.refetch()} className="font-semibold underline underline-offset-2">
-          Try again
-        </button>
-      </Notice>
+      <div role="alert">
+        <Notice tone="danger" title="Municipalities could not be loaded">
+          <p>{query.error?.message}</p>
+          <Button variant="secondary" size="sm" icon={RefreshCw} className="mt-2" loading={query.isFetching} onClick={() => query.refetch()}>
+            Try again
+          </Button>
+        </Notice>
+      </div>
     )
   }
 
@@ -388,17 +391,16 @@ export function RegisterPage() {
   return (
     <div>
       <p className="eyebrow">Community account</p>
-      <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">Create your account</h1>
-      <p className="mt-1.5 text-sm text-muted">Three quick steps to start reporting concerns to your MENRO office.</p>
+      <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">Create your account</h1>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <Stepper step={step} onSelect={(index) => index < step && goTo(index)} />
       </div>
 
       <form
         onSubmit={handleSubmit}
         onAnimationEnd={(event) => event.target === event.currentTarget && setShaking(false)}
-        className={clsx('mt-6', shaking && 'animate-shake')}
+        className={clsx('mt-5', shaking && 'animate-shake')}
         noValidate
       >
         {failure && (
@@ -417,14 +419,14 @@ export function RegisterPage() {
             className={clsx('min-w-0', index === step && (direction === 'back' ? 'animate-step-back' : 'animate-step-forward'))}
           >
             <legend className="flex items-center gap-2 font-display text-base font-bold text-ink">
-              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-brand-50 to-lagoon-100 text-brand-700">
-                <item.icon aria-hidden="true" className="size-4" />
+              <span className="inline-flex size-6 items-center justify-center rounded-md bg-gradient-to-br from-brand-50 to-lagoon-100 text-brand-700">
+                <item.icon aria-hidden="true" className="size-3.5" />
               </span>
               {item.heading}
             </legend>
-            <p className="mt-1 text-sm text-muted">{item.description}</p>
+            <p className="mt-0.5 text-xs text-muted">{item.description}</p>
 
-            <div className="mt-5 space-y-4">
+            <div className="mt-4 space-y-3.5">
               {index === 0 && (
                 <>
                   <TextField
@@ -473,8 +475,20 @@ export function RegisterPage() {
                   <SelectField
                     label="Barangay"
                     icon={MapPin}
-                    hint={values.municipality_id ? 'Optional. Helps MENRO spot recurring concerns.' : undefined}
-                    placeholder={values.municipality_id ? (barangays.isLoading ? 'Loading…' : 'Select barangay') : 'Choose a municipality first'}
+                    hint={
+                      barangays.isError ? (
+                        <span className="text-danger-700">
+                          Barangays could not be loaded. You can continue without one or{' '}
+                          <button type="button" onClick={() => barangays.refetch()} className="font-semibold underline underline-offset-2">
+                            try again
+                          </button>
+                          .
+                        </span>
+                      ) : values.municipality_id ? (
+                        'Optional. Helps MENRO spot recurring concerns.'
+                      ) : undefined
+                    }
+                    placeholder={values.municipality_id ? (barangays.isLoading ? 'Loading…' : barangays.isError ? 'Barangays unavailable' : 'Select barangay') : 'Choose a municipality first'}
                     disabled={!values.municipality_id}
                     options={(barangays.data ?? []).map((barangay) => ({ value: barangay.id, label: barangay.name }))}
                     value={values.barangay_id}
@@ -541,7 +555,7 @@ export function RegisterPage() {
           </fieldset>
         ))}
 
-        <div className="mt-6 flex gap-3">
+        <div className="mt-5 flex gap-3">
           {step > 0 && (
             <Button variant="secondary" size="lg" icon={ArrowLeft} onClick={() => goTo(step - 1)} disabled={submitting}>
               Back
@@ -552,13 +566,6 @@ export function RegisterPage() {
           </Button>
         </div>
       </form>
-
-      <p className="mt-6 text-center text-sm text-muted">
-        Already registered?{' '}
-        <Link to="/login" className="font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline">
-          Sign in
-        </Link>
-      </p>
     </div>
   )
 }

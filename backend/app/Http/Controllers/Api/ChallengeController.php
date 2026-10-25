@@ -45,7 +45,7 @@ class ChallengeController extends Controller
             ->where(fn (Builder $open) => $open
                 ->where('scope', ChallengeScope::Platform)
                 ->when($user->municipality_id !== null, fn (Builder $local) => $local->orWhere('municipality_id', $user->municipality_id)))
-            ->with(['municipality', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'participations' => fn ($participation) => $participation->where('user_id', $user->id)])
+            ->with(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'participations' => fn ($participation) => $participation->where('user_id', $user->id)])
             ->withCount('participations');
 
         match ($request->string('filter', 'all')->toString()) {
@@ -75,7 +75,7 @@ class ChallengeController extends Controller
         $user = $request->user();
         abort_unless(Gate::allows('participate', $challenge), 404);
 
-        $challenge->load(['municipality', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'participations' => fn ($participation) => $participation->where('user_id', $user->id)])
+        $challenge->load(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'participations' => fn ($participation) => $participation->where('user_id', $user->id)])
             ->loadCount('participations');
 
         $leaders = $challenge->participations()

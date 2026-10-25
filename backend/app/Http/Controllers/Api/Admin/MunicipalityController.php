@@ -30,6 +30,7 @@ class MunicipalityController extends Controller
         Gate::authorize('manage-platform');
 
         $municipalities = Municipality::query()
+            ->withoutBoundary()
             ->with(['province', 'district', 'office'])
             ->withCount(['barangays', 'concerns'])
             ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', '%'.addcslashes($request->string('search')->toString(), '%_\\').'%'))

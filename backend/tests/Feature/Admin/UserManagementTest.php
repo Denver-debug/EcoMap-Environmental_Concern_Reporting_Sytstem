@@ -2,6 +2,7 @@
 
 use App\Enums\RoleSlug;
 use App\Models\ActivityLog;
+use App\Models\Municipality;
 use App\Models\RoleAssignment;
 use App\Models\User;
 
@@ -64,6 +65,38 @@ it('prevents granting roles to existing users beyond the actor\'s authority', fu
     expect($resident->fresh()->hasRole(RoleSlug::MenroStaff))->toBeTrue()
         ->and($resident->fresh()->hasRole(RoleSlug::SystemAdmin))->toBeFalse();
 });
+
+it('lets a system administrator create a community account in an active municipality', function () {
+    $barangay = $this->municipality->barangays()->sole();
+
+    $this->actingAs($this->systemAdmin)->postJson(route('api.admin.users.store'), accountPayload([
+        'role' => 'community',
+        'menro_office_id' => null,
+        'municipality_id' => $this->municipality->id,
+        'barangay_id' => $barangay->id,
+    ]))->assertCreated()
+        ->assertJsonPath('data.roles.0.slug', 'community')
+        ->assertJsonPath('data.municipality.id', $this->municipality->id)
+        ->assertJsonPath('data.barangay.id', $barangay->id);
+
+    $resident = User::query()->where('email', 'joel@example.org')->sole();
+    expect($resident->municipality_id)->toBe($this->municipality->id)
+        ->and($resident->roleSlugs())->toBe([RoleSlug::Community]);
+});
+
+it('requires an active municipality for community accounts', function (?int $municipalityId) {
+    $this->actingAs($this->systemAdmin)->postJson(route('api.admin.users.store'), accountPayload([
+        'role' => 'community',
+        'menro_office_id' => null,
+        'municipality_id' => $municipalityId,
+    ]))->assertUnprocessable()->assertJsonValidationErrors(['municipality_id']);
+
+    expect(User::query()->where('email', 'joel@example.org')->exists())->toBeFalse();
+})->with([
+    'missing' => [null],
+    'not onboarded' => [fn () => Municipality::factory()->inactive()->create()->id],
+    'nonexistent' => [999_999],
+]);
 
 it('requires an office for office roles', function () {
     $this->actingAs($this->systemAdmin)->postJson(route('api.admin.users.store'), accountPayload(['menro_office_id' => null]))

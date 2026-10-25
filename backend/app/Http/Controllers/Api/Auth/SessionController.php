@@ -45,7 +45,7 @@ class SessionController extends Controller
         $user->forceFill(['last_login_at' => now()])->save();
         $activity->log('user.logged_in', $user, [], $user, $user->municipality_id);
 
-        return new CurrentUserResource($user->load(['municipality', 'barangay']));
+        return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
     }
 
     /**

@@ -89,7 +89,7 @@ class GamificationController extends Controller
         $municipalityId = $request->filled('municipality_id')
             ? $request->integer('municipality_id')
             : ($user->municipality_id ?? Municipality::query()->where('slug', config('ecomap.default_municipality_slug'))->value('id'));
-        $municipality = is_numeric($municipalityId) ? Municipality::query()->find((int) $municipalityId) : null;
+        $municipality = is_numeric($municipalityId) ? Municipality::query()->find((int) $municipalityId, ['id', 'name']) : null;
         abort_if($municipality === null, 404, 'No municipality is available for this leaderboard.');
 
         $type = $validated['type'] ?? 'individual';

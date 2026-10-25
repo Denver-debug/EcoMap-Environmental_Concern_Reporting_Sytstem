@@ -59,12 +59,14 @@ export function MunicipalityMap({
   focus,
   children,
 }) {
-  const center = useMemo(() => {
-    if (focus) return [focus.lat, focus.lng]
-    if (config?.center) return [config.center.lat, config.center.lng]
-    if (markers.length) return [markers[0].lat, markers[0].lng]
-    return FALLBACK_CENTER
-  }, [config, markers, focus])
+  // Keyed on the coordinates, not the arrays, so refreshed markers do not
+  // re-center the map (and reload tiles) after the user has panned.
+  const centerLat = focus?.lat ?? config?.center?.lat ?? markers[0]?.lat
+  const centerLng = focus?.lng ?? config?.center?.lng ?? markers[0]?.lng
+  const center = useMemo(
+    () => (centerLat != null && centerLng != null ? [centerLat, centerLng] : FALLBACK_CENTER),
+    [centerLat, centerLng],
+  )
 
   const zoom = focus ? 15 : config?.center ? (config.default_zoom ?? 13) : markers.length ? 13 : 6
   const boundaryKey = useMemo(() => (config?.boundary ? JSON.stringify(config.boundary).length : 0), [config])
@@ -74,6 +76,8 @@ export function MunicipalityMap({
       <MapContainer
         center={center}
         zoom={zoom}
+        // One canvas instead of an SVG element per marker; up to 1000 markers.
+        preferCanvas
         scrollWheelZoom={false}
         dragging={interactive}
         touchZoom={interactive}

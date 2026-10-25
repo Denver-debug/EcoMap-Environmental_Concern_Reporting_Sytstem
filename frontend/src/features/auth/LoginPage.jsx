@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { ArrowRight, Check, ChevronDown, FlaskConical, HardHat, Landmark, Mail, Moon, Settings, ShieldCheck, Sun, Sunrise, Users } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Notice } from '../../components/ui/feedback'
 import { Checkbox, PasswordField, TextField } from '../../components/ui/inputs'
@@ -59,13 +59,13 @@ export function LoginPage() {
         <hello.icon aria-hidden="true" className="size-4 text-sun-600" />
         {hello.text}
       </p>
-      <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome back</h1>
-      <p className="mt-1.5 text-sm text-muted">Sign in to report concerns and follow your MENRO office&apos;s response.</p>
+      <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">Welcome back</h1>
+      <p className="mt-1 text-sm text-muted">Sign in to report concerns and follow your MENRO office&apos;s response.</p>
 
       <form
         onSubmit={handleSubmit}
         onAnimationEnd={(event) => event.target === event.currentTarget && setShaking(false)}
-        className={clsx('mt-6 space-y-4', shaking && 'animate-shake')}
+        className={clsx('mt-5 space-y-3.5', shaking && 'animate-shake')}
         noValidate
       >
         {error && !error.field?.('email') && <Notice tone="danger">{error.message}</Notice>}
@@ -97,15 +97,8 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-muted">
-        New to EcoMap?{' '}
-        <Link to="/register" className="font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline">
-          Create a community account
-        </Link>
-      </p>
-
       {import.meta.env.DEV && (
-        <details className="accordion group/demo mt-6 rounded-2xl border border-dashed border-line-strong bg-canvas-raised text-sm">
+        <details className="accordion group/demo mt-5 rounded-2xl border border-dashed border-line-strong bg-canvas-raised text-sm">
           <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl p-3 [&::-webkit-details-marker]:hidden">
             <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-lagoon-600 shadow-sm ring-1 ring-line">
               <FlaskConical aria-hidden="true" className="size-4.5" />

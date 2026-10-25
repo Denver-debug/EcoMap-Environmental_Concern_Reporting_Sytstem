@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, CircleCheck, Lock, Mail, MapPin, Phone, RotateCcw, TriangleAlert, UserRound } from 'lucide-react'
+import clsx from 'clsx'
+import { ArrowLeft, ArrowRight, CircleCheck, Lock, Mail, Phone, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
+import { Avatar } from '../../components/ui/brand'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { FileDropzone } from '../../components/ui/FileDropzone'
@@ -433,7 +435,7 @@ function PriorityControl({ concern }) {
 
   return (
     <Button
-      variant={high ? 'secondary' : 'ghost'}
+      variant="secondary"
       size="sm"
       icon={TriangleAlert}
       loading={action.isPending}
@@ -444,6 +446,76 @@ function PriorityControl({ concern }) {
   )
 }
 
+/** What the resident submitted: photos beside the description once the card is wide enough. */
+function ReportDetails({ concern, photos, timeZone }) {
+  const place = [concern.barangay && `Brgy. ${concern.barangay.name}`, concern.municipality.name].filter(Boolean).join(', ')
+
+  return (
+    <Card title="Report details" bodyClassName="@container">
+      <div className={clsx('grid grid-cols-1 gap-5', photos.length > 0 && '@lg:grid-cols-2')}>
+        {photos.length > 0 && <EvidenceGallery items={photos} timeZone={timeZone} label="Report photo" columns={photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} />}
+        <div className="min-w-0">
+          <p className="text-sm leading-6 break-words whitespace-pre-line text-ink-soft">{concern.description}</p>
+          <dl className="mt-4 grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-x-4 gap-y-2.5 border-t border-line pt-4 text-sm">
+            <dt className="text-muted">Submitted</dt>
+            <dd className="text-ink">{formatDateTime(concern.submitted_at, timeZone, { withYear: true })}</dd>
+            <dt className="text-muted">Location</dt>
+            <dd className="break-words text-ink">{place}</dd>
+            {concern.location_description && (
+              <>
+                <dt className="text-muted">Location details</dt>
+                <dd className="break-words text-ink">{concern.location_description}</dd>
+              </>
+            )}
+            <dt className="text-muted">Pinned by</dt>
+            <dd className="text-ink">{concern.location_source === 'gps' ? 'Device location' : 'Placed on map'}</dd>
+            {concern.duplicate_of && (
+              <>
+                <dt className="text-muted">Duplicate of</dt>
+                <dd>
+                  <Link to={`/menro/concerns/${concern.duplicate_of.id}`} className="font-mono font-semibold text-brand-700 hover:underline">
+                    {concern.duplicate_of.reference}
+                  </Link>
+                </dd>
+              </>
+            )}
+          </dl>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function ReporterCard({ reporter }) {
+  return (
+    <Card title="Reporter" description="Visible to authorized MENRO personnel only">
+      <div className="flex items-start gap-3">
+        <Avatar name={reporter.name} />
+        <div className="min-w-0 space-y-1 text-sm">
+          <p className="pt-0.5 font-semibold text-ink">{reporter.name}</p>
+          {reporter.email && (
+            <a href={`mailto:${reporter.email}`} className="flex items-center gap-2 break-all text-muted hover:text-brand-700">
+              <Mail aria-hidden="true" className="size-4 shrink-0" />
+              {reporter.email}
+            </a>
+          )}
+          {reporter.phone && (
+            <a href={`tel:${reporter.phone}`} className="flex items-center gap-2 text-muted hover:text-brand-700">
+              <Phone aria-hidden="true" className="size-4 shrink-0" />
+              {reporter.phone}
+            </a>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * One report's workspace: the record on the left (details, activity,
+ * history) and a rail on the right with the actions open to this user,
+ * then the reporter and the map.
+ */
 export function ConcernWorkspacePage() {
   const { id } = useParams()
   const concern = useQuery({
@@ -463,6 +535,7 @@ export function ConcernWorkspacePage() {
   const workPhotos = data.evidence.filter((item) => item.purpose !== 'report')
   const verificationActions = ['start_verification', 'verify', 'reject', 'mark_duplicate'].filter((action) => actions.includes(action))
   const showAssignment = ['verified', 'assigned', 'in_progress', 'resolved'].includes(data.status.value)
+  const verifying = data.status.value === 'submitted' || data.status.value === 'under_verification'
 
   return (
     <div className="space-y-5">
@@ -473,12 +546,32 @@ export function ConcernWorkspacePage() {
 
       <header className="space-y-1">
         <DemoBanner show={data.is_demo} scope={`${data.municipality.name} coverage enforced`} />
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.7rem]">
-          {data.status.value === 'submitted' || data.status.value === 'under_verification' ? 'Verification' : 'Response & resolution'}
-        </h1>
-        <p className="flex items-center gap-1.5 text-sm text-muted">
-          {data.office_name} · <Lock aria-hidden="true" className="size-3.5" /> Locked to {data.municipality.name}
-        </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="eyebrow">
+              {verifying ? 'Verification' : 'Response & resolution'} · <span className="font-mono tracking-normal normal-case">{data.reference}</span>
+            </p>
+            <h1 className="mt-1 text-2xl leading-tight font-bold tracking-tight sm:text-[1.75rem]">{data.category.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
+              <StatusBadge status={data.status} />
+              {data.priority === 'high' && (
+                <Badge tone="attention">
+                  <TriangleAlert aria-hidden="true" className="mr-0.5 inline size-3" />
+                  High priority
+                </Badge>
+              )}
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+                {data.office_name} · Locked to {data.municipality.name}
+              </span>
+            </div>
+          </div>
+          {actions.includes('set_priority') && (
+            <div className="shrink-0">
+              <PriorityControl concern={data} />
+            </div>
+          )}
+        </div>
       </header>
 
       {data.status.value === 'in_progress' && (
@@ -487,92 +580,10 @@ export function ConcernWorkspacePage() {
         </Notice>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-5">
-          <Card>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-sm text-muted">{data.reference}</p>
-              {data.priority === 'high' && <Badge tone="attention">High priority</Badge>}
-            </div>
-            <div className="mt-2">
-              <StatusBadge status={data.status} />
-            </div>
-            <h2 className="mt-2 text-xl font-semibold">{data.category.name}</h2>
-            <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
-              <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <span className="min-w-0 break-words">
-                {data.barangay ? `Brgy. ${data.barangay.name}, ` : ''}
-                {data.municipality.name}
-                {data.location_description ? ` · ${data.location_description}` : ''}
-              </span>
-            </p>
-            {reportPhotos.length > 0 && (
-              <div className="mt-3">
-                <EvidenceGallery items={reportPhotos} timeZone={timeZone} label="Report photo" columns="grid-cols-1 sm:grid-cols-2" />
-              </div>
-            )}
-            <p className="mt-3 text-sm leading-6 break-words whitespace-pre-line text-ink-soft">{data.description}</p>
-            <p className="mt-2 text-xs text-muted">
-              Submitted {formatDateTime(data.submitted_at, timeZone, { withYear: true })} · {data.location_source === 'gps' ? 'Device location' : 'Placed on map'}
-            </p>
-            {data.reporter && (
-              <div className="mt-3 space-y-1 rounded-lg bg-canvas-raised p-3 text-sm">
-                <p className="flex items-center gap-2 font-semibold text-ink">
-                  <UserRound aria-hidden="true" className="size-4 text-muted" />
-                  {data.reporter.name}
-                </p>
-                {data.reporter.email && (
-                  <p className="flex items-center gap-2 break-all text-muted">
-                    <Mail aria-hidden="true" className="size-4 shrink-0" />
-                    {data.reporter.email}
-                  </p>
-                )}
-                {data.reporter.phone && (
-                  <p className="flex items-center gap-2 text-muted">
-                    <Phone aria-hidden="true" className="size-4 shrink-0" />
-                    {data.reporter.phone}
-                  </p>
-                )}
-              </div>
-            )}
-            {actions.includes('set_priority') && (
-              <div className="mt-3">
-                <PriorityControl concern={data} />
-              </div>
-            )}
-            {data.duplicate_of && (
-              <p className="mt-3 text-sm">
-                Duplicate of{' '}
-                <Link to={`/menro/concerns/${data.duplicate_of.id}`} className="font-mono font-semibold text-brand-700 hover:underline">
-                  {data.duplicate_of.reference}
-                </Link>
-              </p>
-            )}
-          </Card>
-
-          <Card title="Location">
-            <MunicipalityMap
-              config={config.data}
-              markers={[{ id: data.id, lat: data.latitude, lng: data.longitude, status: data.status, category: data.category, is_mine: true }]}
-              focus={{ lat: data.latitude, lng: data.longitude }}
-              className="h-56"
-            />
-            <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
-          </Card>
-
-          <Card title="Previous status events">
-            <ReportJourney timeline={data.timeline} currentStatus={data.status.value} points={data.points_awarded} timeZone={timeZone} showActors />
-          </Card>
-        </div>
-
-        <div className="min-w-0 space-y-5">
-          {verificationActions.length > 0 && <VerificationPanel concern={data} actions={actions} points={config.data?.verification_points ?? 0} />}
-          {showAssignment && <AssignmentPanel concern={data} actions={actions} timeZone={timeZone} />}
+          <ReportDetails concern={data} photos={reportPhotos} timeZone={timeZone} />
           {(showAssignment || data.responses.length > 0) && <ResponsePanel concern={data} actions={actions} timeZone={timeZone} />}
-        </div>
-
-        <div className="min-w-0 space-y-5 lg:col-span-2 xl:col-span-1">
-          {actions.includes('resolve') && <ResolutionPanel concern={data} />}
           {data.resolution && (
             <Card title="Resolution">
               <p className="text-sm leading-6 break-words text-ink">{data.resolution.description}</p>
@@ -600,13 +611,32 @@ export function ConcernWorkspacePage() {
               <EvidenceGallery items={workPhotos} timeZone={timeZone} label="Evidence" />
             </Card>
           )}
+          <Card title="Previous status events">
+            <ReportJourney timeline={data.timeline} currentStatus={data.status.value} points={data.points_awarded} timeZone={timeZone} showActors />
+          </Card>
+        </div>
+
+        <aside aria-label="Actions and context" className="min-w-0 space-y-5">
+          {verificationActions.length > 0 && <VerificationPanel concern={data} actions={actions} points={config.data?.verification_points ?? 0} />}
+          {showAssignment && <AssignmentPanel concern={data} actions={actions} timeZone={timeZone} />}
+          {actions.includes('resolve') && <ResolutionPanel concern={data} />}
           {actions.includes('reopen') && <ReopenPanel concern={data} />}
           {!actions.length && (
             <Notice tone="info" title="Read-only">
               You can view this report, but its current status has no actions available to you.
             </Notice>
           )}
-        </div>
+          {data.reporter && <ReporterCard reporter={data.reporter} />}
+          <Card title="Location">
+            <MunicipalityMap
+              config={config.data}
+              markers={[{ id: data.id, lat: data.latitude, lng: data.longitude, status: data.status, category: data.category, is_mine: true }]}
+              focus={{ lat: data.latitude, lng: data.longitude }}
+              className="h-60"
+            />
+            <MapLegend config={config.data} approximate={false} demo={data.is_demo} />
+          </Card>
+        </aside>
       </div>
     </div>
   )

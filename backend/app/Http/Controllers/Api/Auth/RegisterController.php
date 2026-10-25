@@ -34,7 +34,7 @@ class RegisterController extends Controller
             $request->session()->regenerate();
         }
 
-        $user->load(['municipality', 'barangay']);
+        $user->load(CurrentUserResource::RELATIONS);
 
         return (new CurrentUserResource($user))->response()->setStatusCode(201);
     }

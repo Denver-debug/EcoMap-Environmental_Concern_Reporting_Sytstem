@@ -31,6 +31,17 @@ class MapController extends Controller
     private const MARKER_LIMIT = 1000;
 
     /**
+     * Columns a marker needs. Descriptions and other text stay out of map
+     * queries, which can return up to MARKER_LIMIT rows.
+     *
+     * @var list<string>
+     */
+    private const MARKER_COLUMNS = [
+        'id', 'reference', 'reporter_id', 'concern_category_id', 'barangay_id',
+        'status', 'latitude', 'longitude', 'submitted_at', 'is_demo',
+    ];
+
+    /**
      * Map configuration: center, zoom, boundary, and barangays. Boundaries are
      * flagged when they are illustrative rather than verified.
      */
@@ -78,7 +89,7 @@ class MapController extends Controller
 
         ConcernFilters::apply($query, $request);
 
-        $markers = $query->latest('submitted_at')->limit(self::MARKER_LIMIT)->get()->map(function (EnvironmentalConcern $concern) use ($user, $precision) {
+        $markers = $query->latest('submitted_at')->limit(self::MARKER_LIMIT)->get(self::MARKER_COLUMNS)->map(function (EnvironmentalConcern $concern) use ($user, $precision) {
             $mine = $concern->reporter_id === $user->id;
 
             return [
@@ -122,7 +133,7 @@ class MapController extends Controller
 
         ConcernFilters::apply($query, $request);
 
-        $markers = $query->latest('submitted_at')->limit(self::MARKER_LIMIT)->get()->map(fn (EnvironmentalConcern $concern) => [
+        $markers = $query->latest('submitted_at')->limit(self::MARKER_LIMIT)->get([...self::MARKER_COLUMNS, 'priority', 'assigned_to_id'])->map(fn (EnvironmentalConcern $concern) => [
             'id' => $concern->id,
             'reference' => $concern->reference,
             'category' => ['id' => $concern->category->id, 'name' => $concern->category->name, 'slug' => $concern->category->slug],
@@ -150,7 +161,7 @@ class MapController extends Controller
             ? $request->integer('municipality_id')
             : ($user->municipality_id ?? Municipality::query()->where('slug', config('ecomap.default_municipality_slug'))->value('id'));
 
-        $municipality = is_numeric($id) ? Municipality::query()->active()->find((int) $id) : null;
+        $municipality = is_numeric($id) ? Municipality::query()->withoutBoundary()->active()->find((int) $id) : null;
         abort_if($municipality === null, 404, 'This municipality is not available on the map.');
 
         return $municipality;

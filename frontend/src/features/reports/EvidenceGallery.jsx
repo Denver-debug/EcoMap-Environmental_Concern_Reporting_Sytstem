@@ -22,7 +22,7 @@ export function EvidenceGallery({ items = [], timeZone, label = 'Photo', columns
               className="group block w-full overflow-hidden rounded-lg bg-canvas ring-1 ring-line focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               <img
-                src={item.url}
+                src={item.thumbnail_url ?? item.url}
                 alt={`${label} ${index + 1}: ${item.purpose_label}`}
                 loading="lazy"
                 className="aspect-[4/3] w-full object-cover transition-transform group-hover:scale-[1.02]"

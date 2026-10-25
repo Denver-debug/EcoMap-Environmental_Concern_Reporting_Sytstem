@@ -28,7 +28,7 @@ class ProfileController extends Controller
             $activity->log('user.profile_updated', $user, ['fields' => $changed], $user, $user->municipality_id);
         }
 
-        return new CurrentUserResource($user->load(['municipality', 'barangay']));
+        return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
     }
 
     public function updatePassword(Request $request, ActivityLogger $activity): Response

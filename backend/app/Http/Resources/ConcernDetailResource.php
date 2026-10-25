@@ -30,7 +30,7 @@ class ConcernDetailResource extends ConcernSummaryResource
      * @var list<string>
      */
     public const RELATIONS = [
-        'category', 'municipality.office', 'barangay', 'reporter', 'assignee', 'duplicateOf:id,reference,status',
+        'category', 'municipality:id,name', 'municipality.office', 'barangay:id,name', 'reporter', 'assignee', 'duplicateOf:id,reference,status',
         'evidence.response', 'statusHistories.changedBy:id,name', 'assignments.assignee:id,name',
         'assignments.assignedBy:id,name', 'responses.responder:id,name', 'resolutions.resolvedBy:id,name',
     ];

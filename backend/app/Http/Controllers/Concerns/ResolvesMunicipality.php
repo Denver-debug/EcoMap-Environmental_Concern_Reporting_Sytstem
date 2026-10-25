@@ -22,7 +22,7 @@ trait ResolvesMunicipality
 
         abort_if($id === null, 403, 'You do not have access to this municipality.');
 
-        return Municipality::query()->with('office')->findOrFail($id);
+        return Municipality::query()->withoutBoundary()->with('office')->findOrFail($id);
     }
 
     /**

@@ -77,11 +77,27 @@ class UserController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
             'phone' => ['nullable', 'string', 'max:40'],
             'password' => ['required', 'string', Password::defaults()],
-            'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
-            'barangay_id' => ['nullable', 'integer', Rule::exists('barangays', 'id')->where('municipality_id', $request->integer('municipality_id'))],
+            // Residents report to the MENRO office of their municipality, so it must be one EcoMap serves.
+            'municipality_id' => [
+                Rule::requiredIf($request->input('role') === RoleSlug::Community->value),
+                'nullable',
+                'integer',
+                Rule::exists('municipalities', 'id')->where('is_active', true),
+            ],
+            'barangay_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('barangays', 'id')
+                    ->where('municipality_id', $request->integer('municipality_id'))
+                    ->where('is_active', true),
+            ],
             'role' => ['required', Rule::enum(RoleSlug::class)],
             'menro_office_id' => ['nullable', 'integer', 'exists:menro_offices,id'],
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
+        ], [
+            'municipality_id.required' => 'Choose the municipality this resident lives in.',
+            'municipality_id.exists' => 'Choose a municipality that is currently served by EcoMap.',
+            'barangay_id.exists' => 'Choose a barangay within the selected municipality.',
         ]);
 
         /** @var User $actor */

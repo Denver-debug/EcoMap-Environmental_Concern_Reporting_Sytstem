@@ -5,6 +5,7 @@
  * - Fetches the CSRF cookie once and sends it back as X-XSRF-TOKEN.
  * - Accepts plain objects (sent as JSON) or FormData (file uploads).
  * - Throws ApiError with Laravel validation errors attached.
+ * - Gives up after 30 s (2 min for uploads) with ApiError 408.
  */
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -24,6 +25,67 @@ export class ApiError extends Error {
   }
 }
 
+const DEFAULT_MESSAGES = {
+  401: 'Your session has ended. Please sign in again.',
+  403: 'You do not have permission to do that.',
+  404: 'We could not find that record.',
+  419: 'Your session expired. Please try again.',
+  422: 'Please check the highlighted fields.',
+  429: 'Too many attempts. Please wait a moment and try again.',
+}
+
+/**
+ * Likely causes, shown in development builds only. The Vite proxy answers
+ * 502 when the Laravel API is not running; Laravel answers 500 when, for
+ * example, MySQL is stopped.
+ */
+const DEVELOPMENT_HINTS = {
+  unreachable: 'Development: the Laravel API did not respond. Start it with `php artisan serve` in backend/.',
+  server: 'Development: see backend/storage/logs/laravel.log (is MySQL running?).',
+}
+
+function withHint(message, hint) {
+  return import.meta.env.DEV ? `${message} ${DEVELOPMENT_HINTS[hint]}` : message
+}
+
+/** The error for a failed request. Server error details are never shown. */
+function failure(status, data) {
+  if (status === 0) return new ApiError(0, withHint('Unable to reach EcoMap. Check your connection and try again.', 'unreachable'))
+  if (status === 408) return new ApiError(408, withHint('EcoMap is taking too long to respond. Please try again.', 'server'))
+  if (status === 502 || status === 504) return new ApiError(status, withHint('EcoMap is temporarily unavailable. Please try again in a moment.', 'unreachable'))
+  if (status === 503) return new ApiError(status, 'EcoMap is temporarily unavailable. Please try again in a moment.')
+  if (status >= 500) return new ApiError(status, withHint('Something went wrong on our side. Please try again.', 'server'))
+
+  const message = status === 404 ? DEFAULT_MESSAGES[404] : (data?.message ?? DEFAULT_MESSAGES[status] ?? 'The request could not be completed.')
+  return new ApiError(status, message, data?.errors ?? {})
+}
+
+/** Longest wait before a request fails, so a stuck request never spins forever. */
+const TIMEOUT_MS = 30_000
+const UPLOAD_TIMEOUT_MS = 120_000
+
+/**
+ * A signal that aborts when the caller's signal does or when `timeout`
+ * passes. Call `clear()` once the response body has been read.
+ */
+function deadline(signal, timeout) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), timeout)
+  const forward = () => controller.abort(signal.reason)
+
+  if (signal?.aborted) forward()
+  else signal?.addEventListener('abort', forward, { once: true })
+
+  return {
+    signal: controller.signal,
+    timedOut: () => controller.signal.reason?.name === 'TimeoutError',
+    clear: () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', forward)
+    },
+  }
+}
+
 let csrfPromise = null
 
 function readCookie(name) {
@@ -33,10 +95,26 @@ function readCookie(name) {
 
 export function ensureCsrfCookie(force = false) {
   if (force || !csrfPromise || !readCookie('XSRF-TOKEN')) {
-    csrfPromise = fetch(`${BASE_URL}/sanctum/csrf-cookie`, {
+    const limit = deadline(undefined, TIMEOUT_MS)
+    const attempt = fetch(`${BASE_URL}/sanctum/csrf-cookie`, {
       credentials: 'include',
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      signal: limit.signal,
     })
+      .then(
+        (response) => {
+          if (!response.ok) throw failure(response.status)
+        },
+        () => {
+          throw failure(limit.timedOut() ? 408 : 0)
+        },
+      )
+      .finally(limit.clear)
+    // A failed attempt is not reused, so the next request tries again.
+    attempt.catch(() => {
+      if (csrfPromise === attempt) csrfPromise = null
+    })
+    csrfPromise = attempt
   }
   return csrfPromise
 }
@@ -56,16 +134,7 @@ function buildQuery(params) {
   return query ? `?${query}` : ''
 }
 
-const DEFAULT_MESSAGES = {
-  401: 'Your session has ended. Please sign in again.',
-  403: 'You do not have permission to do that.',
-  404: 'We could not find that record.',
-  419: 'Your session expired. Please try again.',
-  422: 'Please check the highlighted fields.',
-  429: 'Too many attempts. Please wait a moment and try again.',
-}
-
-async function request(method, path, { body, params, signal, retry = true } = {}) {
+async function request(method, path, { body, params, signal, timeout, retry = true } = {}) {
   const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
   const unsafe = method !== 'GET' && method !== 'HEAD'
 
@@ -83,41 +152,42 @@ async function request(method, path, { body, params, signal, retry = true } = {}
     payload = JSON.stringify(body)
   }
 
-  let response
+  const limit = deadline(signal, timeout ?? (body instanceof FormData ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS))
   try {
-    response = await fetch(`${BASE_URL}/api${path}${buildQuery(params)}`, {
-      method,
-      headers,
-      body: payload,
-      credentials: 'include',
-      signal,
-    })
-  } catch (error) {
-    if (error?.name === 'AbortError') throw error
-    throw new ApiError(0, 'Unable to reach EcoMap. Check your connection and try again.')
+    let response
+    try {
+      response = await fetch(`${BASE_URL}/api${path}${buildQuery(params)}`, {
+        method,
+        headers,
+        body: payload,
+        credentials: 'include',
+        signal: limit.signal,
+      })
+    } catch (error) {
+      if (limit.timedOut()) throw failure(408)
+      if (error?.name === 'AbortError') throw error
+      throw failure(0)
+    }
+
+    if (response.status === 419 && retry) {
+      await ensureCsrfCookie(true)
+      return request(method, path, { body, params, signal, timeout, retry: false })
+    }
+
+    if (response.status === 204) return null
+
+    const contentType = response.headers.get('content-type') ?? ''
+    const data = contentType.includes('application/json') ? await response.json().catch(() => null) : null
+
+    // Reading the body can also be cut short by the deadline or the caller.
+    if (limit.timedOut()) throw failure(408)
+    if (signal?.aborted) throw signal.reason
+    if (!response.ok) throw failure(response.status, data)
+
+    return data
+  } finally {
+    limit.clear()
   }
-
-  if (response.status === 419 && retry) {
-    await ensureCsrfCookie(true)
-    return request(method, path, { body, params, signal, retry: false })
-  }
-
-  if (response.status === 204) return null
-
-  const contentType = response.headers.get('content-type') ?? ''
-  const data = contentType.includes('application/json') ? await response.json().catch(() => null) : null
-
-  if (!response.ok) {
-    const message =
-      response.status >= 500
-        ? 'Something went wrong on our side. Please try again.'
-        : response.status === 404
-          ? DEFAULT_MESSAGES[404]
-          : (data?.message ?? DEFAULT_MESSAGES[response.status] ?? 'The request could not be completed.')
-    throw new ApiError(response.status, message, data?.errors ?? {})
-  }
-
-  return data
 }
 
 export const api = {

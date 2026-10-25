@@ -2,11 +2,16 @@
 
 use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
+use App\Enums\PointTransactionType;
+use App\Models\Barangay;
+use App\Models\Challenge;
 use App\Models\ConcernCategory;
 use App\Models\District;
+use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     ['municipality' => $this->municipality, 'office' => $this->office, 'barangay' => $this->barangay] = createTenant();
@@ -110,6 +115,35 @@ describe('analytics', function () {
             ->assertJsonPath('data.response_times.verification.median_hours', 6);
     });
 
+    it('groups nearby reports into hotspots with their leading barangay and category', function () {
+        ['municipality' => $municipality, 'office' => $office, 'barangay' => $barangay] = createTenant();
+        $second = Barangay::factory()->create(['municipality_id' => $municipality->id]);
+        $water = ConcernCategory::factory()->create(['name' => 'Water Pollution']);
+        $at = fn (Barangay $in, ConcernCategory $category, float $lat, float $lng) => EnvironmentalConcern::factory()
+            ->inBarangay($in)
+            ->create(['concern_category_id' => $category->id, 'latitude' => $lat, 'longitude' => $lng]);
+
+        $at($barangay, $this->category, 12.9709, 121.4790);
+        $at($barangay, $this->category, 12.9711, 121.4791);
+        $at($second, $water, 12.9712, 121.4789);
+        $at($second, $water, 12.9809, 121.4690);
+        $at($second, $this->category, 12.9811, 121.4691);
+        $at($barangay, $water, 12.9600, 121.4600);
+
+        $this->actingAs(User::factory()->menroAdmin($office)->create())
+            ->getJson(route('api.menro.analytics', ['municipality_id' => $municipality->id]))
+            ->assertOk()
+            ->assertJsonCount(2, 'data.hotspots')
+            ->assertJsonPath('data.hotspots.0.count', 3)
+            ->assertJsonPath('data.hotspots.0.lat', 12.9711)
+            ->assertJsonPath('data.hotspots.0.lng', 121.479)
+            ->assertJsonPath('data.hotspots.0.barangay', $barangay->name)
+            ->assertJsonPath('data.hotspots.0.top_category', 'Illegal Dumping')
+            ->assertJsonPath('data.hotspots.1.count', 2)
+            ->assertJsonPath('data.hotspots.1.barangay', $second->name)
+            ->assertJsonPath('data.hotspots.1.top_category', 'Water Pollution');
+    });
+
     it('lets a district administrator view aggregates without exporting', function () {
         $district = District::factory()->create();
         $this->municipality->forceFill(['province_id' => $district->province_id, 'district_id' => $district->id])->save();
@@ -163,6 +197,69 @@ describe('district overview', function () {
 
         expect(collect($response->json('data.municipalities'))->pluck('id'))->not->toContain($this->foreignMunicipality->id)
             ->and($response->getContent())->not->toContain('@');
+    });
+
+    it('reports resolution time, participants, and active challenges per municipality', function () {
+        $district = District::factory()->create();
+        $this->municipality->forceFill(['province_id' => $district->province_id, 'district_id' => $district->id])->save();
+        $districtAdmin = User::factory()->districtAdmin($district)->create();
+
+        EnvironmentalConcern::query()->where('municipality_id', $this->municipality->id)->where('status', ConcernStatus::Resolved)->update([
+            'submitted_at' => now()->subHours(30),
+            'verified_at' => now()->subHours(28),
+            'resolved_at' => now()->subHours(10),
+        ]);
+        $residents = User::factory()->community($this->municipality)->count(2)->create();
+        foreach ([$residents[0], $residents[0], $residents[1]] as $index => $resident) {
+            EcoPointTransaction::query()->create([
+                'user_id' => $resident->id,
+                'municipality_id' => $this->municipality->id,
+                'points' => 25,
+                'type' => PointTransactionType::ReportVerified,
+                'reason' => 'Verified report',
+                'idempotency_key' => "comparison-test:{$index}",
+                'created_at' => now(),
+            ]);
+        }
+        Challenge::factory()->forMunicipality($this->municipality)->active()->create();
+        Challenge::factory()->forMunicipality($this->municipality)->create();
+
+        $row = collect($this->actingAs($districtAdmin)->getJson(route('api.district.overview'))->assertOk()->json('data.municipalities'))
+            ->firstWhere('id', $this->municipality->id);
+
+        expect($row)->toMatchArray([
+            'total' => 11,
+            'pending_verification' => 3,
+            'ongoing' => 4,
+            'resolved' => 3,
+            'not_accepted' => 1,
+            'resolution_rate' => 30.0,
+            'median_resolution_hours' => 20.0,
+            'participants' => 2,
+            'active_challenges' => 1,
+        ]);
+    });
+
+    it('compares municipalities with a fixed number of queries', function () {
+        $district = District::factory()->create();
+        $this->municipality->forceFill(['province_id' => $district->province_id, 'district_id' => $district->id])->save();
+        $districtAdmin = User::factory()->districtAdmin($district)->create();
+
+        $countQueries = function () use ($districtAdmin): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($districtAdmin->fresh())->getJson(route('api.district.overview'))->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $withOne = $countQueries();
+        Municipality::factory()->inDistrict($district)->count(4)->create()->each(
+            fn (Municipality $municipality) => EnvironmentalConcern::factory()->inMunicipality($municipality)->withStatus(ConcernStatus::Resolved)->create(),
+        );
+
+        expect($countQueries())->toBe($withOne);
     });
 
     it('returns 403 to MENRO administrators', function () {
