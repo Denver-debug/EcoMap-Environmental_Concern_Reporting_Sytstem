@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Api\V1;
+namespace App\Http\Requests\Api\V1\Manage;
 
 use App\Enums\ChallengeMetric;
 use App\Enums\ChallengeScope;
@@ -14,21 +14,16 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Validation and scope authorization shared by creating and editing
+ * Validation and scope authorization shared by creating and replacing
  * challenges. Every field is validated on the server.
  */
-class ChallengeRequest extends FormRequest
+abstract class BaseChallengeRequest extends FormRequest
 {
     public function authorize(): bool
     {
         /** @var User $user */
         $user = $this->user();
-        $challenge = $this->route('challenge');
         $scope = ChallengeScope::tryFrom($this->string('scope')->toString());
-
-        if ($challenge instanceof Challenge && ! $user->can('update', $challenge)) {
-            return false;
-        }
 
         // Without a valid scope the validator reports the error instead.
         return $scope === null
@@ -36,12 +31,18 @@ class ChallengeRequest extends FormRequest
     }
 
     /**
+     * Rules for the end of the challenge.
+     *
+     * @return list<string>
+     */
+    abstract protected function endsAtRules(): array;
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         $scope = $this->string('scope')->toString();
-        $isCreate = ! $this->route('challenge') instanceof Challenge;
 
         return [
             'title' => ['required', 'string', 'max:160'],
@@ -64,7 +65,7 @@ class ChallengeRequest extends FormRequest
             'category_ids' => ['nullable', 'array', 'max:50'],
             'category_ids.*' => ['integer', 'distinct', Rule::exists('concern_categories', 'id')->where('is_active', true)],
             'starts_at' => ['required', 'date'],
-            'ends_at' => $isCreate ? ['required', 'date', 'after:starts_at', 'after:now'] : ['required', 'date', 'after:starts_at'],
+            'ends_at' => $this->endsAtRules(),
             'requires_enrollment' => ['required', 'boolean'],
             'metric' => ['required', Rule::enum(ChallengeMetric::class)],
             'target_value' => ['required', 'integer', 'min:1', 'max:1000'],

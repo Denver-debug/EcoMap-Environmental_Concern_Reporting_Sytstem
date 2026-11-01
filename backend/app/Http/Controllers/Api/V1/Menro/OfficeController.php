@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Menro\ReplaceOfficeRequest;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -30,20 +31,12 @@ class OfficeController extends Controller
         return response()->json(['data' => (new MunicipalityResource($municipality->load(['province', 'district', 'office'])->loadCount('barangays')))->resolve($request)]);
     }
 
-    public function update(Request $request, Jurisdiction $jurisdiction, ActivityLogger $activity): JsonResponse
+    public function replace(ReplaceOfficeRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-office');
-
         /** @var User $user */
         $user = $request->user();
-        $municipality = $this->resolveMunicipality($request, $jurisdiction->managedMunicipalityIds($user));
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:160'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:40'],
-            'address' => ['nullable', 'string', 'max:255'],
-        ]);
+        $municipality = $request->municipality();
+        $validated = $request->validated();
 
         $office = $municipality->office()->firstOrCreate([], ['name' => $validated['name']]);
         $office->fill($validated)->save();

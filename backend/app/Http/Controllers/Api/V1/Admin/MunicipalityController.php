@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\ReplaceMunicipalityRequest;
 use App\Http\Requests\Api\V1\Admin\StoreMunicipalityBoundaryRequest;
 use App\Http\Requests\Api\V1\Admin\StoreMunicipalityRequest;
 use App\Http\Resources\V1\MunicipalityResource;
@@ -17,7 +18,6 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -96,16 +96,15 @@ class MunicipalityController extends Controller
      * Update configuration or activate/deactivate. Deactivation hides the
      * municipality from new activity but keeps every historical record.
      */
-    public function update(Request $request, Municipality $municipality, ActivityLogger $activity): MunicipalityResource
+    public function replace(ReplaceMunicipalityRequest $request, Municipality $municipality, ActivityLogger $activity): MunicipalityResource
     {
-        Gate::authorize('manage-platform');
-        $validated = $request->validate($this->rules($request, $municipality));
+        $validated = $request->validated();
 
         /** @var User $actor */
         $actor = $request->user();
 
         DB::transaction(function () use ($validated, $request, $municipality, $actor, $activity) {
-            $municipality->fill($this->municipalityAttributes($validated));
+            $municipality->fill($request->municipalityAttributes());
 
             if ($request->boolean('is_active') && $municipality->onboarded_at === null) {
                 $municipality->onboarded_at = now();
@@ -169,55 +168,6 @@ class MunicipalityController extends Controller
         $activity->log('municipality.boundary_removed', $municipality, [], $actor, $municipality->id);
 
         return new MunicipalityResource($municipality->load(['province', 'district', 'office']));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function rules(Request $request, ?Municipality $municipality = null): array
-    {
-        return [
-            'province_id' => ['required', 'integer', 'exists:provinces,id'],
-            'district_id' => ['nullable', 'integer', Rule::exists('districts', 'id')->where('province_id', $request->integer('province_id'))],
-            'name' => [
-                'required', 'string', 'max:120',
-                Rule::unique('municipalities', 'name')->where('province_id', $request->integer('province_id'))->ignore($municipality?->id),
-            ],
-            'psgc_code' => ['nullable', 'string', 'max:20', Rule::unique('municipalities', 'psgc_code')->ignore($municipality?->id)],
-            'timezone' => ['required', 'timezone:all'],
-            'center_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:center_lng'],
-            'center_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:center_lat'],
-            'default_zoom' => ['required', 'integer', 'between:5,18'],
-            'is_active' => ['required', 'boolean'],
-            'is_demo' => ['sometimes', 'boolean'],
-            'office' => ['required', 'array'],
-            'office.name' => ['required', 'string', 'max:160'],
-            'office.email' => ['nullable', 'email', 'max:255'],
-            'office.phone' => ['nullable', 'string', 'max:40'],
-            'office.address' => ['nullable', 'string', 'max:255'],
-            'barangays' => ['nullable', 'array', 'max:200'],
-            'barangays.*' => ['string', 'max:120'],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     * @return array<string, mixed>
-     */
-    private function municipalityAttributes(array $validated): array
-    {
-        return [
-            'province_id' => $validated['province_id'],
-            'district_id' => $validated['district_id'] ?? null,
-            'name' => $validated['name'],
-            'psgc_code' => $validated['psgc_code'] ?? null,
-            'timezone' => $validated['timezone'],
-            'center_lat' => $validated['center_lat'] ?? null,
-            'center_lng' => $validated['center_lng'] ?? null,
-            'default_zoom' => $validated['default_zoom'],
-            'is_active' => (bool) $validated['is_active'],
-            'is_demo' => (bool) ($validated['is_demo'] ?? false),
-        ];
     }
 
     private function uniqueSlug(string $name): string

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Manage;
 use App\Enums\ChallengeScope;
 use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\ChallengeFilter;
-use App\Http\Requests\Api\V1\ChallengeRequest;
+use App\Http\Requests\Api\V1\Manage\ReplaceChallengeRequest;
 use App\Http\Requests\Api\V1\Manage\StoreChallengeRequest;
 use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
@@ -63,7 +63,7 @@ class ChallengeController extends Controller
         return new ChallengeResource($this->present($challenge->refresh()));
     }
 
-    public function update(ChallengeRequest $request, Challenge $challenge, ChallengeService $challenges): ChallengeResource
+    public function replace(ReplaceChallengeRequest $request, Challenge $challenge, ChallengeService $challenges): ChallengeResource
     {
         /** @var User $user */
         $user = $request->user();

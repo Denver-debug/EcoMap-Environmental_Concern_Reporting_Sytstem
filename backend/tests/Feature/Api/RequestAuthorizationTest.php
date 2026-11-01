@@ -4,6 +4,7 @@ use App\Models\Badge;
 use App\Models\ConcernCategory;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
+use Illuminate\Support\Facades\Hash;
 
 /*
 | Form Requests authorize before they validate, exactly as the inline
@@ -80,4 +81,63 @@ it('validates once the user is allowed to act', function () {
         ->postJson(route('api.admin.badges.store'), ['name' => 'Taken'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['name', 'description', 'criteria_type', 'threshold', 'is_active']);
+});
+
+it('refuses replacing records outside the administrator\'s scope before validating', function () {
+    $foreignStaff = User::factory()->menroStaff($this->foreignOffice)->create();
+
+    $this->actingAs($this->menroAdmin)
+        ->putJson(route('api.admin.users.update', $foreignStaff), [])
+        ->assertForbidden()
+        ->assertExactJson(['message' => 'You are not allowed to manage this account.']);
+
+    $this->actingAs($this->menroAdmin)
+        ->putJson(route('api.menro.office.update', ['municipality_id' => $this->foreignOffice->municipality_id]), [])
+        ->assertForbidden()
+        ->assertExactJson(['message' => 'You do not have access to this municipality.']);
+
+    $this->actingAs($this->menroAdmin)
+        ->putJson(route('api.admin.badges.update', Badge::factory()->create()), [])
+        ->assertForbidden();
+});
+
+describe('password change', function () {
+    it('replaces the password when the current one is confirmed', function () {
+        $user = User::factory()->create(['password' => 'old-password']);
+
+        $this->actingAs($user)->putJson(route('api.profile.password'), [
+            'current_password' => 'old-password',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertNoContent();
+
+        expect(Hash::check('new-password', $user->fresh()->password))->toBeTrue();
+    });
+
+    it('rejects a wrong current password on its own', function () {
+        $user = User::factory()->create(['password' => 'old-password']);
+
+        $this->actingAs($user)->putJson(route('api.profile.password'), [
+            'current_password' => 'wrong-password',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertUnprocessable()->assertExactJson([
+            'message' => 'The current password is incorrect.',
+            'errors' => ['current_password' => ['The current password is incorrect.']],
+        ]);
+    });
+
+    it('reports field errors first, without checking the current password', function () {
+        $user = User::factory()->create(['password' => 'old-password']);
+
+        $this->actingAs($user)->putJson(route('api.profile.password'), [
+            'current_password' => 'wrong-password',
+            'password' => 'new-password',
+            'password_confirmation' => 'different',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['password'])
+            ->assertJsonMissingValidationErrors(['current_password']);
+
+        expect(Hash::check('old-password', $user->fresh()->password))->toBeTrue();
+    });
 });

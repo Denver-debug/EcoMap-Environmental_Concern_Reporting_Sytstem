@@ -80,7 +80,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/auth/me', [CurrentUserController::class, 'show'])->name('api.auth.me');
 
     Route::patch('/profile', [ProfileController::class, 'update'])->name('api.profile.update');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('api.profile.password');
+    Route::put('/profile/password', [ProfileController::class, 'replacePassword'])->name('api.profile.password');
     Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('api.profile.appearance');
 
     // Community reporting: the signed-in user's own reports.
@@ -133,32 +133,32 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/municipalities', [AdminMunicipalityController::class, 'index'])->name('municipalities.index');
         Route::post('/municipalities', [AdminMunicipalityController::class, 'store'])->name('municipalities.store');
         Route::get('/municipalities/{municipality}', [AdminMunicipalityController::class, 'show'])->name('municipalities.show');
-        Route::put('/municipalities/{municipality}', [AdminMunicipalityController::class, 'update'])->name('municipalities.update');
+        Route::put('/municipalities/{municipality}', [AdminMunicipalityController::class, 'replace'])->name('municipalities.update');
         Route::post('/municipalities/{municipality}/boundary', [AdminMunicipalityController::class, 'updateBoundary'])->name('municipalities.boundary.update');
         Route::delete('/municipalities/{municipality}/boundary', [AdminMunicipalityController::class, 'destroyBoundary'])->name('municipalities.boundary.destroy');
 
         Route::get('/municipalities/{municipality}/barangays', [AdminBarangayController::class, 'index'])->name('barangays.index');
         Route::post('/municipalities/{municipality}/barangays', [AdminBarangayController::class, 'store'])->name('barangays.store');
-        Route::put('/barangays/{barangay}', [AdminBarangayController::class, 'update'])->name('barangays.update');
+        Route::put('/barangays/{barangay}', [AdminBarangayController::class, 'replace'])->name('barangays.update');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
-        Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+        Route::put('/users/{user}', [AdminUserController::class, 'replace'])->name('users.update');
         Route::post('/users/{user}/roles', [AdminUserController::class, 'grantRole'])->name('users.roles.store');
         // Scoped: the role assignment must belong to the user in the URL (otherwise 404).
         Route::delete('/users/{user}/roles/{roleAssignment}', [AdminUserController::class, 'revokeRole'])->scopeBindings()->name('users.roles.destroy');
 
         Route::get('/categories', [AdminCategoryController::class, 'index'])->name('categories.index');
         Route::post('/categories', [AdminCategoryController::class, 'store'])->name('categories.store');
-        Route::put('/categories/{category}', [AdminCategoryController::class, 'update'])->name('categories.update');
+        Route::put('/categories/{category}', [AdminCategoryController::class, 'replace'])->name('categories.update');
 
         Route::get('/badges', [AdminBadgeController::class, 'index'])->name('badges.index');
         Route::post('/badges', [AdminBadgeController::class, 'store'])->name('badges.store');
-        Route::put('/badges/{badge}', [AdminBadgeController::class, 'update'])->name('badges.update');
+        Route::put('/badges/{badge}', [AdminBadgeController::class, 'replace'])->name('badges.update');
 
         Route::get('/point-rules', [PointRuleController::class, 'index'])->name('point-rules.index');
-        Route::put('/point-rules', [PointRuleController::class, 'upsert'])->name('point-rules.upsert');
+        Route::put('/point-rules', [PointRuleController::class, 'replace'])->name('point-rules.upsert');
         Route::get('/point-adjustments', [PointRuleController::class, 'adjustments'])->name('point-adjustments.index');
         Route::post('/point-adjustments', [PointRuleController::class, 'adjust'])->name('point-adjustments.store');
 
@@ -176,7 +176,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/challenges', [ManageChallengeController::class, 'index'])->name('challenges.index');
         Route::post('/challenges', [ManageChallengeController::class, 'store'])->name('challenges.store');
         Route::get('/challenges/{challenge}', [ManageChallengeController::class, 'show'])->name('challenges.show');
-        Route::put('/challenges/{challenge}', [ManageChallengeController::class, 'update'])->name('challenges.update');
+        Route::put('/challenges/{challenge}', [ManageChallengeController::class, 'replace'])->name('challenges.update');
         Route::post('/challenges/{challenge}/transitions', [ChallengeActivityController::class, 'transition'])->name('challenges.transitions.store');
         Route::post('/challenges/{challenge}/duplicate', [ChallengeActivityController::class, 'duplicate'])->name('challenges.duplicate');
         Route::get('/challenges/{challenge}/participants', [ChallengeActivityController::class, 'participants'])->name('challenges.participants');
@@ -210,7 +210,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
         Route::get('/residents', [ResidentController::class, 'index'])->name('residents.index');
         Route::get('/office', [OfficeController::class, 'show'])->name('office.show');
-        Route::put('/office', [OfficeController::class, 'update'])->name('office.update');
+        Route::put('/office', [OfficeController::class, 'replace'])->name('office.update');
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
         Route::get('/map', [MapController::class, 'staffConcerns'])->name('map');
         Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');

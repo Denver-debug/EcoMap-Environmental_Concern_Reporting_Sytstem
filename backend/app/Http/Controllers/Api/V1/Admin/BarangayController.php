@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\ReplaceBarangayRequest;
 use App\Http\Requests\Api\V1\Admin\StoreBarangayRequest;
 use App\Http\Resources\V1\BarangayResource;
 use App\Models\Barangay;
@@ -14,7 +15,6 @@ use App\Services\Jurisdiction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -62,18 +62,9 @@ class BarangayController extends Controller
         return response()->json(['data' => BarangayResource::collection($created), 'meta' => ['created' => count($created)]], 201);
     }
 
-    public function update(Request $request, Barangay $barangay, GeoLocator $geo, ActivityLogger $activity): BarangayResource
+    public function replace(ReplaceBarangayRequest $request, Barangay $barangay, GeoLocator $geo, ActivityLogger $activity): BarangayResource
     {
-        $this->authorizeMunicipality($request, $barangay->municipality_id);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120', Rule::unique('barangays', 'name')->where('municipality_id', $barangay->municipality_id)->ignore($barangay->id)],
-            'psgc_code' => ['nullable', 'string', 'max:20', Rule::unique('barangays', 'psgc_code')->ignore($barangay->id)],
-            'centroid_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:centroid_lng'],
-            'centroid_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:centroid_lat'],
-            'is_active' => ['required', 'boolean'],
-            'boundary_geojson' => ['nullable', 'string', 'max:2000000'],
-        ]);
+        $validated = $request->validated();
 
         if (filled($validated['boundary_geojson'] ?? null)) {
             try {

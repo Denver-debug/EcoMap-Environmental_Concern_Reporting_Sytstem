@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Enums\PointEvent;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\ReplacePointRuleRequest;
 use App\Http\Requests\Api\V1\Admin\StorePointAdjustmentRequest;
 use App\Models\EcoPointTransaction;
 use App\Models\Municipality;
@@ -64,16 +65,9 @@ class PointRuleController extends Controller
         ]]);
     }
 
-    public function upsert(Request $request, ActivityLogger $activity): JsonResponse
+    public function replace(ReplacePointRuleRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-office');
-
-        $validated = $request->validate([
-            'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
-            'event' => ['required', Rule::enum(PointEvent::class)],
-            'points' => ['required', 'integer', 'min:0', 'max:500'],
-            'is_active' => ['required', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         /** @var User $user */
         $user = $request->user();

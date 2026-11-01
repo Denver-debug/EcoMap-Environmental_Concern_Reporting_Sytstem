@@ -4,16 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\Appearance;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ReplacePasswordRequest;
 use App\Http\Requests\Api\V1\UpdateProfileRequest;
 use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
 {
@@ -49,19 +47,12 @@ class ProfileController extends Controller
         return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
     }
 
-    public function updatePassword(Request $request, ActivityLogger $activity): Response
+    public function replacePassword(ReplacePasswordRequest $request, ActivityLogger $activity): Response
     {
-        $validated = $request->validate([
-            'current_password' => ['required', 'string'],
-            'password' => ['required', 'confirmed', Password::defaults()],
-        ]);
+        $validated = $request->validated();
 
         /** @var User $user */
         $user = $request->user();
-
-        if (! Hash::check($validated['current_password'], $user->password)) {
-            throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
-        }
 
         $user->forceFill(['password' => $validated['password']])->save();
         $activity->log('user.password_changed', $user, [], $user, $user->municipality_id);

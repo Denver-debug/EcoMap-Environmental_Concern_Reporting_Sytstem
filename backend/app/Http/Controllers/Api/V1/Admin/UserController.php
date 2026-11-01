@@ -6,6 +6,7 @@ use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\UserFilter;
+use App\Http\Requests\Api\V1\Admin\ReplaceUserRequest;
 use App\Http\Requests\Api\V1\Admin\StoreRoleAssignmentRequest;
 use App\Http\Requests\Api\V1\Admin\StoreUserRequest;
 use App\Http\Resources\V1\AdminUserResource;
@@ -22,8 +23,6 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -92,19 +91,9 @@ class UserController extends Controller
         return new AdminUserResource($user->load(['municipality:id,name', 'barangay:id,name']));
     }
 
-    public function update(Request $request, User $user, ActivityLogger $activity): AdminUserResource
+    public function replace(ReplaceUserRequest $request, User $user, ActivityLogger $activity): AdminUserResource
     {
-        $this->authorizeManage($request, $user);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:40'],
-            'status' => ['required', Rule::enum(UserStatus::class)],
-            'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
-            'barangay_id' => ['nullable', 'integer', Rule::exists('barangays', 'id')->where('municipality_id', $request->integer('municipality_id'))],
-            'password' => ['nullable', 'string', Password::defaults()],
-        ]);
+        $validated = $request->validated();
 
         /** @var User $actor */
         $actor = $request->user();

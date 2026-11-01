@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
+
+/**
+ * Validates PUT /profile/password: the signed-in user's new password,
+ * confirmed with the current one.
+ */
+class ReplacePasswordRequest extends FormRequest
+{
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                /** @var User $user */
+                $user = $this->user();
+
+                // Checked only once everything else is valid, so it is reported on its own.
+                if ($validator->errors()->isEmpty() && ! Hash::check($this->string('current_password')->toString(), $user->password)) {
+                    $validator->errors()->add('current_password', 'The current password is incorrect.');
+                }
+            },
+        ];
+    }
+}
