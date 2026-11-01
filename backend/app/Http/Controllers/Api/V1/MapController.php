@@ -12,6 +12,7 @@ use App\Models\Barangay;
 use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
 use App\Services\PointLedger;
 use Illuminate\Database\Eloquent\Builder;
@@ -114,7 +115,7 @@ class MapController extends ApiController
      */
     public function staffConcerns(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): JsonResponse
     {
-        $this->authorize('access-menro');
+        $this->authorize(Abilities::AccessMenro);
         $request->validate([...$filters->rules(), ...ConcernFilter::bboxRules()]);
 
         /** @var User $user */

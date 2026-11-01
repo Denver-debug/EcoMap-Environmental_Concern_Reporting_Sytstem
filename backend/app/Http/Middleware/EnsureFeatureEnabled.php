@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\SystemSettings;
 use App\Traits\ApiResponses;
 use Closure;
@@ -25,7 +26,7 @@ class EnsureFeatureEnabled
     public function handle(Request $request, Closure $next, string $feature): Response
     {
         $user = $request->user();
-        $staff = $user instanceof User && Gate::forUser($user)->any(['access-menro', 'view-district', 'manage-platform']);
+        $staff = $user instanceof User && Gate::forUser($user)->any([Abilities::AccessMenro, Abilities::ViewDistrict, Abilities::ManagePlatform]);
 
         if (! $staff && ! app(SystemSettings::class)->enabled("features.{$feature}")) {
             return $this->error('This feature is turned off.', Response::HTTP_NOT_FOUND);

@@ -2,11 +2,11 @@
 
 namespace App\Providers;
 
-use App\Enums\RoleSlug;
 use App\Models\Challenge;
 use App\Models\ConcernEvidence;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Policies\V1\ChallengePolicy;
 use App\Policies\V1\ConcernEvidencePolicy;
 use App\Policies\V1\EnvironmentalConcernPolicy;
@@ -96,14 +96,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(EnvironmentalConcern::class, EnvironmentalConcernPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
 
-        Gate::define('manage-platform', fn (User $user) => $user->isSystemAdmin());
-
-        Gate::define('view-district', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin));
-
-        Gate::define('access-menro', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin, RoleSlug::MenroStaff));
-
-        Gate::define('manage-office', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin));
-
-        Gate::define('view-analytics', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin, RoleSlug::MenroAdmin, RoleSlug::MenroStaff));
+        Abilities::define();
     }
 }

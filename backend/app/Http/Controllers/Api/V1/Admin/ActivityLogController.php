@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class ActivityLogController extends ApiController
 {
     public function index(Request $request, Jurisdiction $jurisdiction): JsonResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
         $request->validate([
             'action' => ['nullable', 'string', 'max:80', 'regex:/^[a-z_.]+$/'],
             'municipality_id' => ['nullable', 'integer'],

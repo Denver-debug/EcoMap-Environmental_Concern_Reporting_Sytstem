@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Models\EcoPointTransaction;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ class ResidentController extends ApiController
 
     public function index(Request $request, Jurisdiction $jurisdiction): JsonResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
         $request->validate([
             'municipality_id' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],

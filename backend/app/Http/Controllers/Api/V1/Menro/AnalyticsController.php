@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Filters\V1\ConcernFilter;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\AnalyticsService;
 use App\Services\Jurisdiction;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,7 @@ class AnalyticsController extends ApiController
 
     public function index(Request $request, Jurisdiction $jurisdiction, AnalyticsService $analytics): JsonResponse
     {
-        $this->authorize('view-analytics');
+        $this->authorize(Abilities::ViewAnalytics);
         $request->validate([
             'municipality_id' => ['nullable', 'integer'],
             'from' => ['nullable', 'date'],
@@ -73,7 +74,7 @@ class AnalyticsController extends ApiController
      */
     public function export(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): StreamedResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
         $request->validate($filters->rules());
 
         /** @var User $user */

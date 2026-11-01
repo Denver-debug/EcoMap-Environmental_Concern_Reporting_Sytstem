@@ -10,6 +10,7 @@ use App\Http\Resources\V1\MunicipalityResource;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\ActivityLogger;
 use App\Services\GeoLocator;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ class MunicipalityController extends ApiController
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('manage-platform');
+        $this->authorize(Abilities::ManagePlatform);
 
         $municipalities = Municipality::query()
             ->withoutBoundary()
@@ -86,7 +87,7 @@ class MunicipalityController extends ApiController
 
     public function show(Municipality $municipality): MunicipalityResource
     {
-        $this->authorize('manage-platform');
+        $this->authorize(Abilities::ManagePlatform);
 
         return new MunicipalityResource($municipality->load(['province', 'district', 'office'])->loadCount(['barangays', 'concerns']));
     }
@@ -158,7 +159,7 @@ class MunicipalityController extends ApiController
 
     public function destroyBoundary(Request $request, Municipality $municipality, ActivityLogger $activity): MunicipalityResource
     {
-        $this->authorize('manage-platform');
+        $this->authorize(Abilities::ManagePlatform);
 
         $municipality->forceFill(['boundary_geojson' => null, 'boundary_source' => null, 'boundary_verified' => false])->save();
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Requests\Api\V1\Menro\ReplaceOfficeRequest;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\ActivityLogger;
 use App\Services\Jurisdiction;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,7 @@ class OfficeController extends ApiController
 
     public function show(Request $request, Jurisdiction $jurisdiction): JsonResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
 
         /** @var User $user */
         $user = $request->user();

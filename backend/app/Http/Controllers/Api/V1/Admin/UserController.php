@@ -14,6 +14,7 @@ use App\Models\District;
 use App\Models\MenroOffice;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\ActivityLogger;
 use App\Services\RoleAssignmentService;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,7 +35,7 @@ class UserController extends ApiController
 
     public function index(Request $request, UserFilter $filters): AnonymousResourceCollection
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
         $request->validate($filters->rules());
 
         /** @var User $actor */
@@ -137,7 +138,7 @@ class UserController extends ApiController
 
     public function revokeRole(Request $request, User $user, RoleAssignment $roleAssignment): Response
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
 
         /** @var User $actor */
         $actor = $request->user();

@@ -9,6 +9,7 @@ use App\Http\Resources\V1\ConcernDetailResource;
 use App\Http\Resources\V1\ConcernSummaryResource;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\ConcernWorkflowService;
 use App\Services\Jurisdiction;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class ConcernController extends ApiController
 {
     public function index(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): AnonymousResourceCollection
     {
-        $this->authorize('access-menro');
+        $this->authorize(Abilities::AccessMenro);
         $request->validate($filters->rules());
 
         /** @var User $user */

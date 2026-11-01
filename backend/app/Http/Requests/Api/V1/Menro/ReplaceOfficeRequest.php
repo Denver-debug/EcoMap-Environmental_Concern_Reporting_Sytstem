@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\V1\Menro;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Models\Municipality;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,7 +23,7 @@ class ReplaceOfficeRequest extends FormRequest
 
     public function authorize(Jurisdiction $jurisdiction): bool
     {
-        Gate::authorize('manage-office');
+        Gate::authorize(Abilities::ManageOffice);
 
         /** @var User $user */
         $user = $this->user();

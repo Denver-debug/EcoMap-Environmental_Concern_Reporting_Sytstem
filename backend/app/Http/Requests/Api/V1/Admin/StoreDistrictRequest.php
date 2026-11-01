@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,7 +16,7 @@ class StoreDistrictRequest extends FormRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('manage-platform');
+        return Gate::inspect(Abilities::ManagePlatform);
     }
 
     /**

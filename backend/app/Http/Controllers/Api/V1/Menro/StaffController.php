@@ -7,6 +7,7 @@ use App\Enums\RoleSlug;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
 use App\Services\OfficeDirectory;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class StaffController extends ApiController
 {
     public function index(Request $request, Jurisdiction $jurisdiction, OfficeDirectory $offices): JsonResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
         $request->validate(['municipality_id' => ['nullable', 'integer']]);
 
         /** @var User $user */

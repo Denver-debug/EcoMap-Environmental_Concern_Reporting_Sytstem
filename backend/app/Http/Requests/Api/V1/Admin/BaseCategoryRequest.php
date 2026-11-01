@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Models\ConcernCategory;
+use App\Permissions\V1\Abilities;
 use App\Support\ColorContrast;
 use Closure;
 use Illuminate\Auth\Access\Response;
@@ -18,7 +19,7 @@ class BaseCategoryRequest extends FormRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('manage-platform');
+        return Gate::inspect(Abilities::ManagePlatform);
     }
 
     /**

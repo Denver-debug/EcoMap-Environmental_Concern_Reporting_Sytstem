@@ -10,6 +10,7 @@ use App\Http\Resources\V1\MunicipalityResource;
 use App\Http\Resources\V1\StatusPresenter;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\AnalyticsService;
 use App\Services\Jurisdiction;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,7 @@ class DashboardController extends ApiController
 
     public function __invoke(Request $request, Jurisdiction $jurisdiction, AnalyticsService $analytics): JsonResponse
     {
-        $this->authorize('access-menro');
+        $this->authorize(Abilities::AccessMenro);
         $request->validate(['municipality_id' => ['nullable', 'integer']]);
 
         /** @var User $user */

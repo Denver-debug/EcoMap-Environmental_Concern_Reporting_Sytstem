@@ -6,6 +6,7 @@ use App\Enums\RoleSlug;
 use App\Models\Municipality;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -63,14 +64,7 @@ class CurrentUserResource extends JsonResource
                 ] : null,
                 'district_id' => $assignment->district_id,
             ])->values()->all(),
-            'abilities' => [
-                'manage_platform' => $this->isSystemAdmin(),
-                'view_district' => $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin),
-                'access_menro' => $isPersonnel,
-                'manage_office' => $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin),
-                'manage_challenges' => $this->hasRole(RoleSlug::SystemAdmin, RoleSlug::MenroAdmin),
-                'view_analytics' => $canViewAnalytics,
-            ],
+            'abilities' => Abilities::forUser($this->resource),
             'home' => $this->homeArea(),
             // Initial deployment office, preselected for platform-wide users.
             'default_municipality_id' => Municipality::query()->where('slug', config('ecomap.default_municipality_slug'))->value('id'),

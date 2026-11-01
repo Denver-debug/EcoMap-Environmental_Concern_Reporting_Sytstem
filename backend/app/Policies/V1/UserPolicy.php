@@ -3,6 +3,7 @@
 namespace App\Policies\V1;
 
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\RoleAssignmentService;
 use Illuminate\Auth\Access\Response;
 
@@ -20,7 +21,7 @@ class UserPolicy
      */
     public function manage(User $actor, User $account): Response
     {
-        if (! $actor->can('manage-office')) {
+        if (! $actor->can(Abilities::ManageOffice)) {
             return Response::deny();
         }
 

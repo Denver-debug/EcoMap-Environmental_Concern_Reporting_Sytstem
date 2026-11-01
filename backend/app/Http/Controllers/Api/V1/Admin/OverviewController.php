@@ -12,6 +12,7 @@ use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
 use App\Models\Role;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\AnalyticsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,7 @@ class OverviewController extends ApiController
 {
     public function __invoke(AnalyticsService $analytics): JsonResponse
     {
-        $this->authorize('manage-platform');
+        $this->authorize(Abilities::ManagePlatform);
 
         $from = CarbonImmutable::now()->subMonths(11)->startOfMonth();
         $to = CarbonImmutable::now();

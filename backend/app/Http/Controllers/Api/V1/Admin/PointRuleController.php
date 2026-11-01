@@ -10,6 +10,7 @@ use App\Models\EcoPointTransaction;
 use App\Models\Municipality;
 use App\Models\PointRule;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\ActivityLogger;
 use App\Services\Jurisdiction;
 use App\Services\PointLedger;
@@ -27,7 +28,7 @@ class PointRuleController extends ApiController
 
     public function index(Request $request, PointLedger $ledger): JsonResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
 
         /** @var User $user */
         $user = $request->user();
@@ -130,7 +131,7 @@ class PointRuleController extends ApiController
      */
     public function adjustments(Request $request): JsonResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
 
         /** @var User $user */
         $user = $request->user();

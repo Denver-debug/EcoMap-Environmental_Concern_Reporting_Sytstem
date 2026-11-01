@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Permissions\V1\Abilities;
 use App\Support\SettingsRegistry;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -16,7 +17,7 @@ class ResetSystemSettingsRequest extends FormRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('manage-platform');
+        return Gate::inspect(Abilities::ManagePlatform);
     }
 
     /**

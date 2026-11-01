@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\RoleSlug;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\SystemSettings;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -20,7 +21,7 @@ class StoreUserRequest extends FormRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('manage-office');
+        return Gate::inspect(Abilities::ManageOffice);
     }
 
     /**

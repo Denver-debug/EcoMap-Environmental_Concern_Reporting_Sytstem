@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\AnalyticsService;
 use App\Services\Jurisdiction;
 use Carbon\CarbonImmutable;
@@ -20,7 +21,7 @@ class DistrictController extends ApiController
 
     public function overview(Request $request, Jurisdiction $jurisdiction, AnalyticsService $analytics): JsonResponse
     {
-        $this->authorize('view-district');
+        $this->authorize(Abilities::ViewDistrict);
         $request->validate([
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],

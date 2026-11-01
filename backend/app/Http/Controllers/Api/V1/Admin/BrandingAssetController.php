@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\StoreBrandingAssetRequest;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\BrandingAssetStorage;
 use App\Services\SystemSettings;
 use App\Support\SettingsRegistry;
@@ -28,7 +29,7 @@ class BrandingAssetController extends ApiController
 
     public function destroy(Request $request, string $slot, BrandingAssetStorage $storage): JsonResponse
     {
-        $this->authorize('manage-platform');
+        $this->authorize(Abilities::ManagePlatform);
         abort_unless(in_array($slot, SettingsRegistry::ASSET_SLOTS, true), 404);
 
         /** @var User $actor */

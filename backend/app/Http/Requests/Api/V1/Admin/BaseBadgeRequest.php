@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\BadgeCriteria;
 use App\Models\Badge;
+use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,7 +18,7 @@ class BaseBadgeRequest extends FormRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('manage-platform');
+        return Gate::inspect(Abilities::ManagePlatform);
     }
 
     /**

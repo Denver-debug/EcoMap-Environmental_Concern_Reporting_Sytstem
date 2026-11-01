@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\ResetSystemSettingsRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateSystemSettingsRequest;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\SystemSettings;
 use App\Support\SettingsRegistry;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class SettingsController extends ApiController
 {
     public function show(SystemSettings $settings): JsonResponse
     {
-        $this->authorize('manage-platform');
+        $this->authorize(Abilities::ManagePlatform);
 
         return response()->json(['data' => $this->present($settings)]);
     }

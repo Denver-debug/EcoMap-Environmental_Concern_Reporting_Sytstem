@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Permissions\V1\Abilities;
 use App\Services\SystemSettings;
 use App\Support\ColorContrast;
 use App\Support\SettingsRegistry;
@@ -34,7 +35,7 @@ class UpdateSystemSettingsRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return Gate::allows('manage-platform');
+        return Gate::allows(Abilities::ManagePlatform);
     }
 
     /**

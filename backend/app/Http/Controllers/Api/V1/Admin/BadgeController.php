@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Admin\StoreBadgeRequest;
 use App\Http\Resources\V1\BadgeResource;
 use App\Models\Badge;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -20,7 +21,7 @@ class BadgeController extends ApiController
 {
     public function index(): AnonymousResourceCollection
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
 
         return BadgeResource::collection(Badge::query()->withCount('users')->orderBy('threshold')->orderBy('name')->get());
     }

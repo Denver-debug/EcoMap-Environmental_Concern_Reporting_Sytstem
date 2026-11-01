@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Permissions\V1\Abilities;
 use App\Support\SettingsRegistry;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,7 +16,7 @@ class StoreBrandingAssetRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        Gate::authorize('manage-platform');
+        Gate::authorize(Abilities::ManagePlatform);
         abort_unless(in_array($this->route('slot'), SettingsRegistry::ASSET_SLOTS, true), 404);
 
         return true;

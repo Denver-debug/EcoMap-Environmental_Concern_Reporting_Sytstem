@@ -9,6 +9,7 @@ use App\Models\District;
 use App\Models\MenroOffice;
 use App\Models\Province;
 use App\Models\User;
+use App\Permissions\V1\Abilities;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 
@@ -19,7 +20,7 @@ class GeographyController extends ApiController
 {
     public function index(): JsonResponse
     {
-        $this->authorize('manage-office');
+        $this->authorize(Abilities::ManageOffice);
 
         return response()->json(['data' => [
             'provinces' => Province::query()->with('districts:id,province_id,name')->orderBy('name')->get(['id', 'name', 'region'])->map(fn (Province $province) => [
