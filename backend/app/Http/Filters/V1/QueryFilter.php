@@ -2,6 +2,7 @@
 
 namespace App\Http\Filters\V1;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,6 +24,19 @@ abstract class QueryFilter
     protected Builder $builder;
 
     protected bool $sorting = true;
+
+    /**
+     * Names ?sort may use. A string key maps a public name to its column
+     * ('createdAt' => 'created_at'); a plain value is both name and column.
+     *
+     * @var array<int|string, string>
+     */
+    protected array $sortable = [];
+
+    /**
+     * Order used when ?sort is absent, in the same syntax as ?sort.
+     */
+    protected string $defaultSort = '';
 
     /** @var array<class-string, array<string, true>> */
     private static array $filterMethods = [];
@@ -80,9 +94,78 @@ abstract class QueryFilter
     }
 
     /**
-     * Orders the query from ?sort. Child classes decide which orders exist.
+     * Validation for ?sort: every name must be on the $sortable list.
      */
-    protected function sort(string $value): void {}
+    public function sortRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! is_string($value) || ! $this->isValidSort($value)) {
+                $fail('validation.in')->translate();
+            }
+        };
+    }
+
+    /**
+     * ?sort=name              ascending
+     * ?sort=-createdAt        descending (leading minus)
+     * ?sort=status,name       several columns, in order
+     */
+    protected function sort(string $value): void
+    {
+        foreach ($this->sortAttributes($value !== '' ? $value : $this->defaultSort) as [$column, $direction]) {
+            $this->builder->orderBy($column, $direction);
+        }
+    }
+
+    protected function isValidSort(string $value): bool
+    {
+        foreach (explode(',', $value) as $name) {
+            if ($this->sortColumn($this->sortName($name)) === null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Columns and directions for a ?sort value. Names that are not on the
+     * $sortable list are skipped, so client text never reaches orderBy().
+     *
+     * @return list<array{0: string, 1: 'asc'|'desc'}>
+     */
+    protected function sortAttributes(string $value): array
+    {
+        $attributes = [];
+
+        foreach (array_filter(explode(',', $value), fn (string $name) => trim($name) !== '') as $name) {
+            $column = $this->sortColumn($this->sortName($name));
+
+            if ($column !== null) {
+                $attributes[] = [$column, str_starts_with(trim($name), '-') ? 'desc' : 'asc'];
+            }
+        }
+
+        return $attributes;
+    }
+
+    private function sortName(string $name): string
+    {
+        $name = trim($name);
+
+        return str_starts_with($name, '-') ? substr($name, 1) : $name;
+    }
+
+    private function sortColumn(string $name): ?string
+    {
+        foreach ($this->sortable as $key => $column) {
+            if ($key === $name || (is_int($key) && $column === $name)) {
+                return $column;
+            }
+        }
+
+        return null;
+    }
 
     /**
      * @return array<string, true>
@@ -94,7 +177,7 @@ abstract class QueryFilter
                 ->reject(fn (ReflectionMethod $method) => $method->isStatic()
                     || $method->isConstructor()
                     || $method->getDeclaringClass()->getName() === self::class
-                    || in_array($method->getName(), ['rules', 'apply', 'withoutSorting', 'perPage'], true))
+                    || in_array($method->getName(), ['rules', 'apply', 'withoutSorting', 'perPage', 'sortRule'], true))
                 ->map(fn (ReflectionMethod $method) => $method->getName())
                 ->all(),
             true,

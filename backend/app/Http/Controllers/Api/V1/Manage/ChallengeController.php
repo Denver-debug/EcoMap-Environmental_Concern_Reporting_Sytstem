@@ -39,8 +39,7 @@ class ChallengeController extends Controller
             ->when($managed !== null, fn (Builder $scoped) => $scoped->where(fn (Builder $visible) => $visible
                 ->where('scope', ChallengeScope::Platform)
                 ->orWhereIn('municipality_id', $managed ?? [])))
-            ->filter($filters)
-            ->latest('updated_at');
+            ->filter($filters);
 
         return ChallengeResource::collection($query->paginate($request->integer('per_page', 15))->withQueryString());
     }

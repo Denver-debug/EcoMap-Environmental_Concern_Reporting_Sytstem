@@ -15,6 +15,15 @@ use Illuminate\Validation\Rule;
  */
 class UserFilter extends QueryFilter
 {
+    protected array $sortable = [
+        'name',
+        'email',
+        'createdAt' => 'created_at',
+        'lastLoginAt' => 'last_login_at',
+    ];
+
+    protected string $defaultSort = 'name';
+
     /**
      * @return array<string, mixed>
      */
@@ -25,6 +34,7 @@ class UserFilter extends QueryFilter
             'role' => ['nullable', Rule::enum(RoleSlug::class)],
             'status' => ['nullable', Rule::enum(UserStatus::class)],
             'municipality_id' => ['nullable', 'integer'],
+            'sort' => ['nullable', 'string', 'max:100', $this->sortRule()],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }

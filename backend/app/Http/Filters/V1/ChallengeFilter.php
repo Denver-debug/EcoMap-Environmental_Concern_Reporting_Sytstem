@@ -15,6 +15,16 @@ use Illuminate\Validation\Rule;
  */
 class ChallengeFilter extends QueryFilter
 {
+    protected array $sortable = [
+        'title',
+        'startsAt' => 'starts_at',
+        'endsAt' => 'ends_at',
+        'createdAt' => 'created_at',
+        'updatedAt' => 'updated_at',
+    ];
+
+    protected string $defaultSort = '-updatedAt';
+
     /**
      * @return array<string, mixed>
      */
@@ -26,6 +36,7 @@ class ChallengeFilter extends QueryFilter
             'type' => ['nullable', Rule::enum(ChallengeType::class)],
             'municipality_id' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', 'string', 'max:100', $this->sortRule()],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }

@@ -47,8 +47,7 @@ class UserController extends Controller
                 'roleAssignments',
                 fn (Builder $assignment) => $assignment->whereIn('menro_office_id', $actor->officeIdsFor(RoleSlug::MenroAdmin)),
             ))
-            ->filter($filters)
-            ->orderBy('name');
+            ->filter($filters);
 
         return AdminUserResource::collection($query->paginate($request->integer('per_page', 20))->withQueryString());
     }

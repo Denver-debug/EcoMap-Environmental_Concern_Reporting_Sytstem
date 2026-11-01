@@ -20,14 +20,24 @@ use Illuminate\Validation\Rule;
 class ConcernFilter extends QueryFilter
 {
     /**
-     * @var array<string, array{0: string, 1: string}>
+     * Named orders the SPA uses, written in ?sort syntax.
+     *
+     * @var array<string, string>
      */
-    private const SORTS = [
-        'newest' => ['submitted_at', 'desc'],
-        'oldest' => ['submitted_at', 'asc'],
-        'reference' => ['reference', 'asc'],
-        'updated' => ['updated_at', 'desc'],
+    private const PRESETS = [
+        'newest' => '-submittedAt',
+        'oldest' => 'submittedAt',
+        'reference' => 'reference',
+        'updated' => '-updatedAt',
     ];
+
+    protected array $sortable = [
+        'submittedAt' => 'submitted_at',
+        'updatedAt' => 'updated_at',
+        'reference',
+    ];
+
+    protected string $defaultSort = self::PRESETS['newest'];
 
     /**
      * @return array<string, mixed>
@@ -45,7 +55,7 @@ class ConcernFilter extends QueryFilter
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'search' => ['nullable', 'string', 'max:100'],
             'attention' => ['nullable', 'boolean'],
-            'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
+            'sort' => ['nullable', 'string', 'max:100', $this->sortRule()],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }
@@ -127,11 +137,29 @@ class ConcernFilter extends QueryFilter
             ->orWhere('location_description', 'like', $term));
     }
 
+    /**
+     * ?sort=newest|oldest|reference|updated, or the general syntax
+     * (?sort=-submittedAt,reference). Rows with equal values keep a stable
+     * order by id, in the direction of the first column.
+     */
     protected function sort(string $value): void
     {
-        [$column, $direction] = self::SORTS[$value] ?? self::SORTS['newest'];
+        $attributes = $this->sortAttributes(self::PRESETS[$value] ?? $value);
 
-        $this->builder->orderBy($column, $direction)->orderBy('id', $direction);
+        if ($attributes === []) {
+            $attributes = $this->sortAttributes($this->defaultSort);
+        }
+
+        foreach ($attributes as [$column, $direction]) {
+            $this->builder->orderBy($column, $direction);
+        }
+
+        $this->builder->orderBy('id', $attributes[0][1]);
+    }
+
+    protected function isValidSort(string $value): bool
+    {
+        return isset(self::PRESETS[$value]) || parent::isValidSort($value);
     }
 
     /**
