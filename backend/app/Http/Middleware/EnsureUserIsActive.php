@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Traits\ApiResponses;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureUserIsActive
 {
+    use ApiResponses;
+
     /**
      * @param  Closure(Request): (Response)  $next
      */
@@ -28,7 +31,7 @@ class EnsureUserIsActive
                 $request->session()->regenerateToken();
             }
 
-            return response()->json(['message' => 'This account is suspended. Contact your MENRO office.'], Response::HTTP_FORBIDDEN);
+            return $this->notAuthorized('This account is suspended. Contact your MENRO office.');
         }
 
         return $next($request);
