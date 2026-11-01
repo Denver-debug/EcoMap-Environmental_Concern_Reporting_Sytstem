@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Api\V1\Menro;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Models\EnvironmentalConcern;
 use App\Services\GeoLocator;
 use App\Services\Routing\RoutingService;
 use App\Services\SystemSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -18,12 +17,12 @@ use Illuminate\Validation\ValidationException;
  * destination is always the report's own stored location: a client cannot
  * route to coordinates of a report it may not open.
  */
-class ConcernRouteController extends Controller
+class ConcernRouteController extends ApiController
 {
     public function __invoke(Request $request, EnvironmentalConcern $concern, RoutingService $routing, SystemSettings $settings, GeoLocator $geo): JsonResponse
     {
         $this->ensureVisible($concern);
-        Gate::authorize('navigate', $concern);
+        $this->authorize('navigate', $concern);
 
         $validated = $request->validate([
             'from_lat' => ['required', 'numeric', 'between:-90,90'],

@@ -2,23 +2,22 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\Jurisdiction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Read-only audit trail. MENRO administrators see their municipality's
  * entries; system administrators see everything.
  */
-class ActivityLogController extends Controller
+class ActivityLogController extends ApiController
 {
     public function index(Request $request, Jurisdiction $jurisdiction): JsonResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
         $request->validate([
             'action' => ['nullable', 'string', 'max:80', 'regex:/^[a-z_.]+$/'],
             'municipality_id' => ['nullable', 'integer'],

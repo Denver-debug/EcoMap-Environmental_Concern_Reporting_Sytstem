@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Enums\PointEvent;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\ReplacePointRuleRequest;
 use App\Http\Requests\Api\V1\Admin\StorePointAdjustmentRequest;
 use App\Models\EcoPointTransaction;
@@ -15,20 +15,19 @@ use App\Services\Jurisdiction;
 use App\Services\PointLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
  * Configurable EcoPoints amounts and audited manual adjustments. Changing a
  * rule affects future events only; past ledger entries never change.
  */
-class PointRuleController extends Controller
+class PointRuleController extends ApiController
 {
     public function __construct(private readonly Jurisdiction $jurisdiction) {}
 
     public function index(Request $request, PointLedger $ledger): JsonResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
 
         /** @var User $user */
         $user = $request->user();
@@ -131,7 +130,7 @@ class PointRuleController extends Controller
      */
     public function adjustments(Request $request): JsonResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
 
         /** @var User $user */
         $user = $request->user();

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\ConcernStatus;
 use App\Enums\PointEvent;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
-use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\ConcernFilter;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Http\Resources\V1\StatusPresenter;
@@ -18,13 +17,12 @@ use App\Services\PointLedger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * GIS data. The community map shows public-safe markers only; the MENRO map
  * shows every report the user may manage, with exact coordinates.
  */
-class MapController extends Controller
+class MapController extends ApiController
 {
     use ResolvesMunicipality;
 
@@ -116,7 +114,7 @@ class MapController extends Controller
      */
     public function staffConcerns(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): JsonResponse
     {
-        Gate::authorize('access-menro');
+        $this->authorize('access-menro');
         $request->validate([...$filters->rules(), ...ConcernFilter::bboxRules()]);
 
         /** @var User $user */

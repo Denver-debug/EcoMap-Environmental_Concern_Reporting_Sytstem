@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\Services\BrandingAssetStorage;
 use App\Support\SettingsRegistry;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Public logo and favicon files (needed on the sign-in page).
  */
-class BrandingController extends Controller
+class BrandingController extends ApiController
 {
     public function __invoke(string $slot, BrandingAssetStorage $storage): Response
     {

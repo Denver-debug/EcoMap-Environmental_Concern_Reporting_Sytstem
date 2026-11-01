@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BadgeCriteria;
-use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\BadgeResource;
 use App\Http\Resources\V1\PointTransactionResource;
 use App\Models\Badge;
@@ -19,7 +18,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-class GamificationController extends Controller
+class GamificationController extends ApiController
 {
     /**
      * EcoPoints balance, recent activity, and badge progress for the user.

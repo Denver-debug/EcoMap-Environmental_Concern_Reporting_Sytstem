@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\Appearance;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ReplacePasswordRequest;
 use App\Http\Requests\Api\V1\UpdateAppearanceRequest;
 use App\Http\Requests\Api\V1\UpdateProfileRequest;
@@ -12,7 +11,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Response;
 
-class ProfileController extends Controller
+class ProfileController extends ApiController
 {
     public function update(UpdateProfileRequest $request, ActivityLogger $activity): CurrentUserResource
     {

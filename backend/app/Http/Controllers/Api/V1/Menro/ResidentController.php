@@ -3,27 +3,26 @@
 namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Enums\RoleSlug;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
-use App\Http\Controllers\Controller;
 use App\Models\EcoPointTransaction;
 use App\Models\User;
 use App\Services\Jurisdiction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Residents of an administered municipality, for participation management
  * (for example, audited point adjustments).
  */
-class ResidentController extends Controller
+class ResidentController extends ApiController
 {
     use ResolvesMunicipality;
 
     public function index(Request $request, Jurisdiction $jurisdiction): JsonResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
         $request->validate([
             'municipality_id' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],

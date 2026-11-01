@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 
-class CurrentUserController extends Controller
+class CurrentUserController extends ApiController
 {
     public function show(Request $request): CurrentUserResource
     {

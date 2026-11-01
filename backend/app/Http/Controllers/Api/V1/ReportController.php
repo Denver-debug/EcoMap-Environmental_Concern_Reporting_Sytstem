@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\ConcernStatus;
-use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\ConcernFilter;
 use App\Http\Requests\Api\V1\StoreConcernRequest;
 use App\Http\Resources\V1\ConcernDetailResource;
@@ -18,7 +17,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /**
  * The signed-in user's own reports.
  */
-class ReportController extends Controller
+class ReportController extends ApiController
 {
     public function index(Request $request, ConcernFilter $filters): AnonymousResourceCollection
     {

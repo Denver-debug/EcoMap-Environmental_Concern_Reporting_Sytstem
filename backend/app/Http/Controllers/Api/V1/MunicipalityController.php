@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\BarangayResource;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Models\Municipality;
@@ -12,7 +11,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  * Public directory of the municipalities EcoMap currently serves. Used by
  * registration, report submission, and the public map.
  */
-class MunicipalityController extends Controller
+class MunicipalityController extends ApiController
 {
     public function index(): AnonymousResourceCollection
     {

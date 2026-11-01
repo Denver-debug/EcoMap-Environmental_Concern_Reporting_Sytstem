@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\ReplaceBarangayRequest;
 use App\Http\Requests\Api\V1\Admin\StoreBarangayRequest;
 use App\Http\Resources\V1\BarangayResource;
@@ -23,7 +23,7 @@ use InvalidArgumentException;
  * MENRO administrators. Barangays are deactivated, never deleted, so
  * historical reports keep their location.
  */
-class BarangayController extends Controller
+class BarangayController extends ApiController
 {
     public function __construct(private readonly Jurisdiction $jurisdiction) {}
 

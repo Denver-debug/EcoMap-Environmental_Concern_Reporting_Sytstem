@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\ConcernCategoryResource;
 use App\Models\ConcernCategory;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-class ConcernCategoryController extends Controller
+class ConcernCategoryController extends ApiController
 {
     public function index(): AnonymousResourceCollection
     {

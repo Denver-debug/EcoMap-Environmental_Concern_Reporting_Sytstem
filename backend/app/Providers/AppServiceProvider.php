@@ -3,7 +3,14 @@
 namespace App\Providers;
 
 use App\Enums\RoleSlug;
+use App\Models\Challenge;
+use App\Models\ConcernEvidence;
+use App\Models\EnvironmentalConcern;
 use App\Models\User;
+use App\Policies\V1\ChallengePolicy;
+use App\Policies\V1\ConcernEvidencePolicy;
+use App\Policies\V1\EnvironmentalConcernPolicy;
+use App\Policies\V1\UserPolicy;
 use App\Services\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -79,10 +86,16 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Area-level gates. Record-level rules live in app/Policies.
+     * Area-level gates. Record-level rules live in app/Policies/V1, which
+     * is outside Laravel's naming convention, so each policy is registered.
      */
     protected function configureAuthorization(): void
     {
+        Gate::policy(Challenge::class, ChallengePolicy::class);
+        Gate::policy(ConcernEvidence::class, ConcernEvidencePolicy::class);
+        Gate::policy(EnvironmentalConcern::class, EnvironmentalConcernPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+
         Gate::define('manage-platform', fn (User $user) => $user->isSystemAdmin());
 
         Gate::define('view-district', fn (User $user) => $user->hasRole(RoleSlug::SystemAdmin, RoleSlug::DistrictAdmin));

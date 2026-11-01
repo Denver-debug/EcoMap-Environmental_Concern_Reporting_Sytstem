@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Policies;
+namespace App\Policies\V1;
 
 use App\Enums\EvidencePurpose;
 use App\Enums\ResponseVisibility;

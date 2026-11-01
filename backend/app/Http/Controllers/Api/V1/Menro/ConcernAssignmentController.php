@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Menro;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Menro\StoreConcernAssignmentRequest;
 use App\Http\Resources\V1\ConcernDetailResource;
 use App\Models\EnvironmentalConcern;
@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\ConcernWorkflowService;
 use Carbon\CarbonImmutable;
 
-class ConcernAssignmentController extends Controller
+class ConcernAssignmentController extends ApiController
 {
     public function store(StoreConcernAssignmentRequest $request, EnvironmentalConcern $concern, ConcernWorkflowService $workflow): ConcernDetailResource
     {

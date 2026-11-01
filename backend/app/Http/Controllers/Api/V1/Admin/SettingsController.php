@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\ResetSystemSettingsRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateSystemSettingsRequest;
 use App\Models\User;
@@ -10,17 +10,16 @@ use App\Services\SystemSettings;
 use App\Support\SettingsRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Platform settings for system administrators: branding, theme, maps,
  * report rules, feature switches, and notices. Every change is audited.
  */
-class SettingsController extends Controller
+class SettingsController extends ApiController
 {
     public function show(SystemSettings $settings): JsonResponse
     {
-        Gate::authorize('manage-platform');
+        $this->authorize('manage-platform');
 
         return response()->json(['data' => $this->present($settings)]);
     }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\StoreDistrictRequest;
 use App\Http\Requests\Api\V1\Admin\StoreProvinceRequest;
 use App\Models\District;
@@ -11,16 +11,15 @@ use App\Models\Province;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Provinces, districts, and offices used by onboarding and role forms.
  */
-class GeographyController extends Controller
+class GeographyController extends ApiController
 {
     public function index(): JsonResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
 
         return response()->json(['data' => [
             'provinces' => Province::query()->with('districts:id,province_id,name')->orderBy('name')->get(['id', 'name', 'region'])->map(fn (Province $province) => [

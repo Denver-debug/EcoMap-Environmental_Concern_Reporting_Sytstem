@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\Menro;
 
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
-use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\ConcernFilter;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
@@ -11,7 +11,6 @@ use App\Services\AnalyticsService;
 use App\Services\Jurisdiction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -19,13 +18,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Aggregate GIS analytics. Available to MENRO personnel for their
  * municipality and to district administrators for their district.
  */
-class AnalyticsController extends Controller
+class AnalyticsController extends ApiController
 {
     use ResolvesMunicipality;
 
     public function index(Request $request, Jurisdiction $jurisdiction, AnalyticsService $analytics): JsonResponse
     {
-        Gate::authorize('view-analytics');
+        $this->authorize('view-analytics');
         $request->validate([
             'municipality_id' => ['nullable', 'integer'],
             'from' => ['nullable', 'date'],
@@ -74,7 +73,7 @@ class AnalyticsController extends Controller
      */
     public function export(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): StreamedResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
         $request->validate($filters->rules());
 
         /** @var User $user */

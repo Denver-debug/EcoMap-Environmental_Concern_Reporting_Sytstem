@@ -4,7 +4,6 @@ namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\UserStatus;
 use App\Models\User;
-use App\Services\RoleAssignmentService;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -18,16 +17,9 @@ use Illuminate\Validation\Rules\Password;
  */
 class ReplaceUserRequest extends FormRequest
 {
-    public function authorize(RoleAssignmentService $roles): Response
+    public function authorize(): Response
     {
-        Gate::authorize('manage-office');
-
-        /** @var User $actor */
-        $actor = $this->user();
-
-        return $roles->canManageUser($actor, $this->managedUser())
-            ? Response::allow()
-            : Response::deny('You are not allowed to manage this account.');
+        return Gate::inspect('manage', $this->managedUser());
     }
 
     /**

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\StoreBrandingAssetRequest;
 use App\Models\User;
 use App\Services\BrandingAssetStorage;
@@ -10,13 +10,12 @@ use App\Services\SystemSettings;
 use App\Support\SettingsRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Upload, replace, and remove logos and the favicon. Raster images only:
  * SVG can carry scripts, so it is refused.
  */
-class BrandingAssetController extends Controller
+class BrandingAssetController extends ApiController
 {
     public function store(StoreBrandingAssetRequest $request, string $slot, BrandingAssetStorage $storage, SystemSettings $settings): JsonResponse
     {
@@ -29,7 +28,7 @@ class BrandingAssetController extends Controller
 
     public function destroy(Request $request, string $slot, BrandingAssetStorage $storage): JsonResponse
     {
-        Gate::authorize('manage-platform');
+        $this->authorize('manage-platform');
         abort_unless(in_array($slot, SettingsRegistry::ASSET_SLOTS, true), 404);
 
         /** @var User $actor */

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Manage;
 
 use App\Enums\ChallengeScope;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Manage\StoreChallengeTransitionRequest;
 use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
@@ -18,13 +18,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Lifecycle actions, duplication, and the audit views of a challenge:
  * participants, revisions, and rewards issued.
  */
-class ChallengeActivityController extends Controller
+class ChallengeActivityController extends ApiController
 {
     public function transition(StoreChallengeTransitionRequest $request, Challenge $challenge, ChallengeLifecycleService $lifecycle): ChallengeResource
     {
@@ -39,8 +38,8 @@ class ChallengeActivityController extends Controller
 
     public function duplicate(Request $request, Challenge $challenge, ChallengeService $challenges): JsonResponse
     {
-        Gate::authorize('view', $challenge);
-        Gate::authorize('create', [Challenge::class, $challenge->scope, $challenge->municipality_id]);
+        $this->authorize('view', $challenge);
+        $this->authorize('create', [Challenge::class, $challenge->scope, $challenge->municipality_id]);
 
         /** @var User $user */
         $user = $request->user();
@@ -53,7 +52,7 @@ class ChallengeActivityController extends Controller
 
     public function participants(Request $request, Challenge $challenge, Jurisdiction $jurisdiction): JsonResponse
     {
-        Gate::authorize('view', $challenge);
+        $this->authorize('view', $challenge);
         $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
 
         /** @var User $user */
@@ -91,7 +90,7 @@ class ChallengeActivityController extends Controller
 
     public function revisions(Challenge $challenge): JsonResponse
     {
-        Gate::authorize('view', $challenge);
+        $this->authorize('view', $challenge);
 
         return response()->json([
             'data' => $challenge->revisions()->with('changedBy:id,name')->limit(100)->get()->map(fn (ChallengeRevision $revision) => [
@@ -108,7 +107,7 @@ class ChallengeActivityController extends Controller
 
     public function rewards(Challenge $challenge): JsonResponse
     {
-        Gate::authorize('view', $challenge);
+        $this->authorize('view', $challenge);
 
         $points = $challenge->rewardTransactions()->with('user:id,name')->latest('created_at')->get();
         $badges = DB::table('user_badges')

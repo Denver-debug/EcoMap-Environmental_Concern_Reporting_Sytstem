@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\Menro;
 
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Menro\ReplaceOfficeRequest;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Models\User;
@@ -11,18 +11,17 @@ use App\Services\ActivityLogger;
 use App\Services\Jurisdiction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Office-level settings a MENRO administrator may change.
  */
-class OfficeController extends Controller
+class OfficeController extends ApiController
 {
     use ResolvesMunicipality;
 
     public function show(Request $request, Jurisdiction $jurisdiction): JsonResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
 
         /** @var User $user */
         $user = $request->user();

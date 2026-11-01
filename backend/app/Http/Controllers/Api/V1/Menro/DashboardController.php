@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Enums\ConcernStatus;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
-use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\ConcernSummaryResource;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Http\Resources\V1\StatusPresenter;
@@ -15,19 +15,18 @@ use App\Services\Jurisdiction;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * MENRO overview. Administrators see their municipality; staff see the
  * statistics of their own workload.
  */
-class DashboardController extends Controller
+class DashboardController extends ApiController
 {
     use ResolvesMunicipality;
 
     public function __invoke(Request $request, Jurisdiction $jurisdiction, AnalyticsService $analytics): JsonResponse
     {
-        Gate::authorize('access-menro');
+        $this->authorize('access-menro');
         $request->validate(['municipality_id' => ['nullable', 'integer']]);
 
         /** @var User $user */

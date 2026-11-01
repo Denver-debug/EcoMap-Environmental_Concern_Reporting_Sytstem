@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\ReplaceCategoryRequest;
 use App\Http\Requests\Api\V1\Admin\StoreCategoryRequest;
 use App\Http\Resources\V1\ConcernCategoryResource;
@@ -11,18 +11,17 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /**
  * Platform-wide concern categories. Categories in use are deactivated,
  * not deleted.
  */
-class CategoryController extends Controller
+class CategoryController extends ApiController
 {
     public function index(): AnonymousResourceCollection
     {
-        Gate::authorize('manage-platform');
+        $this->authorize('manage-platform');
 
         return ConcernCategoryResource::collection(ConcernCategory::query()->withCount('concerns')->ordered()->get());
     }

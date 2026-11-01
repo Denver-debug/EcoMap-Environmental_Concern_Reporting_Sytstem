@@ -6,7 +6,6 @@ use App\Enums\ChallengeScope;
 use App\Enums\ChallengeStatus;
 use App\Enums\ChallengeType;
 use App\Enums\ScoringMethod;
-use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
@@ -19,14 +18,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Community view of challenges and missions open to the user.
  */
-class ChallengeController extends Controller
+class ChallengeController extends ApiController
 {
     public function index(Request $request, ChallengeLifecycleService $lifecycle): AnonymousResourceCollection
     {
@@ -73,7 +71,7 @@ class ChallengeController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        abort_unless(Gate::allows('participate', $challenge), 404);
+        abort_unless($this->isAble('participate', $challenge), 404);
 
         $challenge->load(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'participations' => fn ($participation) => $participation->where('user_id', $user->id)])
             ->loadCount('participations');
@@ -120,7 +118,7 @@ class ChallengeController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless(Gate::allows('participate', $challenge), 404);
+        abort_unless($this->isAble('participate', $challenge), 404);
 
         if (! in_array($challenge->status, [ChallengeStatus::Scheduled, ChallengeStatus::Active], true)) {
             throw ValidationException::withMessages(['challenge' => 'Enrollment is open only for scheduled or active challenges.']);
@@ -142,7 +140,7 @@ class ChallengeController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless(Gate::allows('participate', $challenge), 404);
+        abort_unless($this->isAble('participate', $challenge), 404);
 
         $participation = $challenge->participations()->where('user_id', $user->id)->firstOrFail();
 

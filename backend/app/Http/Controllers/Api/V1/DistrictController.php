@@ -3,26 +3,24 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
-use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AnalyticsService;
 use App\Services\Jurisdiction;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Aggregate comparison of municipalities for district and system
  * administrators. Contains no reporter information or internal notes.
  */
-class DistrictController extends Controller
+class DistrictController extends ApiController
 {
     use ResolvesMunicipality;
 
     public function overview(Request $request, Jurisdiction $jurisdiction, AnalyticsService $analytics): JsonResponse
     {
-        Gate::authorize('view-district');
+        $this->authorize('view-district');
         $request->validate([
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],

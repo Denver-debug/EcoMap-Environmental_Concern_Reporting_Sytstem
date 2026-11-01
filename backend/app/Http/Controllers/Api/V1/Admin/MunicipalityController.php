@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Admin\ReplaceMunicipalityRequest;
 use App\Http\Requests\Api\V1\Admin\StoreMunicipalityBoundaryRequest;
 use App\Http\Requests\Api\V1\Admin\StoreMunicipalityRequest;
@@ -16,7 +16,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -25,11 +24,11 @@ use InvalidArgumentException;
  * Platform onboarding of municipalities and their MENRO offices. New
  * municipalities are configured entirely through data; no code changes.
  */
-class MunicipalityController extends Controller
+class MunicipalityController extends ApiController
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        Gate::authorize('manage-platform');
+        $this->authorize('manage-platform');
 
         $municipalities = Municipality::query()
             ->withoutBoundary()
@@ -87,7 +86,7 @@ class MunicipalityController extends Controller
 
     public function show(Municipality $municipality): MunicipalityResource
     {
-        Gate::authorize('manage-platform');
+        $this->authorize('manage-platform');
 
         return new MunicipalityResource($municipality->load(['province', 'district', 'office'])->loadCount(['barangays', 'concerns']));
     }
@@ -159,7 +158,7 @@ class MunicipalityController extends Controller
 
     public function destroyBoundary(Request $request, Municipality $municipality, ActivityLogger $activity): MunicipalityResource
     {
-        Gate::authorize('manage-platform');
+        $this->authorize('manage-platform');
 
         $municipality->forceFill(['boundary_geojson' => null, 'boundary_source' => null, 'boundary_verified' => false])->save();
 

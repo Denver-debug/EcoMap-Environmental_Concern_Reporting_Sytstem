@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Filters\V1\UserFilter;
 use App\Http\Requests\Api\V1\Admin\ReplaceUserRequest;
 use App\Http\Requests\Api\V1\Admin\StoreRoleAssignmentRequest;
@@ -22,20 +22,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Account and role management. System administrators manage everyone;
  * MENRO administrators manage the staff of their own office.
  */
-class UserController extends Controller
+class UserController extends ApiController
 {
     public function __construct(private readonly RoleAssignmentService $roles) {}
 
     public function index(Request $request, UserFilter $filters): AnonymousResourceCollection
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
         $request->validate($filters->rules());
 
         /** @var User $actor */
@@ -84,9 +83,9 @@ class UserController extends Controller
         return (new AdminUserResource($user->load(['municipality:id,name', 'barangay:id,name'])))->response()->setStatusCode(201);
     }
 
-    public function show(Request $request, User $user): AdminUserResource
+    public function show(User $user): AdminUserResource
     {
-        $this->authorizeManage($request, $user);
+        $this->authorize('manage', $user);
 
         return new AdminUserResource($user->load(['municipality:id,name', 'barangay:id,name']));
     }
@@ -138,22 +137,12 @@ class UserController extends Controller
 
     public function revokeRole(Request $request, User $user, RoleAssignment $roleAssignment): Response
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
 
         /** @var User $actor */
         $actor = $request->user();
         $this->roles->revoke($actor, $roleAssignment);
 
         return response()->noContent();
-    }
-
-    private function authorizeManage(Request $request, User $user): void
-    {
-        Gate::authorize('manage-office');
-
-        /** @var User $actor */
-        $actor = $request->user();
-
-        abort_unless($this->roles->canManageUser($actor, $user), 403, 'You are not allowed to manage this account.');
     }
 }

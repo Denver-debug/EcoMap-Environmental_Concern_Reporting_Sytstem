@@ -4,23 +4,22 @@ namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Enums\ConcernStatus;
 use App\Enums\RoleSlug;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\Jurisdiction;
 use App\Services\OfficeDirectory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Personnel who can receive assignments, with their open workload.
  */
-class StaffController extends Controller
+class StaffController extends ApiController
 {
     public function index(Request $request, Jurisdiction $jurisdiction, OfficeDirectory $offices): JsonResponse
     {
-        Gate::authorize('manage-office');
+        $this->authorize('manage-office');
         $request->validate(['municipality_id' => ['nullable', 'integer']]);
 
         /** @var User $user */

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Menro;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Filters\V1\ConcernFilter;
 use App\Http\Requests\Api\V1\Menro\UpdateConcernPriorityRequest;
 use App\Http\Resources\V1\ConcernDetailResource;
@@ -13,17 +13,16 @@ use App\Services\ConcernWorkflowService;
 use App\Services\Jurisdiction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Report management for MENRO personnel. Administrators see every report
  * of their municipality; staff see the reports assigned to them.
  */
-class ConcernController extends Controller
+class ConcernController extends ApiController
 {
     public function index(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): AnonymousResourceCollection
     {
-        Gate::authorize('access-menro');
+        $this->authorize('access-menro');
         $request->validate($filters->rules());
 
         /** @var User $user */

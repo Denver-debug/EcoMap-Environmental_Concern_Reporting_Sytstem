@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Enums\ChallengeStatus;
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\ApiController;
 use App\Models\ActivityLog;
 use App\Models\Challenge;
 use App\Models\EnvironmentalConcern;
@@ -15,16 +15,15 @@ use App\Models\User;
 use App\Services\AnalyticsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Platform-wide aggregates for system administrators.
  */
-class OverviewController extends Controller
+class OverviewController extends ApiController
 {
     public function __invoke(AnalyticsService $analytics): JsonResponse
     {
-        Gate::authorize('manage-platform');
+        $this->authorize('manage-platform');
 
         $from = CarbonImmutable::now()->subMonths(11)->startOfMonth();
         $to = CarbonImmutable::now();
