@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\StoreDistrictRequest;
+use App\Http\Requests\Api\V1\Admin\StoreProvinceRequest;
 use App\Models\District;
 use App\Models\MenroOffice;
 use App\Models\Province;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 /**
  * Provinces, districts, and offices used by onboarding and role forms.
@@ -39,16 +39,9 @@ class GeographyController extends Controller
         ]]);
     }
 
-    public function storeProvince(Request $request, ActivityLogger $activity): JsonResponse
+    public function storeProvince(StoreProvinceRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-platform');
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('provinces', 'name')],
-            'region' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $province = Province::query()->create($validated);
+        $province = Province::query()->create($request->validated());
 
         /** @var User $actor */
         $actor = $request->user();
@@ -57,16 +50,9 @@ class GeographyController extends Controller
         return response()->json(['data' => ['id' => $province->id, 'name' => $province->name, 'region' => $province->region, 'districts' => []]], 201);
     }
 
-    public function storeDistrict(Request $request, ActivityLogger $activity): JsonResponse
+    public function storeDistrict(StoreDistrictRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-platform');
-
-        $validated = $request->validate([
-            'province_id' => ['required', 'integer', 'exists:provinces,id'],
-            'name' => ['required', 'string', 'max:100', Rule::unique('districts', 'name')->where('province_id', $request->integer('province_id'))],
-        ]);
-
-        $district = District::query()->create($validated);
+        $district = District::query()->create($request->validated());
 
         /** @var User $actor */
         $actor = $request->user();

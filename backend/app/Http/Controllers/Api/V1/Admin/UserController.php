@@ -6,6 +6,8 @@ use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\UserFilter;
+use App\Http\Requests\Api\V1\Admin\StoreRoleAssignmentRequest;
+use App\Http\Requests\Api\V1\Admin\StoreUserRequest;
 use App\Http\Resources\V1\AdminUserResource;
 use App\Models\District;
 use App\Models\MenroOffice;
@@ -13,7 +15,6 @@ use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\RoleAssignmentService;
-use App\Services\SystemSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,37 +53,9 @@ class UserController extends Controller
         return AdminUserResource::collection($query->paginate($request->integer('per_page', 20))->withQueryString());
     }
 
-    public function store(Request $request, ActivityLogger $activity): JsonResponse
+    public function store(StoreUserRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-office');
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
-            'phone' => ['nullable', 'string', 'max:40'],
-            'password' => ['required', 'string', Password::defaults()],
-            // Residents report to the MENRO office of their municipality, so it must be one EcoMap serves.
-            'municipality_id' => [
-                Rule::requiredIf($request->input('role') === RoleSlug::Community->value),
-                'nullable',
-                'integer',
-                Rule::exists('municipalities', 'id')->where('is_active', true),
-            ],
-            'barangay_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('barangays', 'id')
-                    ->where('municipality_id', $request->integer('municipality_id'))
-                    ->where('is_active', true),
-            ],
-            'role' => ['required', Rule::enum(RoleSlug::class)],
-            'menro_office_id' => ['nullable', 'integer', 'exists:menro_offices,id'],
-            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
-        ], [
-            'municipality_id.required' => 'Choose the municipality this resident lives in.',
-            'municipality_id.exists' => 'Choose a municipality that is currently served by '.app(SystemSettings::class)->get('branding.name').'.',
-            'barangay_id.exists' => 'Choose a barangay within the selected municipality.',
-        ]);
+        $validated = $request->validated();
 
         /** @var User $actor */
         $actor = $request->user();
@@ -156,15 +129,9 @@ class UserController extends Controller
         return new AdminUserResource($user->load(['municipality:id,name', 'barangay:id,name']));
     }
 
-    public function grantRole(Request $request, User $user): AdminUserResource
+    public function grantRole(StoreRoleAssignmentRequest $request, User $user): AdminUserResource
     {
-        Gate::authorize('manage-office');
-
-        $validated = $request->validate([
-            'role' => ['required', Rule::enum(RoleSlug::class)],
-            'menro_office_id' => ['nullable', 'integer', 'exists:menro_offices,id'],
-            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
-        ]);
+        $validated = $request->validated();
 
         /** @var User $actor */
         $actor = $request->user();

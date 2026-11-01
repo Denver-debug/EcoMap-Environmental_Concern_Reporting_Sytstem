@@ -3,28 +3,18 @@
 namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Menro\StoreConcernAssignmentRequest;
 use App\Http\Resources\V1\ConcernDetailResource;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 class ConcernAssignmentController extends Controller
 {
-    public function store(Request $request, EnvironmentalConcern $concern, ConcernWorkflowService $workflow): ConcernDetailResource
+    public function store(StoreConcernAssignmentRequest $request, EnvironmentalConcern $concern, ConcernWorkflowService $workflow): ConcernDetailResource
     {
-        $this->ensureVisible($concern);
-        Gate::authorize('manage', $concern);
-
-        $validated = $request->validate([
-            'assigned_to_id' => ['required', 'integer', 'exists:users,id'],
-            'target_date' => ['nullable', 'date', 'after_or_equal:today'],
-            'note' => ['nullable', 'string', 'max:1000'],
-        ], [
-            'assigned_to_id.exists' => 'Choose an active staff member of this MENRO office.',
-        ]);
+        $validated = $request->validated();
 
         /** @var User $user */
         $user = $request->user();

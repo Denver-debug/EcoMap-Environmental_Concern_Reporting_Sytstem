@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Requests\Api\V1\Admin;
+
+use App\Enums\RoleSlug;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+/**
+ * Validates POST /admin/users/{user}/roles. Escalation guards run in
+ * RoleAssignmentService once the role and scope are known.
+ */
+class StoreRoleAssignmentRequest extends FormRequest
+{
+    public function authorize(): Response
+    {
+        return Gate::inspect('manage-office');
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'role' => ['required', Rule::enum(RoleSlug::class)],
+            'menro_office_id' => ['nullable', 'integer', 'exists:menro_offices,id'],
+            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
+        ];
+    }
+}

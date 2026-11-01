@@ -3,15 +3,14 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\ResetSystemSettingsRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateSystemSettingsRequest;
 use App\Models\User;
 use App\Services\SystemSettings;
 use App\Support\SettingsRegistry;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 /**
  * Platform settings for system administrators: branding, theme, maps,
@@ -35,10 +34,9 @@ class SettingsController extends Controller
         return response()->json(['data' => $this->present($settings), 'meta' => ['changed' => $changed]]);
     }
 
-    public function reset(Request $request, SystemSettings $settings): JsonResponse
+    public function reset(ResetSystemSettingsRequest $request, SystemSettings $settings): JsonResponse
     {
-        Gate::authorize('manage-platform');
-        $validated = $request->validate(['group' => ['required', Rule::in(SettingsRegistry::groups())]]);
+        $validated = $request->validated();
 
         /** @var User $actor */
         $actor = $request->user();

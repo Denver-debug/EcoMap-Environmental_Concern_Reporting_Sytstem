@@ -6,6 +6,7 @@ use App\Enums\ChallengeScope;
 use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\ChallengeFilter;
 use App\Http\Requests\Api\V1\ChallengeRequest;
+use App\Http\Requests\Api\V1\Manage\StoreChallengeRequest;
 use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
 use App\Models\User;
@@ -44,7 +45,7 @@ class ChallengeController extends Controller
         return ChallengeResource::collection($query->paginate($request->integer('per_page', 15))->withQueryString());
     }
 
-    public function store(ChallengeRequest $request, ChallengeService $challenges): JsonResponse
+    public function store(StoreChallengeRequest $request, ChallengeService $challenges): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();

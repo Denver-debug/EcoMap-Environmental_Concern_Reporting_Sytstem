@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\StoreMunicipalityBoundaryRequest;
+use App\Http\Requests\Api\V1\Admin\StoreMunicipalityRequest;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Models\Barangay;
 use App\Models\Municipality;
@@ -45,17 +47,16 @@ class MunicipalityController extends Controller
      * Onboard a municipality with its MENRO office and optional barangays in
      * one transaction.
      */
-    public function store(Request $request, ActivityLogger $activity): JsonResponse
+    public function store(StoreMunicipalityRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-platform');
-        $validated = $request->validate($this->rules($request));
+        $validated = $request->validated();
 
         /** @var User $actor */
         $actor = $request->user();
 
         $municipality = DB::transaction(function () use ($validated, $request, $actor, $activity) {
             $municipality = Municipality::query()->create([
-                ...$this->municipalityAttributes($validated),
+                ...$request->municipalityAttributes(),
                 'slug' => $this->uniqueSlug($validated['name']),
                 'onboarded_at' => $request->boolean('is_active') ? now() : null,
             ]);
@@ -130,16 +131,9 @@ class MunicipalityController extends Controller
      * Import a boundary as GeoJSON. Boundaries are marked unverified unless
      * the administrator confirms an official source.
      */
-    public function updateBoundary(Request $request, Municipality $municipality, GeoLocator $geo, ActivityLogger $activity): MunicipalityResource
+    public function updateBoundary(StoreMunicipalityBoundaryRequest $request, Municipality $municipality, GeoLocator $geo, ActivityLogger $activity): MunicipalityResource
     {
-        Gate::authorize('manage-platform');
-
-        $validated = $request->validate([
-            'geojson' => ['required_without:file', 'nullable', 'string', 'max:5000000'],
-            'file' => ['required_without:geojson', 'nullable', 'file', 'max:5120', 'mimetypes:application/json,application/geo+json,text/plain'],
-            'source' => ['required', 'string', 'max:255'],
-            'verified' => ['required', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         $json = $request->hasFile('file')
             ? (string) file_get_contents((string) $request->file('file')?->getRealPath())

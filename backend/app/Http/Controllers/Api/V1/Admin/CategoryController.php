@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\StoreCategoryRequest;
 use App\Http\Resources\V1\ConcernCategoryResource;
 use App\Models\ConcernCategory;
 use App\Models\User;
@@ -29,10 +30,9 @@ class CategoryController extends Controller
         return ConcernCategoryResource::collection(ConcernCategory::query()->withCount('concerns')->ordered()->get());
     }
 
-    public function store(Request $request, ActivityLogger $activity): JsonResponse
+    public function store(StoreCategoryRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-platform');
-        $validated = $request->validate($this->rules());
+        $validated = $request->validated();
 
         $category = ConcernCategory::query()->create([...$validated, 'slug' => $this->slugFor($validated['name'])]);
 

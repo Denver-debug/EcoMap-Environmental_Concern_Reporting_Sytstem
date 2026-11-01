@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Enums\BadgeCriteria;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\StoreBadgeRequest;
 use App\Http\Resources\V1\BadgeResource;
 use App\Models\Badge;
 use App\Models\User;
@@ -27,10 +28,9 @@ class BadgeController extends Controller
         return BadgeResource::collection(Badge::query()->withCount('users')->orderBy('threshold')->orderBy('name')->get());
     }
 
-    public function store(Request $request, ActivityLogger $activity): JsonResponse
+    public function store(StoreBadgeRequest $request, ActivityLogger $activity): JsonResponse
     {
-        Gate::authorize('manage-platform');
-        $validated = $request->validate($this->rules());
+        $validated = $request->validated();
 
         $badge = Badge::query()->create([...$validated, 'slug' => $this->slugFor($validated['name'])]);
 

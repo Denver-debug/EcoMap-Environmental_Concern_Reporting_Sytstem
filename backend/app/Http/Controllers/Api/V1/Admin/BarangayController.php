@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\StoreBarangayRequest;
 use App\Http\Resources\V1\BarangayResource;
 use App\Models\Barangay;
 use App\Models\Municipality;
@@ -38,14 +39,9 @@ class BarangayController extends Controller
     /**
      * Add one barangay or a list of names. Existing names are skipped.
      */
-    public function store(Request $request, Municipality $municipality, ActivityLogger $activity): JsonResponse
+    public function store(StoreBarangayRequest $request, Municipality $municipality, ActivityLogger $activity): JsonResponse
     {
-        $this->authorizeMunicipality($request, $municipality->id);
-
-        $validated = $request->validate([
-            'names' => ['required', 'array', 'min:1', 'max:200'],
-            'names.*' => ['required', 'string', 'max:120'],
-        ]);
+        $validated = $request->validated();
 
         $existing = $municipality->barangays()->pluck('name')->map(fn ($name) => mb_strtolower((string) $name))->all();
         $created = [];

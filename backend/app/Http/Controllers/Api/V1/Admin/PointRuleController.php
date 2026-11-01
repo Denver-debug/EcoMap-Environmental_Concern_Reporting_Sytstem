@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Enums\PointEvent;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\StorePointAdjustmentRequest;
 use App\Models\EcoPointTransaction;
 use App\Models\Municipality;
 use App\Models\PointRule;
@@ -106,15 +107,9 @@ class PointRuleController extends Controller
     /**
      * Signed manual correction with a mandatory reason.
      */
-    public function adjust(Request $request, PointLedger $ledger): JsonResponse
+    public function adjust(StorePointAdjustmentRequest $request, PointLedger $ledger): JsonResponse
     {
-        Gate::authorize('manage-office');
-
-        $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
-            'points' => ['required', 'integer', 'between:-1000,1000', 'not_in:0'],
-            'reason' => ['required', 'string', 'min:5', 'max:250'],
-        ]);
+        $validated = $request->validated();
 
         /** @var User $actor */
         $actor = $request->user();

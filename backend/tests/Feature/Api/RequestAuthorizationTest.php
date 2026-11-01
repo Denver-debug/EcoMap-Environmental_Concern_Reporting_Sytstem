@@ -1,0 +1,83 @@
+<?php
+
+use App\Models\Badge;
+use App\Models\ConcernCategory;
+use App\Models\User;
+use App\Services\ConcernWorkflowService;
+
+/*
+| Form Requests authorize before they validate, exactly as the inline
+| Gate checks did: an unauthorized request never learns which fields are
+| invalid, and a report outside the user's jurisdiction stays a 404.
+*/
+
+beforeEach(function () {
+    // Production bodies: no debug trace next to the message.
+    config(['app.debug' => false]);
+
+    ['municipality' => $this->municipality, 'office' => $this->office] = createTenant();
+    ['office' => $this->foreignOffice] = createTenant();
+
+    $this->resident = User::factory()->community($this->municipality)->create();
+    $this->menroAdmin = User::factory()->menroAdmin($this->office)->create();
+    $this->foreignAdmin = User::factory()->menroAdmin($this->foreignOffice)->create();
+
+    $this->concern = app(ConcernWorkflowService::class)->submit($this->resident, [
+        'municipality_id' => $this->municipality->id,
+        'concern_category_id' => ConcernCategory::factory()->create()->id,
+        'description' => 'Burning of mixed waste beside the creek every evening.',
+        'latitude' => 12.97,
+        'longitude' => 121.47,
+    ]);
+});
+
+it('refuses platform administration with 403 before validating the body', function (string $route, array $parameters) {
+    $this->actingAs($this->menroAdmin)
+        ->postJson(route($route, $parameters), ['invalid' => true])
+        ->assertForbidden()
+        ->assertExactJson(['message' => 'This action is unauthorized.']);
+})->with([
+    'province' => ['api.admin.provinces.store', []],
+    'district' => ['api.admin.districts.store', []],
+    'municipality' => ['api.admin.municipalities.store', []],
+    'category' => ['api.admin.categories.store', []],
+    'badge' => ['api.admin.badges.store', []],
+    'settings reset' => ['api.admin.settings.reset', []],
+    'branding asset' => ['api.admin.settings.assets.store', ['slot' => 'primary_logo']],
+]);
+
+it('refuses office administration to residents with 403 before validating the body', function (string $route) {
+    $this->actingAs($this->resident)
+        ->postJson(route($route), [])
+        ->assertForbidden()
+        ->assertExactJson(['message' => 'This action is unauthorized.']);
+})->with(['api.admin.users.store', 'api.admin.point-adjustments.store']);
+
+it('keeps the custom denial message for barangays of another municipality', function () {
+    $this->actingAs($this->foreignAdmin)
+        ->postJson(route('api.admin.barangays.store', $this->municipality), [])
+        ->assertForbidden()
+        ->assertExactJson(['message' => 'You do not manage this municipality.']);
+});
+
+it('answers 404 for reports outside the jurisdiction, whatever the body', function (string $action) {
+    $this->actingAs($this->foreignAdmin)
+        ->postJson(route("api.menro.concerns.{$action}.store", $this->concern), [])
+        ->assertNotFound()
+        ->assertExactJson(['message' => 'Not found.']);
+})->with(['transitions', 'assignments', 'responses', 'resolution', 'reopen']);
+
+it('validates once the user is allowed to act', function () {
+    $this->actingAs($this->menroAdmin)
+        ->postJson(route('api.menro.concerns.assignments.store', $this->concern), [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['assigned_to_id']);
+
+    $admin = User::factory()->systemAdmin()->create();
+    Badge::factory()->create(['name' => 'Taken']);
+
+    $this->actingAs($admin)
+        ->postJson(route('api.admin.badges.store'), ['name' => 'Taken'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'description', 'criteria_type', 'threshold', 'is_active']);
+});

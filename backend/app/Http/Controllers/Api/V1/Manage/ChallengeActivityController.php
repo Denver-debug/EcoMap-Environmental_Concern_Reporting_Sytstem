@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Manage;
 
 use App\Enums\ChallengeScope;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Manage\StoreChallengeTransitionRequest;
 use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
@@ -18,7 +19,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 /**
  * Lifecycle actions, duplication, and the audit views of a challenge:
@@ -26,13 +26,9 @@ use Illuminate\Validation\Rule;
  */
 class ChallengeActivityController extends Controller
 {
-    public function transition(Request $request, Challenge $challenge, ChallengeLifecycleService $lifecycle): ChallengeResource
+    public function transition(StoreChallengeTransitionRequest $request, Challenge $challenge, ChallengeLifecycleService $lifecycle): ChallengeResource
     {
-        Gate::authorize('update', $challenge);
-
-        $validated = $request->validate([
-            'action' => ['required', Rule::in(ChallengeLifecycleService::ACTIONS)],
-        ]);
+        $validated = $request->validated();
 
         /** @var User $user */
         $user = $request->user();
