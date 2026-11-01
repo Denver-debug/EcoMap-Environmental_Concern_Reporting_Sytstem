@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiExceptionHandler;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
@@ -7,7 +8,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -46,12 +46,8 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // Never reveal model class names or whether a record exists.
-        $exceptions->render(function (NotFoundHttpException $exception, Request $request) {
-            if ($request->is('api/*')) {
-                return response()->json(['message' => 'Not found.'], 404);
-            }
-
-            return null;
-        });
+        // API errors keep one JSON shape; see App\Exceptions\ApiExceptionHandler.
+        $exceptions->render(fn (Throwable $exception, Request $request) => $request->is('api/*')
+            ? app(ApiExceptionHandler::class)->render($exception)
+            : null);
     })->create();
