@@ -18,6 +18,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
 /**
+ * @group Administration
+ *
  * Platform-wide aggregates for system administrators.
  */
 class OverviewController extends ApiController

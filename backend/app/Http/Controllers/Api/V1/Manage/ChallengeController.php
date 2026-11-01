@@ -19,11 +19,23 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
+ * @group Challenge Management
+ *
  * Challenge administration for system administrators (all scopes) and
  * MENRO administrators (their municipality).
  */
 class ChallengeController extends ApiController
 {
+    /**
+     * @queryParam status string Challenge status. Example: active
+     * @queryParam scope string platform, municipality, or barangay.
+     * @queryParam type string Challenge type.
+     * @queryParam municipality_id integer Municipality id.
+     * @queryParam search string Matches the title.
+     * @queryParam sort string title, startsAt, endsAt, createdAt, or updatedAt; prefix with - for descending. Example: -updatedAt
+     * @queryParam per_page integer Rows per page, 1 to 100.
+     * @queryParam page integer The page number. Example: 1
+     */
     public function index(Request $request, Jurisdiction $jurisdiction, ChallengeLifecycleService $lifecycle, ChallengeFilter $filters): AnonymousResourceCollection
     {
         $this->authorize('viewAny', Challenge::class);

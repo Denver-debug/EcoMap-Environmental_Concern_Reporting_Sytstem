@@ -9,6 +9,9 @@ use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
 
+/**
+ * @group MENRO
+ */
 class ConcernReopenController extends ApiController
 {
     public function store(StoreConcernReopenRequest $request, EnvironmentalConcern $concern, ConcernWorkflowService $workflow): ConcernDetailResource

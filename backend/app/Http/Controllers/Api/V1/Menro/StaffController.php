@@ -14,6 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group MENRO
+ *
  * Personnel who can receive assignments, with their open workload.
  */
 class StaffController extends ApiController

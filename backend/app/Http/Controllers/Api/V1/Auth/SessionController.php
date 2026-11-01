@@ -12,10 +12,15 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @group Authentication
+ */
 class SessionController extends ApiController
 {
     /**
      * Sign in with email and password (cookie-based SPA session).
+     *
+     * @unauthenticated
      */
     public function store(LoginRequest $request, ActivityLogger $activity): CurrentUserResource
     {

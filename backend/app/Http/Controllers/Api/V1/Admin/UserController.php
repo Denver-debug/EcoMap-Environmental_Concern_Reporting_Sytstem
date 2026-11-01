@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
+ * @group Administration
+ *
  * Account and role management. System administrators manage everyone;
  * MENRO administrators manage the staff of their own office.
  */
@@ -33,6 +35,15 @@ class UserController extends ApiController
 {
     public function __construct(private readonly RoleAssignmentService $roles) {}
 
+    /**
+     * @queryParam search string Matches the name or email address.
+     * @queryParam role string Role slug. Example: menro_staff
+     * @queryParam status string active or suspended. Example: active
+     * @queryParam municipality_id integer Residents and office staff of this municipality.
+     * @queryParam sort string name, email, createdAt, or lastLoginAt; prefix with - for descending. Example: name
+     * @queryParam per_page integer Rows per page, 1 to 100.
+     * @queryParam page integer The page number. Example: 1
+     */
     public function index(Request $request, UserFilter $filters): AnonymousResourceCollection
     {
         $this->authorize(Abilities::ManageOffice);

@@ -13,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 
 /**
+ * @group Administration
+ *
  * Platform settings for system administrators: branding, theme, maps,
  * report rules, feature switches, and notices. Every change is audited.
  */

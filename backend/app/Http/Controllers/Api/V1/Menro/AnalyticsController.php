@@ -16,6 +16,8 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
+ * @group MENRO
+ *
  * Aggregate GIS analytics. Available to MENRO personnel for their
  * municipality and to district administrators for their district.
  */

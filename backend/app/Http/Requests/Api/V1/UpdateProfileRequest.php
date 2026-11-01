@@ -21,12 +21,12 @@ class UpdateProfileRequest extends ApiRequest
      */
     public function rules(): array
     {
-        /** @var User $user */
+        // Null-safe so documentation tools can read the rules while no one is signed in.
         $user = $this->user();
 
         return [
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user instanceof User ? $user->id : null)],
             'phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+\-\s()]{7,40}$/'],
             'municipality_id' => ['nullable', 'integer', Rule::exists('municipalities', 'id')->where('is_active', true)],
             'barangay_id' => [

@@ -22,6 +22,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
+ * @group Challenges
+ *
  * Community view of challenges and missions open to the user.
  */
 class ChallengeController extends ApiController

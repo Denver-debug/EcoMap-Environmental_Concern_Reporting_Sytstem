@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Services\ConcernWorkflowService;
 
 /**
+ * @group MENRO
+ *
  * Verification-stage status changes and starting work.
  */
 class ConcernTransitionController extends ApiController

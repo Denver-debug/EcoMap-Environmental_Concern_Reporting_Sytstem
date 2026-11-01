@@ -7,6 +7,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group Maps
+ *
  * Readable place name for a pin, shown while a resident sets a report
  * location. The coordinates are not stored or linked to the user here.
  */

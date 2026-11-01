@@ -20,6 +20,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group Maps
+ *
  * GIS data. The community map shows public-safe markers only; the MENRO map
  * shows every report the user may manage, with exact coordinates.
  */

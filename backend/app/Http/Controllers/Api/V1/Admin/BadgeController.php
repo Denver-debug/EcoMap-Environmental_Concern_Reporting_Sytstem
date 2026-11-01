@@ -15,6 +15,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Str;
 
 /**
+ * @group Administration
+ *
  * Platform badges. Changing criteria never revokes badges already earned.
  */
 class BadgeController extends ApiController

@@ -1,0 +1,210 @@
+name: Maps
+description: |-
+
+  GIS data. The community map shows public-safe markers only; the MENRO map
+  shows every report the user may manage, with exact coordinates.
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/v1/map/municipalities/{municipality_id}'
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        GIS data. The community map shows public-safe markers only; the MENRO map
+        shows every report the user may manage, with exact coordinates.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Map configuration: center, zoom, boundary, and barangays. Boundaries are
+        flagged when they are illustrative rather than verified.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: 'The ID of the municipality.'
+        required: true
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      municipality_id: 16
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/map/concerns
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        GIS data. The community map shows public-safe markers only; the MENRO map
+        shows every report the user may manage, with exact coordinates.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Community map markers: reports that MENRO verified, with coordinates
+        rounded for privacy, plus the viewer's own reports in any status.
+      description: 'Reporter identity, descriptions, and evidence are never included.'
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      mine:
+        custom: []
+        name: mine
+        description: ''
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      mine: false
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/geocode/reverse
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        Readable place name for a pin, shown while a resident sets a report
+        location. The coordinates are not stored or linked to the user here.
+      subgroup: ''
+      subgroupDescription: ''
+      title: ''
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      lat:
+        custom: []
+        name: lat
+        description: 'Must be between -90 and 90.'
+        required: true
+        example: -89
+        type: number
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      lng:
+        custom: []
+        name: lng
+        description: 'Must be between -180 and 180.'
+        required: true
+        example: -179
+        type: number
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      lat: -89
+      lng: -179
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/menro/map
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        GIS data. The community map shows public-safe markers only; the MENRO map
+        shows every report the user may manage, with exact coordinates.
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'MENRO map: every report the user may open in the municipality.'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null

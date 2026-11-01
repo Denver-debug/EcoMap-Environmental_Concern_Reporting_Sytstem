@@ -18,6 +18,9 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+/**
+ * @group EcoPoints and Badges
+ */
 class GamificationController extends ApiController
 {
     /**

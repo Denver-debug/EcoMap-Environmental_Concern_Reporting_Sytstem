@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
+ * @group Reports
+ *
  * Streams private evidence files after a policy check. `?size=thumb` returns
  * the small preview used by lists and galleries, under the same check.
  */

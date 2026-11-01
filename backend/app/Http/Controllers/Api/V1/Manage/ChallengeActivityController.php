@@ -20,6 +20,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
+ * @group Challenge Management
+ *
  * Lifecycle actions, duplication, and the audit views of a challenge:
  * participants, revisions, and rewards issued.
  */

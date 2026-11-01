@@ -15,6 +15,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Str;
 
 /**
+ * @group Administration
+ *
  * Platform-wide concern categories. Categories in use are deactivated,
  * not deleted.
  */

@@ -14,6 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group MENRO
+ *
  * Office-level settings a MENRO administrator may change.
  */
 class OfficeController extends ApiController

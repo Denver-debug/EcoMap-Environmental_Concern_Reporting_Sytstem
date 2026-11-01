@@ -11,6 +11,9 @@ use App\Models\User;
 use App\Services\ConcernWorkflowService;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * @group MENRO
+ */
 class ConcernResponseController extends ApiController
 {
     public function store(StoreConcernResponseRequest $request, EnvironmentalConcern $concern, ConcernWorkflowService $workflow): JsonResponse

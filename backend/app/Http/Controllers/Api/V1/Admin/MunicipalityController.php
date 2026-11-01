@@ -22,6 +22,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
+ * @group Administration
+ *
  * Platform onboarding of municipalities and their MENRO offices. New
  * municipalities are configured entirely through data; no code changes.
  */

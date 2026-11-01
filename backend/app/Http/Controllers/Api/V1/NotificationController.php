@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Notifications\DatabaseNotification;
 
+/**
+ * @group Notifications
+ */
 class NotificationController extends ApiController
 {
     public function index(Request $request): JsonResponse

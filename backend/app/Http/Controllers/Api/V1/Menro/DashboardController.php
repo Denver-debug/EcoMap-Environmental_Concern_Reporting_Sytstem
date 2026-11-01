@@ -18,6 +18,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group MENRO
+ *
  * MENRO overview. Administrators see their municipality; staff see the
  * statistics of their own workload.
  */

@@ -19,7 +19,9 @@ class ReplaceUserRequest extends ApiRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('manage', $this->managedUser());
+        $account = $this->managedUser();
+
+        return $account === null ? Response::denyAsNotFound() : Gate::inspect('manage', $account);
     }
 
     /**
@@ -29,7 +31,7 @@ class ReplaceUserRequest extends ApiRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($this->managedUser()->id)],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($this->managedUser()?->id)],
             'phone' => ['nullable', 'string', 'max:40'],
             'status' => ['required', Rule::enum(UserStatus::class)],
             'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
@@ -38,11 +40,13 @@ class ReplaceUserRequest extends ApiRequest
         ];
     }
 
-    public function managedUser(): User
+    /**
+     * The account in the URL; null only when no route is bound (documentation tools).
+     */
+    public function managedUser(): ?User
     {
-        /** @var User $user */
         $user = $this->route('user');
 
-        return $user;
+        return $user instanceof User ? $user : null;
     }
 }

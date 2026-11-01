@@ -15,10 +15,26 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
+ * @group Reports
+ *
  * The signed-in user's own reports.
  */
 class ReportController extends ApiController
 {
+    /**
+     * @queryParam status string Report statuses, comma-separated. Example: submitted,verified
+     * @queryParam category_id integer Concern category id. Example: 1
+     * @queryParam barangay_id integer Barangay id. Example: 1
+     * @queryParam assigned_to string "unassigned", or a staff member's id.
+     * @queryParam priority string normal or high. Example: high
+     * @queryParam from string Submitted on or after this date. Example: 2026-10-01
+     * @queryParam to string Submitted on or before this date. Example: 2026-10-31
+     * @queryParam search string Matches the reference, description, or location.
+     * @queryParam attention boolean Only reports that need MENRO attention. Example: 0
+     * @queryParam sort string newest, oldest, reference, or updated; or columns such as -submittedAt,reference. Example: newest
+     * @queryParam per_page integer Rows per page, 1 to 100.
+     * @queryParam page integer The page number. Example: 1
+     */
     public function index(Request $request, ConcernFilter $filters): AnonymousResourceCollection
     {
         $request->validate($filters->rules());

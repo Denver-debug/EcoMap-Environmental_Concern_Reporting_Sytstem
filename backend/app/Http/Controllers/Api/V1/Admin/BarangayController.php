@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
+ * @group Administration
+ *
  * Barangay management for system administrators and the municipality's
  * MENRO administrators. Barangays are deactivated, never deleted, so
  * historical reports keep their location.

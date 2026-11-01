@@ -12,6 +12,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group District Overview
+ *
  * Aggregate comparison of municipalities for district and system
  * administrators. Contains no reporter information or internal notes.
  */

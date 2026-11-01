@@ -7,6 +7,10 @@ use App\Support\SettingsRegistry;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
+ * @group Directory
+ *
+ * @unauthenticated
+ *
  * Public logo and favicon files (needed on the sign-in page).
  */
 class BrandingController extends ApiController

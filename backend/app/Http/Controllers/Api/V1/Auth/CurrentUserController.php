@@ -7,6 +7,9 @@ use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 
+/**
+ * @group Authentication
+ */
 class CurrentUserController extends ApiController
 {
     public function show(Request $request): CurrentUserResource

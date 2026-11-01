@@ -14,6 +14,8 @@ use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 
 /**
+ * @group Administration
+ *
  * Provinces, districts, and offices used by onboarding and role forms.
  */
 class GeographyController extends ApiController

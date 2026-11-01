@@ -11,6 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group Administration
+ *
  * Read-only audit trail. MENRO administrators see their municipality's
  * entries; system administrators see everything.
  */

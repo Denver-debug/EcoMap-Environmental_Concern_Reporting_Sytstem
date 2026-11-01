@@ -10,6 +10,9 @@ use App\Models\User;
 use App\Services\ConcernWorkflowService;
 use Carbon\CarbonImmutable;
 
+/**
+ * @group MENRO
+ */
 class ConcernAssignmentController extends ApiController
 {
     public function store(StoreConcernAssignmentRequest $request, EnvironmentalConcern $concern, ConcernWorkflowService $workflow): ConcernDetailResource

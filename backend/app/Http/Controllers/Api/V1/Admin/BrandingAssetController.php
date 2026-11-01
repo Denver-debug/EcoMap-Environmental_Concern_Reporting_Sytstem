@@ -13,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group Administration
+ *
  * Upload, replace, and remove logos and the favicon. Raster images only:
  * SVG can carry scripts, so it is refused.
  */

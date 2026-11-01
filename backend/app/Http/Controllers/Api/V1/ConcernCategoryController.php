@@ -6,6 +6,11 @@ use App\Http\Resources\V1\ConcernCategoryResource;
 use App\Models\ConcernCategory;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
+/**
+ * @group Directory
+ *
+ * @unauthenticated
+ */
 class ConcernCategoryController extends ApiController
 {
     public function index(): AnonymousResourceCollection

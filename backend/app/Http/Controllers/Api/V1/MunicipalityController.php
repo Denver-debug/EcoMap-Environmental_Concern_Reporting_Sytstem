@@ -8,6 +8,10 @@ use App\Models\Municipality;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
+ * @group Directory
+ *
+ * @unauthenticated
+ *
  * Public directory of the municipalities EcoMap currently serves. Used by
  * registration, report submission, and the public map.
  */

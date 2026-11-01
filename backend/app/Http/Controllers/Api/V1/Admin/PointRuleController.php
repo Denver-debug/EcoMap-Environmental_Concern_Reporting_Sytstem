@@ -19,6 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
+ * @group Administration
+ *
  * Configurable EcoPoints amounts and audited manual adjustments. Changing a
  * rule affects future events only; past ledger entries never change.
  */

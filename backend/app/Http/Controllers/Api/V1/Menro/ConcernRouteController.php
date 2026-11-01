@@ -13,6 +13,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
+ * @group MENRO
+ *
  * Road directions from the officer's current position to a report. The
  * destination is always the report's own stored location: a client cannot
  * route to coordinates of a report it may not open.

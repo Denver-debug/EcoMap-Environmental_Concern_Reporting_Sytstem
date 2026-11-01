@@ -14,6 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
+ * @group MENRO
+ *
  * Residents of an administered municipality, for participation management
  * (for example, audited point adjustments).
  */

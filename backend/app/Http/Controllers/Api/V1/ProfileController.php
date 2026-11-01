@@ -11,6 +11,9 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Response;
 
+/**
+ * @group Profile
+ */
 class ProfileController extends ApiController
 {
     public function update(UpdateProfileRequest $request, ActivityLogger $activity): CurrentUserResource
