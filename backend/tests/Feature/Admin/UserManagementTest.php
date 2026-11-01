@@ -159,6 +159,20 @@ it('revokes a staff role and records the change', function () {
         ->and(ActivityLog::query()->where('action', 'role.revoked')->exists())->toBeTrue();
 });
 
+it('answers 404 when the role assignment belongs to another user', function () {
+    $staff = User::factory()->menroStaff($this->office)->create();
+    $other = User::factory()->menroStaff($this->office)->create();
+    $assignment = RoleAssignment::query()->where('user_id', $other->id)->sole();
+
+    foreach (['api.admin.users.roles.destroy', 'v1.api.admin.users.roles.destroy'] as $route) {
+        $this->actingAs($this->menroAdmin)->deleteJson(route($route, [$staff, $assignment]))
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Not found.']);
+    }
+
+    expect($other->fresh()->hasRole(RoleSlug::MenroStaff))->toBeTrue();
+});
+
 it('returns 403 to community members', function () {
     $resident = User::factory()->community($this->municipality)->create();
 

@@ -180,14 +180,13 @@ class UserController extends Controller
         return new AdminUserResource($user->fresh(['municipality:id,name', 'barangay:id,name']) ?? $user);
     }
 
-    public function revokeRole(Request $request, User $user, RoleAssignment $assignment): Response
+    public function revokeRole(Request $request, User $user, RoleAssignment $roleAssignment): Response
     {
         Gate::authorize('manage-office');
-        abort_unless($assignment->user_id === $user->id, 404);
 
         /** @var User $actor */
         $actor = $request->user();
-        $this->roles->revoke($actor, $assignment);
+        $this->roles->revoke($actor, $roleAssignment);
 
         return response()->noContent();
     }

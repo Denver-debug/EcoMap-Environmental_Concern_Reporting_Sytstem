@@ -146,7 +146,8 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::post('/users/{user}/roles', [AdminUserController::class, 'grantRole'])->name('users.roles.store');
-        Route::delete('/users/{user}/roles/{assignment}', [AdminUserController::class, 'revokeRole'])->name('users.roles.destroy');
+        // Scoped: the role assignment must belong to the user in the URL (otherwise 404).
+        Route::delete('/users/{user}/roles/{roleAssignment}', [AdminUserController::class, 'revokeRole'])->scopeBindings()->name('users.roles.destroy');
 
         Route::get('/categories', [AdminCategoryController::class, 'index'])->name('categories.index');
         Route::post('/categories', [AdminCategoryController::class, 'store'])->name('categories.store');
