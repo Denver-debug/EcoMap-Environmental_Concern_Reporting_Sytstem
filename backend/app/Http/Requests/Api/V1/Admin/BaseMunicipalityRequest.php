@@ -2,18 +2,18 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\Municipality;
 use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
  * Shared by onboarding and replacing a municipality with its MENRO office.
  */
-class BaseMunicipalityRequest extends FormRequest
+class BaseMunicipalityRequest extends ApiRequest
 {
     public function authorize(): Response
     {

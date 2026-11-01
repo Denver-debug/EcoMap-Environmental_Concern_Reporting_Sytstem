@@ -2,20 +2,20 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\ConcernCategory;
 use App\Permissions\V1\Abilities;
 use App\Support\ColorContrast;
 use Closure;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
  * Shared by creating and replacing a platform-wide concern category.
  */
-class BaseCategoryRequest extends FormRequest
+class BaseCategoryRequest extends ApiRequest
 {
     public function authorize(): Response
     {

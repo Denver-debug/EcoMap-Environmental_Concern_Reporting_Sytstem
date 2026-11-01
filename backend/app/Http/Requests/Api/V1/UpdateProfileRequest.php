@@ -4,11 +4,18 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateProfileRequest extends FormRequest
+class UpdateProfileRequest extends ApiRequest
 {
+    /**
+     * Any signed-in user may send it, for their own account.
+     */
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

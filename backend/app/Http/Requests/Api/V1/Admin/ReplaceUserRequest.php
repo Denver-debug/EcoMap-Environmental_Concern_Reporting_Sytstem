@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\UserStatus;
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -15,7 +15,7 @@ use Illuminate\Validation\Rules\Password;
  * Validates PUT /admin/users/{user}. The password is optional: an empty
  * value keeps the current one.
  */
-class ReplaceUserRequest extends FormRequest
+class ReplaceUserRequest extends ApiRequest
 {
     public function authorize(): Response
     {

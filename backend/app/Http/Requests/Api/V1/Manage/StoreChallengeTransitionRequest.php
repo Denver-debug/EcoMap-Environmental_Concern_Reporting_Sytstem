@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Api\V1\Manage;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Services\Challenges\ChallengeLifecycleService;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
  * Validates POST /manage/challenges/{challenge}/transitions (publish, pause,
  * resume, complete, archive).
  */
-class StoreChallengeTransitionRequest extends FormRequest
+class StoreChallengeTransitionRequest extends ApiRequest
 {
     public function authorize(): Response
     {

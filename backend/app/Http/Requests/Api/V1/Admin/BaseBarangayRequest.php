@@ -2,25 +2,25 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\User;
 use App\Services\Jurisdiction;
 use Illuminate\Auth\Access\Response;
-use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Barangays are managed by system administrators and by the MENRO
  * administrators of their municipality.
  */
-abstract class BaseBarangayRequest extends FormRequest
+abstract class BaseBarangayRequest extends ApiRequest
 {
-    public function authorize(Jurisdiction $jurisdiction): Response
+    public function authorize(): Response
     {
         /** @var User $user */
         $user = $this->user();
 
-        return $jurisdiction->managesMunicipality($user, $this->municipalityId())
+        return app(Jurisdiction::class)->managesMunicipality($user, $this->municipalityId())
             ? Response::allow()
             : Response::deny('You do not manage this municipality.');
     }

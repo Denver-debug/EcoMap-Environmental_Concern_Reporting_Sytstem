@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
  * Whether the target resident is within the actor's municipality is checked
  * after validation, because it needs the validated user.
  */
-class StorePointAdjustmentRequest extends FormRequest
+class StorePointAdjustmentRequest extends ApiRequest
 {
     public function authorize(): Response
     {

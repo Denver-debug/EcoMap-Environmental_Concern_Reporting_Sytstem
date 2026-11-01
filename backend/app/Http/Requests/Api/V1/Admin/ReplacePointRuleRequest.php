@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\PointEvent;
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * platform or a municipality. The scope is checked after validation,
  * because it depends on the validated municipality.
  */
-class ReplacePointRuleRequest extends FormRequest
+class ReplacePointRuleRequest extends ApiRequest
 {
     public function authorize(): Response
     {

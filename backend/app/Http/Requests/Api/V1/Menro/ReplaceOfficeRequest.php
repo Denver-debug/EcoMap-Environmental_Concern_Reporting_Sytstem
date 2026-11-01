@@ -3,31 +3,31 @@
 namespace App\Http\Requests\Api\V1\Menro;
 
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\Municipality;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Validates PUT /menro/office: the contact details of the MENRO office of
  * a municipality the administrator manages.
  */
-class ReplaceOfficeRequest extends FormRequest
+class ReplaceOfficeRequest extends ApiRequest
 {
     use ResolvesMunicipality;
 
     private ?Municipality $municipality = null;
 
-    public function authorize(Jurisdiction $jurisdiction): bool
+    public function authorize(): bool
     {
         Gate::authorize(Abilities::ManageOffice);
 
         /** @var User $user */
         $user = $this->user();
-        $this->municipality = $this->resolveMunicipality($this, $jurisdiction->managedMunicipalityIds($user));
+        $this->municipality = $this->resolveMunicipality($this, app(Jurisdiction::class)->managedMunicipalityIds($user));
 
         return true;
     }

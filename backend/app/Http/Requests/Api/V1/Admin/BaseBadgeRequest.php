@@ -3,18 +3,18 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\BadgeCriteria;
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\Badge;
 use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
  * Shared by creating and replacing a platform badge.
  */
-class BaseBadgeRequest extends FormRequest
+class BaseBadgeRequest extends ApiRequest
 {
     public function authorize(): Response
     {

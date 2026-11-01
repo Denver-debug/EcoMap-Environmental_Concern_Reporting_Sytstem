@@ -6,10 +6,10 @@ use App\Enums\ChallengeMetric;
 use App\Enums\ChallengeScope;
 use App\Enums\ChallengeType;
 use App\Enums\ScoringMethod;
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\Challenge;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -17,12 +17,18 @@ use Illuminate\Validation\Validator;
  * Validation and scope authorization shared by creating and replacing
  * challenges. Every field is validated on the server.
  */
-abstract class BaseChallengeRequest extends FormRequest
+abstract class BaseChallengeRequest extends ApiRequest
 {
     public function authorize(): bool
     {
         /** @var User $user */
         $user = $this->user();
+
+        // Only challenge administrators reach validation at all.
+        if (! $user->can('viewAny', Challenge::class)) {
+            return false;
+        }
+
         $scope = ChallengeScope::tryFrom($this->string('scope')->toString());
 
         // Without a valid scope the validator reports the error instead.

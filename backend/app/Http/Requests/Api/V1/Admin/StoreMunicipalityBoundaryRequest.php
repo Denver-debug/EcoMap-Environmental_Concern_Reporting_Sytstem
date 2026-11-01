@@ -2,17 +2,17 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Validates POST /admin/municipalities/{municipality}/boundary: GeoJSON
  * pasted as text or uploaded as a file.
  */
-class StoreMunicipalityBoundaryRequest extends FormRequest
+class StoreMunicipalityBoundaryRequest extends ApiRequest
 {
     public function authorize(): Response
     {

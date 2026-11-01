@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\RoleSlug;
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Permissions\V1\Abilities;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
  * Validates POST /admin/users/{user}/roles. Escalation guards run in
  * RoleAssignmentService once the role and scope are known.
  */
-class StoreRoleAssignmentRequest extends FormRequest
+class StoreRoleAssignmentRequest extends ApiRequest
 {
     public function authorize(): Response
     {

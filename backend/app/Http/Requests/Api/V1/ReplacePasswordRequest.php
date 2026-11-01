@@ -4,7 +4,6 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\Validator;
@@ -13,8 +12,16 @@ use Illuminate\Validation\Validator;
  * Validates PUT /profile/password: the signed-in user's new password,
  * confirmed with the current one.
  */
-class ReplacePasswordRequest extends FormRequest
+class ReplacePasswordRequest extends ApiRequest
 {
+    /**
+     * Any signed-in user may send it, for their own account.
+     */
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

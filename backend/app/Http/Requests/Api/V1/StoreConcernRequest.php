@@ -8,13 +8,20 @@ use App\Models\Municipality;
 use App\Services\GeoLocator;
 use App\Services\SystemSettings;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-class StoreConcernRequest extends FormRequest
+class StoreConcernRequest extends ApiRequest
 {
     use ValidatesEvidencePhotos;
+
+    /**
+     * Any signed-in user may send it, for their own account.
+     */
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
 
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

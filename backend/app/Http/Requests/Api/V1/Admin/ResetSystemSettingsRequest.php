@@ -2,18 +2,18 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Permissions\V1\Abilities;
 use App\Support\SettingsRegistry;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
  * Validates POST /admin/settings/reset: one settings group back to its defaults.
  */
-class ResetSystemSettingsRequest extends FormRequest
+class ResetSystemSettingsRequest extends ApiRequest
 {
     public function authorize(): Response
     {

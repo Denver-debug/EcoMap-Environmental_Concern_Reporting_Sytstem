@@ -2,17 +2,17 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Permissions\V1\Abilities;
 use App\Support\SettingsRegistry;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Validates POST /admin/settings/assets/{slot}. Raster images only: SVG can
  * carry scripts, so it is refused.
  */
-class StoreBrandingAssetRequest extends FormRequest
+class StoreBrandingAssetRequest extends ApiRequest
 {
     public function authorize(): bool
     {

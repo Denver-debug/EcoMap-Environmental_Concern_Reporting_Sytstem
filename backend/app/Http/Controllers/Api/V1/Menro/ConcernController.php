@@ -48,6 +48,8 @@ class ConcernController extends ApiController
 
     public function show(EnvironmentalConcern $concern): ConcernDetailResource
     {
+        // Reporters read their own reports through /reports; this view is for personnel.
+        $this->authorize(Abilities::AccessMenro);
         $this->ensureVisible($concern);
 
         return new ConcernDetailResource($concern->load(ConcernDetailResource::RELATIONS));

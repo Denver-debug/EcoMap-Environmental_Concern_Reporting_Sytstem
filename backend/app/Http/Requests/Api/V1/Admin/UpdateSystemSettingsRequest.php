@@ -2,12 +2,12 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Permissions\V1\Abilities;
 use App\Services\SystemSettings;
 use App\Support\ColorContrast;
 use App\Support\SettingsRegistry;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
  * {"branding": {"name": "..."}, "theme": {"primary": "#0a7a55"}}.
  * Keys the registry does not list as editable are ignored.
  */
-class UpdateSystemSettingsRequest extends FormRequest
+class UpdateSystemSettingsRequest extends ApiRequest
 {
     /**
      * Colour pairs that must stay readable (WCAG AA, 4.5:1), as

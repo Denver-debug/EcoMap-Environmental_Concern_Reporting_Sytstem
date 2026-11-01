@@ -3,12 +3,12 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\RoleSlug;
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
 use App\Services\SystemSettings;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -17,7 +17,7 @@ use Illuminate\Validation\Rules\Password;
  * Validates POST /admin/users. Whether the actor may grant the requested
  * role is checked after validation, because it needs the validated role.
  */
-class StoreUserRequest extends FormRequest
+class StoreUserRequest extends ApiRequest
 {
     public function authorize(): Response
     {

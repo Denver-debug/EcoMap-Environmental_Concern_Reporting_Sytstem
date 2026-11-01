@@ -2,15 +2,23 @@
 
 namespace App\Http\Requests\Api\V1\Auth;
 
+use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\User;
 use App\Services\SystemSettings;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
-class RegisterRequest extends FormRequest
+class RegisterRequest extends ApiRequest
 {
+    /**
+     * Public endpoint: anyone may send it.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
