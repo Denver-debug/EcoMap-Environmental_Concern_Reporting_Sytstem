@@ -141,3 +141,31 @@ describe('password change', function () {
         expect(Hash::check('old-password', $user->fresh()->password))->toBeTrue();
     });
 });
+
+it('hides another jurisdiction\'s report from a priority change, whatever the body', function () {
+    $this->actingAs($this->foreignAdmin)
+        ->patchJson(route('api.menro.concerns.update', $this->concern), ['priority' => 'urgent'])
+        ->assertNotFound()
+        ->assertExactJson(['message' => 'Not found.']);
+
+    $this->actingAs($this->menroAdmin)
+        ->patchJson(route('api.menro.concerns.update', $this->concern), ['priority' => 'urgent'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['priority']);
+
+    $this->actingAs($this->menroAdmin)
+        ->patchJson(route('api.menro.concerns.update', $this->concern), ['priority' => 'high'])
+        ->assertOk()
+        ->assertJsonPath('data.priority', 'high');
+});
+
+it('requires the appearance field to be present, even when null', function () {
+    $this->actingAs($this->resident)
+        ->patchJson(route('api.profile.appearance'), [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['appearance']);
+
+    $this->actingAs($this->resident)
+        ->patchJson(route('api.profile.appearance'), ['appearance' => null])
+        ->assertOk();
+});

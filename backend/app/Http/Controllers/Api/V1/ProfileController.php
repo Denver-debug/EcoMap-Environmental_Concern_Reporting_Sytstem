@@ -5,13 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\Appearance;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ReplacePasswordRequest;
+use App\Http\Requests\Api\V1\UpdateAppearanceRequest;
 use App\Http\Requests\Api\V1\UpdateProfileRequest;
 use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use App\Services\ActivityLogger;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -34,11 +33,9 @@ class ProfileController extends Controller
     /**
      * Light, dark, or system appearance; null returns to the platform default.
      */
-    public function updateAppearance(Request $request): CurrentUserResource
+    public function updateAppearance(UpdateAppearanceRequest $request): CurrentUserResource
     {
-        $validated = $request->validate([
-            'appearance' => ['present', 'nullable', Rule::enum(Appearance::class)],
-        ]);
+        $validated = $request->validated();
 
         /** @var User $user */
         $user = $request->user();
