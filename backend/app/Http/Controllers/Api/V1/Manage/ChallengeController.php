@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Manage;
 
 use App\Enums\ChallengeScope;
-use App\Enums\ChallengeStatus;
-use App\Enums\ChallengeType;
 use App\Http\Controllers\Controller;
+use App\Http\Filters\V1\ChallengeFilter;
 use App\Http\Requests\Api\V1\ChallengeRequest;
 use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
@@ -18,7 +17,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 /**
  * Challenge administration for system administrators (all scopes) and
@@ -26,17 +24,10 @@ use Illuminate\Validation\Rule;
  */
 class ChallengeController extends Controller
 {
-    public function index(Request $request, Jurisdiction $jurisdiction, ChallengeLifecycleService $lifecycle): AnonymousResourceCollection
+    public function index(Request $request, Jurisdiction $jurisdiction, ChallengeLifecycleService $lifecycle, ChallengeFilter $filters): AnonymousResourceCollection
     {
         Gate::authorize('viewAny', Challenge::class);
-        $request->validate([
-            'status' => ['nullable', Rule::enum(ChallengeStatus::class)],
-            'scope' => ['nullable', Rule::enum(ChallengeScope::class)],
-            'type' => ['nullable', Rule::enum(ChallengeType::class)],
-            'municipality_id' => ['nullable', 'integer'],
-            'search' => ['nullable', 'string', 'max:100'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-        ]);
+        $request->validate($filters->rules());
         $lifecycle->syncDue();
 
         /** @var User $user */
@@ -48,11 +39,7 @@ class ChallengeController extends Controller
             ->when($managed !== null, fn (Builder $scoped) => $scoped->where(fn (Builder $visible) => $visible
                 ->where('scope', ChallengeScope::Platform)
                 ->orWhereIn('municipality_id', $managed ?? [])))
-            ->when($request->filled('status'), fn (Builder $q) => $q->where('status', $request->string('status')->toString()))
-            ->when($request->filled('scope'), fn (Builder $q) => $q->where('scope', $request->string('scope')->toString()))
-            ->when($request->filled('type'), fn (Builder $q) => $q->where('type', $request->string('type')->toString()))
-            ->when($request->filled('municipality_id'), fn (Builder $q) => $q->where('municipality_id', $request->integer('municipality_id')))
-            ->when($request->filled('search'), fn (Builder $q) => $q->where('title', 'like', '%'.addcslashes($request->string('search')->toString(), '%_\\').'%'))
+            ->filter($filters)
             ->latest('updated_at');
 
         return ChallengeResource::collection($query->paginate($request->integer('per_page', 15))->withQueryString());

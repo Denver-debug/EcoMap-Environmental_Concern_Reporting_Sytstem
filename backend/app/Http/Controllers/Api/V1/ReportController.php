@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\ConcernStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Filters\V1\ConcernFilter;
 use App\Http\Requests\Api\V1\StoreConcernRequest;
 use App\Http\Resources\V1\ConcernDetailResource;
 use App\Http\Resources\V1\ConcernSummaryResource;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
-use App\Support\ConcernFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -20,21 +20,19 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  */
 class ReportController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, ConcernFilter $filters): AnonymousResourceCollection
     {
-        $request->validate(ConcernFilters::rules());
+        $request->validate($filters->rules());
 
         /** @var User $user */
         $user = $request->user();
 
         $query = EnvironmentalConcern::query()
             ->whereBelongsTo($user, 'reporter')
-            ->with(['category', 'municipality:id,name', 'barangay:id,name', 'evidence']);
+            ->with(['category', 'municipality:id,name', 'barangay:id,name', 'evidence'])
+            ->filter($filters);
 
-        ConcernFilters::apply($query, $request);
-        ConcernFilters::sort($query, $request);
-
-        return ConcernSummaryResource::collection($query->paginate(ConcernFilters::perPage($request, 10))->withQueryString());
+        return ConcernSummaryResource::collection($query->paginate($filters->perPage(10))->withQueryString());
     }
 
     /**

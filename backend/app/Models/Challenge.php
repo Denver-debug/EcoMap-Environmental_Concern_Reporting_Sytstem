@@ -7,6 +7,7 @@ use App\Enums\ChallengeScope;
 use App\Enums\ChallengeStatus;
 use App\Enums\ChallengeType;
 use App\Enums\ScoringMethod;
+use App\Models\Concerns\Filterable;
 use Carbon\CarbonImmutable;
 use Database\Factories\ChallengeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -62,7 +63,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Challenge extends Model
 {
     /** @use HasFactory<ChallengeFactory> */
-    use HasFactory;
+    use Filterable, HasFactory;
 
     /**
      * Fields that define how progress and rewards are calculated. They are

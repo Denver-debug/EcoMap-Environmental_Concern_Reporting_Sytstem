@@ -1,20 +1,23 @@
 <?php
 
-namespace App\Support;
+namespace App\Http\Filters\V1;
 
 use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
 use App\Models\EnvironmentalConcern;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Server-side filtering and sorting shared by report lists, maps, and
- * exports. Every input is validated against an allow-list before it
- * reaches the query.
+ * Filters and sorting shared by report lists, maps, and exports. Every
+ * input is validated against an allow-list before it reaches the query;
+ * municipality_id is resolved by each controller against the viewer's
+ * jurisdiction, so it has no filter method here.
+ *
+ * @extends QueryFilter<EnvironmentalConcern>
  */
-final class ConcernFilters
+class ConcernFilter extends QueryFilter
 {
     /**
      * @var array<string, array{0: string, 1: string}>
@@ -29,7 +32,7 @@ final class ConcernFilters
     /**
      * @return array<string, mixed>
      */
-    public static function rules(): array
+    public function rules(): array
     {
         return [
             'status' => ['nullable', 'string', 'max:200'],
@@ -48,53 +51,87 @@ final class ConcernFilters
     }
 
     /**
-     * @param  Builder<EnvironmentalConcern>  $query
-     * @return Builder<EnvironmentalConcern>
+     * ?status=submitted,verified (unknown values are ignored)
      */
-    public static function apply(Builder $query, Request $request): Builder
+    public function status(string $value): void
     {
-        $statuses = self::statuses($request->string('status')->toString());
+        $statuses = array_values(array_intersect(
+            array_map('trim', explode(',', $value)),
+            ConcernStatus::values(),
+        ));
 
-        $query
-            ->when($statuses !== [], fn (Builder $q) => $q->whereIn('status', $statuses))
-            ->when($request->filled('category_id'), fn (Builder $q) => $q->where('concern_category_id', $request->integer('category_id')))
-            ->when($request->filled('barangay_id'), fn (Builder $q) => $q->where('barangay_id', $request->integer('barangay_id')))
-            ->when($request->filled('priority'), fn (Builder $q) => $q->where('priority', $request->string('priority')->toString()))
-            ->when($request->filled('from'), fn (Builder $q) => $q->where('submitted_at', '>=', $request->date('from')?->startOfDay()))
-            ->when($request->filled('to'), fn (Builder $q) => $q->where('submitted_at', '<=', $request->date('to')?->endOfDay()))
-            ->when($request->boolean('attention'), fn (Builder $q) => $q->needsAttention());
+        $this->builder->when($statuses !== [], fn (Builder $q) => $q->whereIn('status', $statuses));
+    }
 
-        if ($request->filled('assigned_to')) {
-            $assignedTo = $request->string('assigned_to')->toString();
+    public function categoryId(string $value): void
+    {
+        $this->builder->where('concern_category_id', (int) $value);
+    }
 
-            if ($assignedTo === 'unassigned') {
-                $query->whereNull('assigned_to_id');
-            } elseif (ctype_digit($assignedTo)) {
-                $query->where('assigned_to_id', (int) $assignedTo);
-            }
-        }
+    public function barangayId(string $value): void
+    {
+        $this->builder->where('barangay_id', (int) $value);
+    }
 
-        if ($request->filled('search')) {
-            $term = '%'.addcslashes($request->string('search')->trim()->toString(), '%_\\').'%';
-
-            $query->where(fn (Builder $q) => $q
-                ->where('reference', 'like', $term)
-                ->orWhere('description', 'like', $term)
-                ->orWhere('location_description', 'like', $term));
-        }
-
-        return $query;
+    public function priority(string $value): void
+    {
+        $this->builder->where('priority', $value);
     }
 
     /**
-     * @param  Builder<EnvironmentalConcern>  $query
-     * @return Builder<EnvironmentalConcern>
+     * ?from=2026-10-01 (inclusive, from the start of that day)
      */
-    public static function sort(Builder $query, Request $request): Builder
+    public function from(): void
     {
-        [$column, $direction] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS['newest'];
+        $this->builder->where('submitted_at', '>=', $this->request->date('from')?->startOfDay());
+    }
 
-        return $query->orderBy($column, $direction)->orderBy('id', $direction);
+    /**
+     * ?to=2026-10-31 (inclusive, to the end of that day)
+     */
+    public function to(): void
+    {
+        $this->builder->where('submitted_at', '<=', $this->request->date('to')?->endOfDay());
+    }
+
+    /**
+     * ?attention=1 keeps reports that need MENRO attention.
+     */
+    public function attention(): void
+    {
+        $this->builder->when($this->request->boolean('attention'), fn (Builder $q) => $q->needsAttention());
+    }
+
+    /**
+     * ?assigned_to=unassigned, or a staff member's id
+     */
+    public function assignedTo(string $value): void
+    {
+        if ($value === 'unassigned') {
+            $this->builder->whereNull('assigned_to_id');
+        } elseif (ctype_digit($value)) {
+            $this->builder->where('assigned_to_id', (int) $value);
+        }
+    }
+
+    /**
+     * ?search= matches the reference, description, or location text.
+     */
+    public function search(): void
+    {
+        $term = '%'.addcslashes($this->request->string('search')->trim()->toString(), '%_\\').'%';
+
+        $this->builder->where(fn (Builder $q) => $q
+            ->where('reference', 'like', $term)
+            ->orWhere('description', 'like', $term)
+            ->orWhere('location_description', 'like', $term));
+    }
+
+    protected function sort(string $value): void
+    {
+        [$column, $direction] = self::SORTS[$value] ?? self::SORTS['newest'];
+
+        $this->builder->orderBy($column, $direction)->orderBy('id', $direction);
     }
 
     /**
@@ -106,7 +143,7 @@ final class ConcernFilters
     public static function bboxRules(): array
     {
         return [
-            'bbox' => ['nullable', 'string', 'max:100', 'regex:/^-?\d{1,3}(\.\d+)?(,-?\d{1,3}(\.\d+)?){3}$/', function (string $attribute, mixed $value, \Closure $fail) {
+            'bbox' => ['nullable', 'string', 'max:100', 'regex:/^-?\d{1,3}(\.\d+)?(,-?\d{1,3}(\.\d+)?){3}$/', function (string $attribute, mixed $value, Closure $fail) {
                 if (is_string($value) && self::parseBbox($value) === null) {
                     $fail('The map area must be south,west,north,east with south below north and west of east.');
                 }
@@ -164,25 +201,5 @@ final class ConcernFilters
         $valid = $south >= -90 && $north <= 90 && $west >= -180 && $east <= 180 && $south < $north && $west < $east;
 
         return $valid ? [$south, $west, $north, $east] : null;
-    }
-
-    public static function perPage(Request $request, int $default = 15): int
-    {
-        return min(100, max(1, $request->integer('per_page', $default)));
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function statuses(string $value): array
-    {
-        if ($value === '') {
-            return [];
-        }
-
-        return array_values(array_intersect(
-            array_map('trim', explode(',', $value)),
-            ConcernStatus::values(),
-        ));
     }
 }

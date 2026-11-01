@@ -6,6 +6,7 @@ use App\Enums\ConcernStatus;
 use App\Enums\PointEvent;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Controllers\Controller;
+use App\Http\Filters\V1\ConcernFilter;
 use App\Http\Resources\V1\MunicipalityResource;
 use App\Http\Resources\V1\StatusPresenter;
 use App\Models\Barangay;
@@ -14,7 +15,6 @@ use App\Models\Municipality;
 use App\Models\User;
 use App\Services\Jurisdiction;
 use App\Services\PointLedger;
-use App\Support\ConcernFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,9 +68,9 @@ class MapController extends Controller
      * rounded for privacy, plus the viewer's own reports in any status.
      * Reporter identity, descriptions, and evidence are never included.
      */
-    public function concerns(Request $request): JsonResponse
+    public function concerns(Request $request, ConcernFilter $filters): JsonResponse
     {
-        $request->validate([...ConcernFilters::rules(), ...ConcernFilters::bboxRules(), 'mine' => ['nullable', 'boolean']]);
+        $request->validate([...$filters->rules(), ...ConcernFilter::bboxRules(), 'mine' => ['nullable', 'boolean']]);
 
         /** @var User $user */
         $user = $request->user();
@@ -85,8 +85,8 @@ class MapController extends Controller
                 ->when(! $request->boolean('mine'), fn (Builder $public) => $public->orWhereIn('status', $publicStatuses)))
             ->with(['category:id,name,slug,color', 'barangay:id,name']);
 
-        ConcernFilters::apply($query, $request);
-        ConcernFilters::bbox($query, $request->input('bbox'), $precision);
+        $query->filter($filters->withoutSorting());
+        ConcernFilter::bbox($query, $request->input('bbox'), $precision);
 
         $rows = $query->latest('submitted_at')->limit($this->markerLimit() + 1)->get(self::MARKER_COLUMNS);
 
@@ -114,10 +114,10 @@ class MapController extends Controller
     /**
      * MENRO map: every report the user may open in the municipality.
      */
-    public function staffConcerns(Request $request, Jurisdiction $jurisdiction): JsonResponse
+    public function staffConcerns(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): JsonResponse
     {
         Gate::authorize('access-menro');
-        $request->validate([...ConcernFilters::rules(), ...ConcernFilters::bboxRules()]);
+        $request->validate([...$filters->rules(), ...ConcernFilter::bboxRules()]);
 
         /** @var User $user */
         $user = $request->user();
@@ -128,8 +128,8 @@ class MapController extends Controller
             ->where('municipality_id', $municipality->id)
             ->with(['category:id,name,slug,color', 'barangay:id,name', 'assignee:id,name']);
 
-        ConcernFilters::apply($query, $request);
-        ConcernFilters::bbox($query, $request->input('bbox'));
+        $query->filter($filters->withoutSorting());
+        ConcernFilter::bbox($query, $request->input('bbox'));
 
         $rows = $query->latest('submitted_at')->limit($this->markerLimit() + 1)->get([...self::MARKER_COLUMNS, 'priority', 'assigned_to_id']);
 

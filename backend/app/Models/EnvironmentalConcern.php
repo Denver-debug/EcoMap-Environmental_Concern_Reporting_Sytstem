@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
 use App\Enums\LocationSource;
+use App\Models\Concerns\Filterable;
 use App\Services\Jurisdiction;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -66,7 +67,7 @@ use LogicException;
 class EnvironmentalConcern extends Model
 {
     /** @use HasFactory<EnvironmentalConcernFactory> */
-    use HasFactory;
+    use Filterable, HasFactory;
 
     /**
      * @var array<string, mixed>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Filters\V1\UserFilter;
 use App\Http\Resources\V1\AdminUserResource;
 use App\Models\District;
 use App\Models\MenroOffice;
@@ -32,16 +33,10 @@ class UserController extends Controller
 {
     public function __construct(private readonly RoleAssignmentService $roles) {}
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, UserFilter $filters): AnonymousResourceCollection
     {
         Gate::authorize('manage-office');
-        $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            'role' => ['nullable', Rule::enum(RoleSlug::class)],
-            'status' => ['nullable', Rule::enum(UserStatus::class)],
-            'municipality_id' => ['nullable', 'integer'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-        ]);
+        $request->validate($filters->rules());
 
         /** @var User $actor */
         $actor = $request->user();
@@ -52,18 +47,7 @@ class UserController extends Controller
                 'roleAssignments',
                 fn (Builder $assignment) => $assignment->whereIn('menro_office_id', $actor->officeIdsFor(RoleSlug::MenroAdmin)),
             ))
-            ->when($request->filled('search'), function (Builder $query) use ($request) {
-                $term = '%'.addcslashes($request->string('search')->toString(), '%_\\').'%';
-                $query->where(fn (Builder $match) => $match->where('name', 'like', $term)->orWhere('email', 'like', $term));
-            })
-            ->when($request->filled('role'), fn (Builder $query) => $query->whereHas(
-                'roleAssignments.role',
-                fn (Builder $role) => $role->where('slug', $request->string('role')->toString()),
-            ))
-            ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->string('status')->toString()))
-            ->when($request->filled('municipality_id'), fn (Builder $query) => $query->where(fn (Builder $place) => $place
-                ->where('municipality_id', $request->integer('municipality_id'))
-                ->orWhereHas('roleAssignments.office', fn (Builder $office) => $office->where('municipality_id', $request->integer('municipality_id')))))
+            ->filter($filters)
             ->orderBy('name');
 
         return AdminUserResource::collection($query->paginate($request->integer('per_page', 20))->withQueryString());

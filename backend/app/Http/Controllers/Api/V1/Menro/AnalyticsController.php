@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Controllers\Controller;
+use App\Http\Filters\V1\ConcernFilter;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\AnalyticsService;
 use App\Services\Jurisdiction;
-use App\Support\ConcernFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -72,10 +72,10 @@ class AnalyticsController extends Controller
      * CSV of report rows for the municipality and period. No reporter
      * identity or contact details are included.
      */
-    public function export(Request $request, Jurisdiction $jurisdiction): StreamedResponse
+    public function export(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): StreamedResponse
     {
         Gate::authorize('manage-office');
-        $request->validate([...ConcernFilters::rules()]);
+        $request->validate($filters->rules());
 
         /** @var User $user */
         $user = $request->user();
@@ -86,7 +86,10 @@ class AnalyticsController extends Controller
             ->where('municipality_id', $municipality->id)
             ->whereBetween('submitted_at', [$from, $to])
             ->with(['category:id,name', 'barangay:id,name', 'assignee:id,name']);
-        ConcernFilters::apply($query, $request->merge(['from' => null, 'to' => null]));
+
+        // The period above already limits the rows, so from/to are not applied twice.
+        $request->merge(['from' => null, 'to' => null]);
+        $query->filter($filters->withoutSorting());
 
         $filename = sprintf('ecomap-%s-%s-to-%s.csv', Str::slug($municipality->name), $from->setTimezone($municipality->timezone)->toDateString(), $to->setTimezone($municipality->timezone)->toDateString());
         $timezone = $municipality->timezone;

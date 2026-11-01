@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Enums\ConcernPriority;
 use App\Http\Controllers\Controller;
+use App\Http\Filters\V1\ConcernFilter;
 use App\Http\Resources\V1\ConcernDetailResource;
 use App\Http\Resources\V1\ConcernSummaryResource;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
 use App\Services\Jurisdiction;
-use App\Support\ConcernFilters;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -22,10 +22,10 @@ use Illuminate\Validation\Rule;
  */
 class ConcernController extends Controller
 {
-    public function index(Request $request, Jurisdiction $jurisdiction): AnonymousResourceCollection
+    public function index(Request $request, Jurisdiction $jurisdiction, ConcernFilter $filters): AnonymousResourceCollection
     {
         Gate::authorize('access-menro');
-        $request->validate(ConcernFilters::rules());
+        $request->validate($filters->rules());
 
         /** @var User $user */
         $user = $request->user();
@@ -42,10 +42,9 @@ class ConcernController extends Controller
             $jurisdiction->restrictToMunicipalities($query, $jurisdiction->officeMunicipalityIds($user));
         }
 
-        ConcernFilters::apply($query, $request);
-        ConcernFilters::sort($query, $request);
+        $query->filter($filters);
 
-        return ConcernSummaryResource::collection($query->paginate(ConcernFilters::perPage($request))->withQueryString());
+        return ConcernSummaryResource::collection($query->paginate($filters->perPage())->withQueryString());
     }
 
     public function show(EnvironmentalConcern $concern): ConcernDetailResource

@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Appearance;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
+use App\Models\Concerns\Filterable;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -44,7 +45,7 @@ use Illuminate\Support\Str;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use Filterable, HasFactory, Notifiable;
 
     /**
      * @var array<string, mixed>
