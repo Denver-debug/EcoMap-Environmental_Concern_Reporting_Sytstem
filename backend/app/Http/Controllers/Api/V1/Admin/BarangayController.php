@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\BarangayResource;
+use App\Http\Resources\V1\BarangayResource;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\User;

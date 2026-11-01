@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BadgeCriteria;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\BadgeResource;
-use App\Http\Resources\PointTransactionResource;
+use App\Http\Resources\V1\BadgeResource;
+use App\Http\Resources\V1\PointTransactionResource;
 use App\Models\Badge;
 use App\Models\Municipality;
 use App\Models\User;

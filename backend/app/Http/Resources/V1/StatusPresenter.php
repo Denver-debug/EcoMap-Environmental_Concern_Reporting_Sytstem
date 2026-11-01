@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Resources;
+namespace App\Http\Resources\V1;
 
 use App\Enums\ChallengeStatus;
 use App\Enums\ConcernStatus;

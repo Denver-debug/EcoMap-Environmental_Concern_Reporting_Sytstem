@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\CurrentUserResource;
+use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 

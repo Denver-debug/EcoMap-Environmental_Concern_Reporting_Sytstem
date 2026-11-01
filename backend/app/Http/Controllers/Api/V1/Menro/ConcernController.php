@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Enums\ConcernPriority;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\ConcernDetailResource;
-use App\Http\Resources\ConcernSummaryResource;
+use App\Http\Resources\V1\ConcernDetailResource;
+use App\Http\Resources\V1\ConcernSummaryResource;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;

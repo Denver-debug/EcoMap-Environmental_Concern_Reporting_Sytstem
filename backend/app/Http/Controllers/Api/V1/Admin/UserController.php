@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\AdminUserResource;
+use App\Http\Resources\V1\AdminUserResource;
 use App\Models\District;
 use App\Models\MenroOffice;
 use App\Models\RoleAssignment;

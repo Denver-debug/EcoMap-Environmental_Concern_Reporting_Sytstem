@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Api\V1;
 
 use App\Enums\LocationSource;
-use App\Http\Requests\Concerns\ValidatesEvidencePhotos;
+use App\Http\Requests\Api\V1\Concerns\ValidatesEvidencePhotos;
 use App\Models\Municipality;
 use App\Services\GeoLocator;
 use App\Services\SystemSettings;

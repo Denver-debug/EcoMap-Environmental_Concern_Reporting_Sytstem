@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Manage;
 
 use App\Enums\ChallengeScope;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\ChallengeResource;
+use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
 use App\Models\ChallengeRevision;

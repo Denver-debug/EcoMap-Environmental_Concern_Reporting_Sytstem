@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Enums\BadgeCriteria;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\BadgeResource;
+use App\Http\Resources\V1\BadgeResource;
 use App\Models\Badge;
 use App\Models\User;
 use App\Services\ActivityLogger;

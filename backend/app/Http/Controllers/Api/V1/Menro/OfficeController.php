@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\MunicipalityResource;
+use App\Http\Resources\V1\MunicipalityResource;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Jurisdiction;

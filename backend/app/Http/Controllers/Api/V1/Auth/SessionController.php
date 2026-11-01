@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Resources\CurrentUserResource;
+use App\Http\Requests\Api\V1\Auth\LoginRequest;
+use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;

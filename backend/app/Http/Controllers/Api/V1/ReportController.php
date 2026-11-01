@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\ConcernStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreConcernRequest;
-use App\Http\Resources\ConcernDetailResource;
-use App\Http\Resources\ConcernSummaryResource;
+use App\Http\Requests\Api\V1\StoreConcernRequest;
+use App\Http\Resources\V1\ConcernDetailResource;
+use App\Http\Resources\V1\ConcernSummaryResource;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;

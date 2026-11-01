@@ -7,7 +7,7 @@ use App\Enums\ChallengeStatus;
 use App\Enums\ChallengeType;
 use App\Enums\ScoringMethod;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\ChallengeResource;
+use App\Http\Resources\V1\ChallengeResource;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
 use App\Models\ChallengeProgressEvent;

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Menro;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Concerns\ValidatesEvidencePhotos;
-use App\Http\Resources\ConcernDetailResource;
+use App\Http\Requests\Api\V1\Concerns\ValidatesEvidencePhotos;
+use App\Http\Resources\V1\ConcernDetailResource;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;

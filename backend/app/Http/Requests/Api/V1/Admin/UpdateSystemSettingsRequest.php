@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Admin;
+namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Services\SystemSettings;
 use App\Support\ColorContrast;
