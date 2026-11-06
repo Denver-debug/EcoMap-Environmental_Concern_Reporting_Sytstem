@@ -372,7 +372,7 @@ endpoints:
         name: is_demo
         description: ''
         required: false
-        example: false
+        example: true
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -455,7 +455,7 @@ endpoints:
       center_lng: -180
       default_zoom: 5
       is_active: false
-      is_demo: false
+      is_demo: true
       office:
         name: b
         email: zbailey@example.net
@@ -668,7 +668,7 @@ endpoints:
         name: is_demo
         description: ''
         required: false
-        example: false
+        example: true
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -751,7 +751,7 @@ endpoints:
       center_lng: -180
       default_zoom: 5
       is_active: true
-      is_demo: false
+      is_demo: true
       office:
         name: b
         email: zbailey@example.net
@@ -848,7 +848,7 @@ endpoints:
         name: verified
         description: ''
         required: true
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -857,7 +857,7 @@ endpoints:
     cleanBodyParameters:
       geojson: b
       source: 'n'
-      verified: true
+      verified: false
     fileParameters:
       file: null
     responses: []
@@ -1378,7 +1378,7 @@ endpoints:
         name: role
         description: ''
         required: true
-        example: menro_admin
+        example: system_admin
         type: string
         enumValues:
           - system_admin
@@ -1418,7 +1418,7 @@ endpoints:
       password: '|]|{+-'
       municipality_id: 16
       barangay_id: 16
-      role: menro_admin
+      role: system_admin
       menro_office_id: 16
       district_id: 16
     fileParameters: []
@@ -1558,7 +1558,7 @@ endpoints:
         name: status
         description: ''
         required: true
-        example: suspended
+        example: active
         type: string
         enumValues:
           - active
@@ -1603,7 +1603,7 @@ endpoints:
       name: b
       email: zbailey@example.net
       phone: i
-      status: suspended
+      status: active
       municipality_id: 16
       barangay_id: 16
       password: '|]|{+-'
@@ -1661,7 +1661,7 @@ endpoints:
         name: role
         description: ''
         required: true
-        example: menro_admin
+        example: district_admin
         type: string
         enumValues:
           - system_admin
@@ -1695,7 +1695,7 @@ endpoints:
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      role: menro_admin
+      role: district_admin
       menro_office_id: 16
       district_id: 16
     fileParameters: []
@@ -2017,7 +2017,7 @@ endpoints:
         name: is_active
         description: ''
         required: true
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -2029,7 +2029,7 @@ endpoints:
       icon: d
       color: '#FeeEdB'
       sort_order: 5
-      is_active: true
+      is_active: false
     fileParameters: []
     responses: []
     responseFields: []
@@ -2267,7 +2267,7 @@ endpoints:
         name: criteria_type
         description: ''
         required: true
-        example: resolved_reports
+        example: verified_reports
         type: string
         enumValues:
           - verified_reports
@@ -2294,7 +2294,7 @@ endpoints:
         name: is_active
         description: ''
         required: true
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -2304,9 +2304,9 @@ endpoints:
       name: b
       description: 'Et animi quos velit et fugiat.'
       icon: d
-      criteria_type: resolved_reports
+      criteria_type: verified_reports
       threshold: 5
-      is_active: true
+      is_active: false
     fileParameters: []
     responses: []
     responseFields: []
@@ -2422,7 +2422,7 @@ endpoints:
         name: is_active
         description: ''
         required: true
-        example: false
+        example: true
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -2432,7 +2432,7 @@ endpoints:
       municipality_id: 16
       event: report_verified
       points: 22
-      is_active: false
+      is_active: true
     fileParameters: []
     responses: []
     responseFields: []
@@ -2644,7 +2644,7 @@ endpoints:
         name: from
         description: 'Must be a valid date.'
         required: false
-        example: '2026-11-05T06:27:25'
+        example: '2026-11-06T16:31:10'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -2655,7 +2655,7 @@ endpoints:
         name: to
         description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
         required: false
-        example: '2052-11-28'
+        example: '2052-11-29'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -2676,8 +2676,8 @@ endpoints:
       action: b
       municipality_id: 16
       actor_id: 16
-      from: '2026-11-05T06:27:25'
-      to: '2052-11-28'
+      from: '2026-11-06T16:31:10'
+      to: '2052-11-29'
       per_page: 22
     fileParameters: []
     responses: []
@@ -2891,7 +2891,7 @@ endpoints:
         name: appearance.default_mode
         description: ''
         required: false
-        example: light
+        example: system
         type: string
         enumValues:
           - light
@@ -2974,7 +2974,7 @@ endpoints:
         name: map.topo_enabled
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -3029,7 +3029,7 @@ endpoints:
         name: navigation.default_profile
         description: ''
         required: false
-        example: driving
+        example: walking
         type: string
         enumValues:
           - driving
@@ -3108,7 +3108,7 @@ endpoints:
         name: features.challenges
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -3130,7 +3130,7 @@ endpoints:
         name: features.public_risk_map
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -3152,7 +3152,7 @@ endpoints:
         name: announcement.enabled
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -3363,7 +3363,7 @@ endpoints:
         name: notifications.notify_admins_on_submission
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -3393,30 +3393,30 @@ endpoints:
         contact_phone: 1-05051s8795157s0701490032946
         welcome_message: g
       appearance:
-        default_mode: light
+        default_mode: system
       map:
         default_center_lat: -89
         default_center_lng: -179
         default_zoom: 4
         default_layer: topo
         satellite_enabled: false
-        topo_enabled: true
+        topo_enabled: false
         enable_3d: true
       navigation:
         routing_enabled: false
         live_enabled: false
-        default_profile: driving
+        default_profile: walking
       reports:
         require_photo: false
         max_photos: 1
         max_photo_mb: 2
         min_description_length: 10
       features:
-        challenges: true
+        challenges: false
         gamification: false
-        public_risk_map: true
+        public_risk_map: false
       announcement:
-        enabled: true
+        enabled: false
         message: s
         tone: info
       pagination:
@@ -3435,7 +3435,7 @@ endpoints:
         danger: '#FeeEdB'
         link: '#FeeEdB'
       notifications:
-        notify_admins_on_submission: true
+        notify_admins_on_submission: false
         notify_reporter_on_status_change: true
     fileParameters: []
     responses: []
@@ -3479,7 +3479,7 @@ endpoints:
         name: group
         description: ''
         required: true
-        example: reports
+        example: map
         type: string
         enumValues:
           - branding
@@ -3496,7 +3496,7 @@ endpoints:
         nullable: false
         deprecated: false
     cleanBodyParameters:
-      group: reports
+      group: map
     fileParameters: []
     responses: []
     responseFields: []

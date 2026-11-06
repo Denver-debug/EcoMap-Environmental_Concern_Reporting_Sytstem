@@ -294,7 +294,7 @@ endpoints:
         name: from
         description: 'Must be a valid date.'
         required: false
-        example: '2026-11-05T06:27:25'
+        example: '2026-11-06T16:30:49'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -305,7 +305,7 @@ endpoints:
         name: to
         description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
         required: false
-        example: '2052-11-28'
+        example: '2052-11-29'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -315,8 +315,8 @@ endpoints:
       municipality_id: 16
       category_id: 16
       barangay_id: 16
-      from: '2026-11-05T06:27:25'
-      to: '2052-11-28'
+      from: '2026-11-06T16:30:49'
+      to: '2052-11-29'
     fileParameters: []
     responses: []
     responseFields: []

@@ -1,22 +1,95 @@
-import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, MapPin } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, MapPin, MessageSquareWarning } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { LocationFacts } from '../../components/map/LocationFacts'
 import { MapLegend } from '../../components/map/MapLegend'
 import { MapViewToggle } from '../../components/map/MapViewToggle'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { StatusBadge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { DemoBanner, ErrorState, Notice, PageLoader } from '../../components/ui/feedback'
+import { DemoBanner, ErrorState, FormError, Notice, PageLoader } from '../../components/ui/feedback'
+import { TextareaField } from '../../components/ui/inputs'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useSettings } from '../../hooks/useSettings'
+import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
-import { formatDateTime, formatNumber } from '../../lib/format'
+import { formatDate, formatDateTime, formatNumber } from '../../lib/format'
 import { toPoint } from '../../lib/geo'
 import { gamificationSummaryQuery, mapConfigQuery } from '../../lib/queries'
 import { EvidenceGallery } from './EvidenceGallery'
 import { ReportJourney } from './ReportJourney'
 import { PointsPanel } from '../gamification/PointsPanel'
+
+/**
+ * After a resolution the reporter can tell MENRO the concern persists,
+ * once per resolution and for a limited time. MENRO then reopens the
+ * report or keeps it resolved with a reply.
+ */
+function FollowUpPanel({ report, timeZone }) {
+  const queryClient = useQueryClient()
+  const toast = useToast()
+  const [note, setNote] = useState('')
+  const send = useMutation({
+    mutationFn: () => api.post(`/reports/${report.id}/follow-up`, { note }),
+    onSuccess: (response) => {
+      queryClient.setQueryData(['reports', 'detail', report.id], response.data)
+      setNote('')
+      toast.success('Sent. MENRO will check and reopen the report or reply to you.')
+    },
+  })
+  const followUp = report.follow_up
+
+  if (report.permissions.can_follow_up) {
+    return (
+      <Card title="Still a problem?" description={`If the concern is back or was not fully cleared, tell MENRO by ${formatDate(report.follow_up_until, timeZone)}.`}>
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            send.mutate()
+          }}
+        >
+          <TextareaField
+            label="What do you still see?"
+            required
+            rows={3}
+            maxLength={1000}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="e.g. New garbage bags were dumped at the same spot on Saturday."
+            error={send.error?.field?.('note')}
+          />
+          <FormError error={send.error} />
+          <Button type="submit" variant="secondary" loading={send.isPending} icon={MessageSquareWarning}>
+            Tell MENRO
+          </Button>
+        </form>
+      </Card>
+    )
+  }
+
+  if (!followUp) return null
+
+  return (
+    <Card title="Your follow-up" description={`Sent ${formatDateTime(followUp.created_at, timeZone)}`}>
+      <p className="text-sm break-words whitespace-pre-line text-ink-soft">{followUp.note}</p>
+      <p className="mt-3 border-t border-line pt-3 text-sm">
+        {followUp.outcome === 'reopened' ? (
+          <span className="font-semibold text-ink">MENRO reopened the report.</span>
+        ) : followUp.outcome === 'kept_resolved' ? (
+          <>
+            <span className="font-semibold text-ink">MENRO kept the report resolved.</span>
+            {followUp.reply && <span className="mt-1 block break-words text-ink-soft">{followUp.reply}</span>}
+          </>
+        ) : (
+          <span className="text-muted">MENRO is reviewing your follow-up.</span>
+        )}
+      </p>
+    </Card>
+  )
+}
 
 export function ReportDetailPage() {
   const { id } = useParams()
@@ -115,6 +188,8 @@ export function ReportDetailPage() {
               </div>
             </Card>
           )}
+
+          <FollowUpPanel report={data} timeZone={timeZone} />
         </div>
 
         <div className="min-w-0 space-y-5">

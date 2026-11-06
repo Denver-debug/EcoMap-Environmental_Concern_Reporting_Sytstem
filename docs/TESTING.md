@@ -2,7 +2,25 @@
 
 This page records what is tested and the results of the latest full run. Re-run the commands below after changes; do not rely on this page as proof that the current code passes.
 
-## Latest results (26 Oct 2026)
+## Latest results (7 Nov 2026)
+
+Run after adding independent review, verified-only recurring locations, the photo pixel limit, security headers, possible duplicates and the reporter record, report drafts, follow-ups after resolution, and the printable analytics report.
+
+| Check | Command | Result |
+|---|---|---|
+| Backend feature tests, SQLite (in memory) | `php artisan test --compact` | **495 passed**, 1917 assertions |
+| Backend feature tests, MySQL 8.4 (`ecomap_test`), changed areas | `DB_CONNECTION=mysql DB_DATABASE=ecomap_test php artisan test --compact tests/Feature/Menro tests/Feature/Reports tests/Feature/Api/SecurityHeadersTest.php tests/Feature/SeederTest.php` | **125 passed**, 618 assertions |
+| Static analysis | `vendor/bin/phpstan analyse` (Larastan, level 7) | **8 errors**, all in files from the Google sign-in and risk grid commit (`GoogleController`, `PasswordResetCode`, `AnalyticsService` grid SQL, `RiskGrid`, `GeoGrid`); none in this change. Not yet run in CI for that reason |
+| Code style | `vendor/bin/pint --test` | **passed** (now also run in CI) |
+| Frontend lint | `npm run lint` | **0 problems** |
+| Frontend unit tests | `npm test` (Node test runner) | **50 passed** (now also run in CI) |
+| Frontend production build | `npm run build` | **succeeded** |
+| End-to-end: workflow | `npx playwright test e2e/workflow.spec.js` | **5 passed**, including the follow-up round trip and the print layout |
+| End-to-end: responsive | `npx playwright test e2e/responsive.spec.js` | **36 passed**: 29 in the first run; the other 7 hit the 120 s test timeout while the backend suite ran on the same machine, then passed on a re-run (12 of 12, about 25 s each). No overflow or heading assertion failed |
+
+The other Playwright specs (auth, location, navigation, map, 3D map, settings, appearance) were not re-run for this change; their last full run is below.
+
+## Earlier results (26 Oct 2026)
 
 Run after adding GPS report location, MENRO navigation, the map upgrade and 3D view, system settings, and dark mode.
 
@@ -27,11 +45,14 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Authentication | `Auth/AuthenticationTest` | Registration (role fields ignored, barangay and municipality consistency, inactive and nonexistent municipalities refused, duplicate email refused, password stored hashed, new account signs in again), login (missing fields, wrong password, unknown email answered the same way), suspended accounts at login and mid-session, the session cookie staying signed in until logout invalidates it, 401 when signed out on protected endpoints, role context in `/auth/me`. |
 | Authorization matrix | `Policies/EnvironmentalConcernPolicyTest` | View, internal-view, contact, manage, and respond abilities for:<br>• the reporter and other residents<br>• the MENRO administrator of the same and of another municipality<br>• assigned, unassigned, and previously assigned staff<br>• district and system administrators<br>The query scope matches the policy. |
 | Directory | `Api/DirectoryTest` | Only active municipalities and barangays, an empty list when none is onboarded, id and name without boundary payloads or internal columns, category ordering. |
-| Report submission | `Reports/ReportSubmissionTest` | Private evidence storage and history, no points for submission, client-supplied status and reporter ignored, validation messages, barangay consistency, coverage radius and boundary checks, non-image, too many, and oversized files rejected. |
-| Report access and evidence | `Reports/ReportAccessTest` | Own reports only, filters, single-count summary, no internal fields for reporters, 404 for other residents and other municipalities, contact details only for administrators. Evidence streaming is limited to permitted viewers, and internal response photos are hidden from the reporter. |
-| Workflow | `Menro/ConcernWorkflowTest` | Full lifecycle with history and notifications. Covers:<br>• invalid transitions; rejection requires a reason<br>• duplicates must be from the same municipality<br>• assignment only to active personnel of the same office<br>• reassignment history<br>• staff cannot verify or reopen; unassigned staff get 404<br>• resolution needs evidence and confirmations<br>• reopening keeps earlier resolutions<br>• priority<br>• list scoping, attention filter, injection-safe status filter, staff list |
+| Report submission | `Reports/ReportSubmissionTest` | Private evidence storage and history, no points for submission, client-supplied status and reporter ignored, validation messages, barangay consistency, coverage radius and boundary checks, non-image, too many, and oversized files rejected; images over the pixel limit refused before decoding, leaving no report or files behind. |
+| Report access and evidence | `Reports/ReportAccessTest` | Own reports only, filters, single-count summary, no internal fields for reporters, 404 for other residents and other municipalities, contact details only for administrators. Evidence streaming is limited to permitted viewers, and internal response photos are hidden from the reporter. Administrators see the reporter's record in the same municipality; staff and the reporter do not. |
+| Workflow | `Menro/ConcernWorkflowTest` | Full lifecycle with history and notifications. Covers:<br>• invalid transitions; rejection requires a reason<br>• duplicates must be from the same municipality<br>• assignment only to active personnel of the same office<br>• reassignment history<br>• staff cannot verify or reopen; unassigned staff get 404<br>• resolution needs evidence and confirmations<br>• reopening keeps earlier resolutions<br>• priority<br>• list scoping, attention filter, injection-safe status filter, staff list<br>• independent review: nobody (including system administrators) starts verification, verifies, rejects, marks duplicate, resolves, or reopens a report they submitted; a colleague can, and the reporter is credited as usual |
+| Possible duplicates | `Menro/ConcernNearbyTest` | Reports within the radius, same category first then by distance; the report itself, rejected and duplicate reports, other municipalities, and reports outside the radius or time window left out; 404 for another municipality's administrator; 403 for assigned staff and the reporter. |
+| Follow-ups | `Reports/ReportFollowUpTest` | The reporter can say a resolved concern persists once per resolution and only within 14 days; not on unresolved reports; 404 for anyone else; note validation; administrators and the assignee notified; the report needs attention (list filter and dashboard reason) until answered; "keep resolved" with a reply notifies the reporter; reopening closes the follow-up as `reopened`; a new follow-up after the next resolution; staff cannot answer (403); answering with none open is refused. |
+| Security headers | `Api/SecurityHeadersTest` | Baseline headers on both URL prefixes and on error responses; HSTS only over HTTPS. |
 | GIS | `Gis/MapTest` | Map config with the unverified-boundary flag, 404 for municipalities not yet onboarded. Public markers are verified-only, rounded, and free of reporter identity, description, and email. The viewer's own reports are exact. Filters work; no data leaks between municipalities. The MENRO map is scoped. |
-| Dashboard and analytics | `Menro/DashboardAnalyticsTest` | Each report counted once under its current status, needs-attention reasons, staff workload scope, demo-data flag, barangay and monthly analytics, median verification time, district access without export, CSV without reporter details and with formula neutralisation, district comparison scope. |
+| Dashboard and analytics | `Menro/DashboardAnalyticsTest` | Each report counted once under its current status, needs-attention reasons, staff workload scope, demo-data flag, barangay and monthly analytics, hotspots from verified reports only (duplicates, rejected and unverified reports in the same cell do not count), median verification time, district access without export, CSV without reporter details and with formula neutralisation, district comparison scope. |
 | EcoPoints and badges | `Gamification/PointLedgerTest` | +25 once on verification, idempotency, nothing for rejected or duplicate reports or on resolution or reopening, municipality override and inactive rules, suspended reporters, badges awarded once, signed adjustments, summary and leaderboard endpoints (public names only), barangay ranking. |
 | Challenge management | `Challenges/ChallengeManagementTest` | Scope permissions (MENRO admins: own municipality only, no platform scope), barangay ownership, schedule and limit validation, ranked-barangay restrictions, visibility lists, read-only platform challenges for MENRO admins, draft edits with revisions, rule versioning, rule lock when live, end-date extension only, completed challenges read-only, duplication. |
 | Challenge lifecycle | `Challenges/ChallengeLifecycleTest` | Publish to scheduled or active, refusal after the end date, pause, resume, complete, archive, invalid transitions, explicit early start, cross-municipality 403, scheduler activation and completion, idempotent scheduler (no duplicate rewards or revisions), snapshot kept after archiving. |
@@ -69,6 +90,8 @@ Feature tests (Pest) live in `backend/tests/Feature`.
   - The MENRO administrator starts verification, verifies, and assigns Joel Mendoza.
   - The staff member records a response, which moves the report to In Progress, then resolves it with photo evidence and both confirmations.
   - The resident then sees "Resolved", the resolution text, and "+25 from this report · Credited once on verification."
+  - The resident says the concern persists ("Still a problem?"); the administrator sees it and keeps the report resolved with a reply, which the resident then sees.
+  - The GIS & analytics page, emulated as print media, shows the printable report and hides the app chrome and on-screen controls.
   - Two further tests check isolation. A community user is redirected away from `/menro`, and the API returns 403, or 401 without a session. A MENRO administrator gets 404 for a Demo Town report in both the API and the UI.
 - **`auth.spec.js`:**
   - A demo account signs in with the expected payload, stays signed in after a reload, and signs out; `/app` then redirects to sign-in.

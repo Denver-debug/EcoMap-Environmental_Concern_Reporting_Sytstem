@@ -38,7 +38,7 @@ endpoints:
         name: from
         description: 'Must be a valid date.'
         required: false
-        example: '2026-11-05T06:27:25'
+        example: '2026-11-06T16:30:50'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -49,15 +49,15 @@ endpoints:
         name: to
         description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
         required: false
-        example: '2052-11-28'
+        example: '2052-11-29'
         type: string
         enumValues: []
         exampleWasSpecified: false
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      from: '2026-11-05T06:27:25'
-      to: '2052-11-28'
+      from: '2026-11-06T16:30:50'
+      to: '2052-11-29'
     fileParameters: []
     responses: []
     responseFields: []

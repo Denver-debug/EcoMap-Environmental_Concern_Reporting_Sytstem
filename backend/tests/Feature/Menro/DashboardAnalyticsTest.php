@@ -115,15 +115,21 @@ describe('analytics', function () {
             ->assertJsonPath('data.response_times.verification.median_hours', 6);
     });
 
-    it('groups nearby reports into hotspots with their leading barangay and category', function () {
+    it('groups nearby verified reports into hotspots with their leading barangay and category', function () {
         ['municipality' => $municipality, 'office' => $office, 'barangay' => $barangay] = createTenant();
         $second = Barangay::factory()->create(['municipality_id' => $municipality->id]);
         $water = ConcernCategory::factory()->create(['name' => 'Water Pollution']);
-        $at = fn (Barangay $in, ConcernCategory $category, float $lat, float $lng) => EnvironmentalConcern::factory()
+        $at = fn (Barangay $in, ConcernCategory $category, float $lat, float $lng, ConcernStatus $status = ConcernStatus::Verified) => EnvironmentalConcern::factory()
             ->inBarangay($in)
+            ->withStatus($status)
             ->create(['concern_category_id' => $category->id, 'latitude' => $lat, 'longitude' => $lng]);
 
         $at($barangay, $this->category, 12.9709, 121.4790);
+        // Not verified: these never make a location recurring.
+        $at($barangay, $water, 12.9710, 121.4790, ConcernStatus::Duplicate);
+        $at($barangay, $water, 12.9710, 121.4791, ConcernStatus::Rejected);
+        $at($barangay, $water, 12.9711, 121.4790, ConcernStatus::Submitted);
+        $at($barangay, $water, 12.9601, 121.4601, ConcernStatus::Duplicate);
         $at($barangay, $this->category, 12.9711, 121.4791);
         $at($second, $water, 12.9712, 121.4789);
         $at($second, $water, 12.9809, 121.4690);

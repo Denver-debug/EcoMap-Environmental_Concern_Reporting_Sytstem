@@ -96,6 +96,33 @@ it('shows reporter contact details only to the municipality administrator', func
         ->assertJsonPath('data.reporter.email', $this->reporter->email);
 });
 
+it('shows the reporter\'s record in this municipality to administrators only', function () {
+    $mine = fn (ConcernStatus $status, int $count) => EnvironmentalConcern::factory()->count($count)
+        ->inMunicipality($this->municipality)->reportedBy($this->reporter)->withStatus($status)
+        ->create(['concern_category_id' => $this->concern->concern_category_id]);
+    $mine(ConcernStatus::Verified, 2);
+    $mine(ConcernStatus::Resolved, 1);
+    $mine(ConcernStatus::Rejected, 1);
+    $mine(ConcernStatus::Duplicate, 1);
+    // Reports elsewhere are not this office's business.
+    EnvironmentalConcern::factory()->reportedBy($this->reporter)->withStatus(ConcernStatus::Rejected)->create();
+
+    $admin = User::factory()->menroAdmin($this->office)->create();
+    $this->actingAs($admin)->getJson(route('api.menro.concerns.show', $this->concern))
+        ->assertOk()
+        ->assertJsonPath('data.reporter.history', ['total' => 5, 'verified' => 3, 'rejected' => 1, 'duplicate' => 1, 'pending' => 0]);
+
+    $staff = User::factory()->menroStaff($this->office)->create();
+    $this->concern->forceFill(['assigned_to_id' => $staff->id, 'status' => ConcernStatus::Assigned])->save();
+    $this->actingAs($staff)->getJson(route('api.menro.concerns.show', $this->concern))
+        ->assertOk()
+        ->assertJsonPath('data.reporter.history', null);
+
+    $this->actingAs($this->reporter)->getJson(route('api.reports.show', $this->concern))
+        ->assertOk()
+        ->assertJsonPath('data.reporter', null);
+});
+
 describe('evidence', function () {
     it('streams the reporter\'s own photo', function () {
         $evidence = storeEvidence($this->concern, EvidencePurpose::Report);

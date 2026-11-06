@@ -37,6 +37,14 @@ class Resolution extends Model
     }
 
     /**
+     * Until when the reporter may say the concern persists.
+     */
+    public function followUpDeadline(): CarbonImmutable
+    {
+        return $this->resolved_at->addDays((int) config('ecomap.follow_up_days', 14));
+    }
+
+    /**
      * @return BelongsTo<EnvironmentalConcern, $this>
      */
     public function concern(): BelongsTo

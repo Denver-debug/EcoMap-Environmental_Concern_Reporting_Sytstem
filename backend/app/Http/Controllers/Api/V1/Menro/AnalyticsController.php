@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Menro;
 
+use App\Enums\ConcernStatus;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
 use App\Http\Filters\V1\ConcernFilter;
@@ -54,6 +55,11 @@ class AnalyticsController extends ApiController
 
         $totals = $analytics->statusCounts($scope);
 
+        // A recurring location is one with repeated verified concerns.
+        // Duplicates share a spot by definition, so counting them (or
+        // unverified and rejected reports) would inflate it.
+        $verifiedScope = (clone $scope)->whereIn('status', array_map(fn (ConcernStatus $status) => $status->value, ConcernStatus::publicStatuses()));
+
         return response()->json(['data' => [
             'municipality' => ['id' => $municipality->id, 'name' => $municipality->name, 'timezone' => $municipality->timezone],
             'period' => ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String()],
@@ -63,7 +69,7 @@ class AnalyticsController extends ApiController
             'by_barangay' => $analytics->byBarangay($scope, $municipality->id),
             'monthly' => $analytics->monthlyTrend($trendScope, $from, $to, $municipality->timezone),
             'response_times' => $analytics->responseTimes($scope),
-            'hotspots' => $analytics->hotspots($scope),
+            'hotspots' => $analytics->hotspots($verifiedScope),
             'participation' => $analytics->participation($municipality->id, $from, $to),
             'contains_demo_data' => $analytics->containsDemoData($scope),
             'can_export' => $jurisdiction->managesMunicipality($user, $municipality->id),

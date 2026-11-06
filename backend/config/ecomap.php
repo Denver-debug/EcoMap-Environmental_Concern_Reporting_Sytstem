@@ -52,6 +52,11 @@ return [
         'mimes' => ['jpg', 'jpeg', 'png', 'webp'],
         // Longest edge, in pixels, applied while re-encoding to strip metadata.
         'max_dimension' => 2400,
+        // Largest image accepted for decoding. A small, highly compressed
+        // file can expand to gigabytes in memory, so pixel count is checked
+        // before the image is opened. Browsers downscale photos first, so
+        // real photos stay far below this.
+        'max_megapixels' => 24,
     ],
 
     // Uploaded logos and the favicon (private disk, served through the API).
@@ -71,6 +76,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Follow-ups after resolution
+    |--------------------------------------------------------------------------
+    |
+    | For this many days after a report is resolved, its reporter can tell
+    | MENRO that the concern persists (once per resolution). MENRO then
+    | reopens the report or keeps it resolved with a reply.
+    |
+    */
+
+    'follow_up_days' => 14,
+
+    /*
+    |--------------------------------------------------------------------------
     | Report location rules
     |--------------------------------------------------------------------------
     |
@@ -80,6 +98,23 @@ return [
     */
 
     'max_report_distance_km' => (float) env('ECOMAP_MAX_REPORT_DISTANCE_KM', 30),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Possible duplicates
+    |--------------------------------------------------------------------------
+    |
+    | While verifying, MENRO administrators see other open or resolved
+    | reports from the same municipality within radius_m of the report and
+    | submitted within window_days before or after it.
+    |
+    */
+
+    'duplicates' => [
+        'radius_m' => 250,
+        'window_days' => 90,
+        'limit' => 8,
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -105,6 +140,8 @@ return [
     |  - it is Assigned / In Progress past its assignment target date
     |  - it is Assigned / In Progress with no response for response_hours
     |  - it has been flagged as high priority by MENRO personnel
+    |  - it is Resolved and the reporter says the concern persists (an
+    |    unanswered follow-up)
     |
     */
 

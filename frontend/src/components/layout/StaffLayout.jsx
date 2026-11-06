@@ -206,12 +206,12 @@ function StaffShell({ area }) {
   const notificationsPath = `/${area}/notifications`
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:pl-64 print:min-h-0 print:pl-0">
       <a href="#main" className="sr-only z-[1300] rounded-lg bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
 
-      <aside className="palette-light fixed inset-y-0 left-0 z-[1001] hidden w-64 overflow-hidden bg-gradient-to-b from-nav via-nav to-nav-raised lg:block">
+      <aside className="palette-light fixed inset-y-0 left-0 z-[1001] hidden w-64 overflow-hidden bg-gradient-to-b from-nav via-nav to-nav-raised lg:block print:hidden">
         <SidebarContent area={area} />
       </aside>
 
@@ -232,7 +232,7 @@ function StaffShell({ area }) {
         </div>
       )}
 
-      <header className="sticky top-0 z-[1000] border-b border-line bg-surface/90 backdrop-blur-md">
+      <header className="sticky top-0 z-[1000] border-b border-line bg-surface/90 backdrop-blur-md print:hidden">
         <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-brand-500 via-lagoon-400 to-sun-400" />
         <div className="flex h-16 items-center gap-2 px-3 sm:px-6 lg:px-8">
           <button
@@ -255,10 +255,12 @@ function StaffShell({ area }) {
         </div>
       </header>
 
-      <AnnouncementBanner />
-      <VerifyEmailBanner />
+      <div className="print:hidden">
+        <AnnouncementBanner />
+        <VerifyEmailBanner />
+      </div>
 
-      <main id="main" className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+      <main id="main" className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 print:max-w-none print:p-0">
         <Suspense fallback={<PageLoader />}>
           <div key={location.pathname} className="animate-page-in">
             <Outlet />

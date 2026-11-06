@@ -39,6 +39,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Code style
+        run: vendor/bin/pint --test
+
       - name: Run tests
         run: php artisan test --compact
 
@@ -64,6 +67,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Unit tests
+        run: npm test
 
       - name: Build
         run: npm run build

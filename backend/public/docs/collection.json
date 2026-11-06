@@ -10,7 +10,7 @@
     ],
     "info": {
         "name": "EcoMap API Documentation",
-        "_postman_id": "0b054fc9-35d4-4536-a032-617031b21c58",
+        "_postman_id": "9c3d731d-706e-45fd-baa2-d457fcf176d8",
         "description": "Environmental concern reporting, MENRO response workflow, GIS, EcoPoints, and challenges.",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
@@ -172,7 +172,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":false,\"is_demo\":false,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
+                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":false,\"is_demo\":true,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
                         },
                         "description": ""
                     },
@@ -241,7 +241,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":false,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
+                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":true,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
                         },
                         "description": ""
                     },
@@ -292,7 +292,7 @@
                                 },
                                 {
                                     "key": "verified",
-                                    "value": "1",
+                                    "value": "",
                                     "type": "text",
                                     "description": ""
                                 },
@@ -535,7 +535,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"password\":\"|]|{+-\",\"municipality_id\":16,\"barangay_id\":16,\"role\":\"menro_admin\",\"menro_office_id\":16,\"district_id\":16}"
+                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"password\":\"|]|{+-\",\"municipality_id\":16,\"barangay_id\":16,\"role\":\"system_admin\",\"menro_office_id\":16,\"district_id\":16}"
                         },
                         "description": ""
                     },
@@ -604,7 +604,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"status\":\"suspended\",\"municipality_id\":16,\"barangay_id\":16,\"password\":\"|]|{+-\"}"
+                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"status\":\"active\",\"municipality_id\":16,\"barangay_id\":16,\"password\":\"|]|{+-\"}"
                         },
                         "description": ""
                     },
@@ -640,7 +640,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"role\":\"menro_admin\",\"menro_office_id\":16,\"district_id\":16}"
+                            "raw": "{\"role\":\"district_admin\",\"menro_office_id\":16,\"district_id\":16}"
                         },
                         "description": ""
                     },
@@ -768,7 +768,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":true}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -857,7 +857,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"resolved_reports\",\"threshold\":5,\"is_active\":true}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"verified_reports\",\"threshold\":5,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -910,7 +910,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"event\":\"report_verified\",\"points\":22,\"is_active\":false}"
+                            "raw": "{\"municipality_id\":16,\"event\":\"report_verified\",\"points\":22,\"is_active\":true}"
                         },
                         "description": ""
                     },
@@ -1004,7 +1004,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-05T06:27:25\",\"to\":\"2052-11-28\",\"per_page\":22}"
+                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-06T16:31:10\",\"to\":\"2052-11-29\",\"per_page\":22}"
                         },
                         "description": ""
                     },
@@ -1057,7 +1057,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"light\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"topo\",\"satellite_enabled\":false,\"topo_enabled\":true,\"enable_3d\":true},\"navigation\":{\"routing_enabled\":false,\"live_enabled\":false,\"default_profile\":\"driving\"},\"reports\":{\"require_photo\":false,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":true,\"gamification\":false,\"public_risk_map\":true},\"announcement\":{\"enabled\":true,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":true,\"notify_reporter_on_status_change\":true}}"
+                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"system\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"topo\",\"satellite_enabled\":false,\"topo_enabled\":false,\"enable_3d\":true},\"navigation\":{\"routing_enabled\":false,\"live_enabled\":false,\"default_profile\":\"walking\"},\"reports\":{\"require_photo\":false,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":false,\"gamification\":false,\"public_risk_map\":false},\"announcement\":{\"enabled\":false,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":false,\"notify_reporter_on_status_change\":true}}"
                         },
                         "description": ""
                     },
@@ -1085,7 +1085,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"group\":\"reports\"}"
+                            "raw": "{\"group\":\"map\"}"
                         },
                         "description": ""
                     },
@@ -1225,7 +1225,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":true}"
+                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":false}"
                         },
                         "description": "",
                         "auth": {
@@ -1515,7 +1515,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"verified_reporting\",\"scope\":\"platform\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-05T06:27:26\",\"ends_at\":\"2052-11-28\",\"requires_enrollment\":false,\"metric\":\"verified_reports_with_evidence\",\"target_value\":22,\"scoring_method\":\"ranked_barangay\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"community_participation\",\"scope\":\"platform\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-06T16:31:15\",\"ends_at\":\"2052-11-30\",\"requires_enrollment\":true,\"metric\":\"resolved_reports\",\"target_value\":22,\"scoring_method\":\"ranked_barangay\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
                         },
                         "description": ""
                     },
@@ -1584,7 +1584,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"community_participation\",\"scope\":\"platform\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-05T06:27:26\",\"ends_at\":\"2052-11-28\",\"requires_enrollment\":false,\"metric\":\"resolved_reports\",\"target_value\":22,\"scoring_method\":\"ranked_individual\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"verified_reporting\",\"scope\":\"barangay\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-06T16:31:15\",\"ends_at\":\"2052-11-29\",\"requires_enrollment\":false,\"metric\":\"distinct_categories\",\"target_value\":22,\"scoring_method\":\"ranked_individual\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
                         },
                         "description": ""
                     },
@@ -1821,7 +1821,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"type\":\"time_bound_mission\",\"per_page\":1}"
+                            "raw": "{\"type\":\"verified_reporting\",\"per_page\":1}"
                         },
                         "description": ""
                     },
@@ -2116,7 +2116,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"from\":\"2026-11-05T06:27:25\",\"to\":\"2052-11-28\"}"
+                            "raw": "{\"from\":\"2026-11-06T16:30:50\",\"to\":\"2052-11-29\"}"
                         },
                         "description": ""
                     },
@@ -2466,7 +2466,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"priority\":\"high\"}"
+                            "raw": "{\"priority\":\"normal\"}"
                         },
                         "description": ""
                     },
@@ -2509,6 +2509,39 @@
                     "response": []
                 },
                 {
+                    "name": "Open and resolved reports from the same municipality within\necomap.duplicates.radius_m, submitted within window_days of this one.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/menro\/concerns\/:concern_id\/nearby",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/menro\/concerns\/:concern_id\/nearby",
+                            "variable": [
+                                {
+                                    "id": "concern_id",
+                                    "key": "concern_id",
+                                    "value": 1,
+                                    "description": "The ID of the concern."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Same-category reports come first, then the closest."
+                    },
+                    "response": []
+                },
+                {
                     "name": "POST api\/v1\/menro\/concerns\/{concern_id}\/transitions",
                     "request": {
                         "url": {
@@ -2538,7 +2571,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"status\":\"in_progress\",\"note\":\"b\",\"internal_note\":\"n\",\"duplicate_of_id\":16}"
+                            "raw": "{\"status\":\"rejected\",\"note\":\"b\",\"internal_note\":\"n\",\"duplicate_of_id\":16}"
                         },
                         "description": ""
                     },
@@ -2574,7 +2607,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-11-28\",\"note\":\"n\"}"
+                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-11-29\",\"note\":\"n\"}"
                         },
                         "description": ""
                     },
@@ -2619,13 +2652,13 @@
                                 },
                                 {
                                     "key": "visibility",
-                                    "value": "internal",
+                                    "value": "public",
                                     "type": "text",
                                     "description": ""
                                 },
                                 {
                                     "key": "start_work",
-                                    "value": "",
+                                    "value": "1",
                                     "type": "text",
                                     "description": ""
                                 },
@@ -2733,6 +2766,42 @@
                             "raw": "{\"reason\":\"b\"}"
                         },
                         "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Keep the report resolved after reviewing the reporter's follow-up.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/menro\/concerns\/:concern_id\/follow-up\/close",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/menro\/concerns\/:concern_id\/follow-up\/close",
+                            "variable": [
+                                {
+                                    "id": "concern_id",
+                                    "key": "concern_id",
+                                    "value": 1,
+                                    "description": "The ID of the concern."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"reply\":\"b\"}"
+                        },
+                        "description": "The reply is shown to the reporter. To act on it instead, reopen the\nreport, which closes the follow-up."
                     },
                     "response": []
                 },
@@ -2895,7 +2964,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-05T06:27:26\",\"to\":\"2052-11-28\",\"category_id\":16,\"barangay_id\":16}"
+                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-06T16:31:23\",\"to\":\"2052-11-29\",\"category_id\":16,\"barangay_id\":16}"
                         },
                         "description": ""
                     },
@@ -3082,7 +3151,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"category_id\":16,\"barangay_id\":16,\"from\":\"2026-11-05T06:27:25\",\"to\":\"2052-11-28\"}"
+                            "raw": "{\"municipality_id\":16,\"category_id\":16,\"barangay_id\":16,\"from\":\"2026-11-06T16:30:49\",\"to\":\"2052-11-29\"}"
                         },
                         "description": ""
                     },
@@ -3225,7 +3294,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"unread\":true,\"per_page\":1}"
+                            "raw": "{\"unread\":false,\"per_page\":1}"
                         },
                         "description": ""
                     },
@@ -3690,6 +3759,42 @@
                             }
                         ],
                         "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Tell MENRO a resolved concern persists. Once per resolution, within\n14 days of it; MENRO then reopens the report or replies.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/reports\/:concern_id\/follow-up",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/reports\/:concern_id\/follow-up",
+                            "variable": [
+                                {
+                                    "id": "concern_id",
+                                    "key": "concern_id",
+                                    "value": 1,
+                                    "description": "The ID of the concern."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"note\":\"b\"}"
+                        },
                         "description": ""
                     },
                     "response": []

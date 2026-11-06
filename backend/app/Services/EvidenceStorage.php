@@ -143,7 +143,9 @@ class EvidenceStorage
         $path = self::thumbnailPath($evidence->path);
 
         if (! $disk->exists($path)) {
-            $image = $disk->exists($evidence->path) ? @imagecreatefromstring((string) $disk->get($evidence->path)) : false;
+            $contents = $disk->exists($evidence->path) ? (string) $disk->get($evidence->path) : '';
+            $size = $contents !== '' ? @getimagesizefromstring($contents) : false;
+            $image = $size !== false && self::decodable($size[0], $size[1]) ? @imagecreatefromstring($contents) : false;
             $thumbnail = $image instanceof GdImage ? $this->thumbnail($image) : null;
 
             if ($image instanceof GdImage) {
@@ -174,8 +176,14 @@ class EvidenceStorage
      */
     private function reencode(UploadedFile $file): array
     {
+        $size = @getimagesize($file->getRealPath());
+
+        if ($size !== false && ! self::decodable($size[0], $size[1])) {
+            throw ValidationException::withMessages(['photos' => 'One of the photos is too large in pixel size. Use a smaller photo.']);
+        }
+
         $contents = (string) file_get_contents($file->getRealPath());
-        $image = @imagecreatefromstring($contents);
+        $image = $size !== false ? @imagecreatefromstring($contents) : false;
 
         if (! $image instanceof GdImage) {
             throw ValidationException::withMessages(['photos' => 'One of the photos could not be read as an image.']);
@@ -212,6 +220,16 @@ class EvidenceStorage
         }
 
         return [$bytes, $mime, $extension, $width, $height, $thumbnail];
+    }
+
+    /**
+     * Whether an image of this size may be opened. Decoding needs about four
+     * bytes per pixel whatever the file size, so the header is checked first.
+     */
+    private static function decodable(int $width, int $height): bool
+    {
+        return $width > 0 && $height > 0
+            && $width * $height <= (float) config('ecomap.evidence.max_megapixels', 24) * 1_000_000;
     }
 
     /**

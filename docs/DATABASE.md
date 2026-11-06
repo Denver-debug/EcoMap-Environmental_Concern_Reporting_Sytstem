@@ -33,6 +33,9 @@ erDiagram
     environmental_concerns ||--o{ concern_evidence : evidence
     concern_responses |o--o{ concern_evidence : "response photos"
     resolutions |o--o{ concern_evidence : "resolution photos"
+    environmental_concerns ||--o{ concern_follow_ups : "reporter follow-ups"
+    resolutions ||--o| concern_follow_ups : "followed up"
+    users ||--o{ concern_follow_ups : "sends"
 
     users ||--o{ eco_point_transactions : earns
     environmental_concerns |o--o{ eco_point_transactions : "source"
@@ -91,6 +94,7 @@ erDiagram
 | `concern_responses` | Response activities, `public` or `internal` | |
 | `resolutions` | Resolution records; `superseded_at` is set when a report is reopened, so each cycle is kept | |
 | `concern_evidence` | Photo metadata: purpose (report, response, resolution), private disk path, MIME type, size, dimensions | `path` unique; paths are never exposed by the API |
+| `concern_follow_ups` | A reporter's "still a problem" note after a resolution, and MENRO's answer: `closed_at`, `closed_by_id`, `outcome` (`reopened` or `kept_resolved`), reporter-visible `reply` | **`resolution_id` unique**: one follow-up per resolution cycle; index on `(environmental_concern_id, closed_at)`. An open follow-up is one with no `closed_at` |
 
 ### Notifications and audit
 
@@ -130,12 +134,20 @@ erDiagram
 
 All four are reversible (`php artisan migrate:rollback`).
 
+## Migrations added for follow-ups
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_06_100000_create_concern_follow_ups_table` | New `concern_follow_ups` table | None needed; reports resolved before it simply have no follow-ups |
+
+Reversible (`php artisan migrate:rollback`).
+
 ## Delete behaviour
 
 - **Restrict:**
   - Municipalities, offices, and barangays are deactivated, never deleted (`restrictOnDelete`), so historical reports keep their references.
   - Reporters, ledger users, responders, and resolvers use `restrictOnDelete` as well; accounts are suspended rather than deleted.
-- **Cascade:** child records of a report (history, assignments, responses, resolutions, evidence) and of a challenge (filters, participations, events, revisions) cascade, because they have no meaning without their parent.
+- **Cascade:** child records of a report (history, assignments, responses, resolutions, evidence, follow-ups) and of a challenge (filters, participations, events, revisions) cascade, because they have no meaning without their parent.
 - **Set null:** optional actor references (`changed_by_id`, `assigned_by_id`, `created_by_id`) use `nullOnDelete`.
 
 ## Normalization and justified denormalization

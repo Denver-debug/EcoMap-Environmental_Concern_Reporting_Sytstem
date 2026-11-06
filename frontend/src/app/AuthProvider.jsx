@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
+import { clearAllDrafts } from '../hooks/useDraft'
 import { api, ensureCsrfCookie } from '../lib/api'
 import { AuthContext } from './contexts'
 
@@ -44,6 +45,8 @@ export function AuthProvider({ children }) {
       // Keep the ['me'] query: clear() would detach the observer above and leave the old user showing.
       queryClient.setQueryData(['me'], null)
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
+      // Unsent reports stay private on a shared phone.
+      clearAllDrafts()
       await ensureCsrfCookie(true)
     }
   }, [queryClient])

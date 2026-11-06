@@ -58,6 +58,8 @@ use LogicException;
  * @property-read Collection<int, ConcernAssignment> $assignments
  * @property-read Collection<int, ConcernResponse> $responses
  * @property-read Collection<int, Resolution> $resolutions
+ * @property-read Collection<int, ConcernFollowUp> $followUps
+ * @property-read ConcernFollowUp|null $openFollowUp
  */
 #[Fillable([
     'municipality_id', 'barangay_id', 'reporter_id', 'concern_category_id', 'description',
@@ -153,13 +155,16 @@ class EnvironmentalConcern extends Model
                     ->whereDoesntHave('responses', fn (Builder $response) => $response->where('responded_at', '>=', $responseCutoff)))
                 ->orWhere(fn (Builder $priority) => $priority
                     ->where('priority', ConcernPriority::High->value)
-                    ->whereNotIn('status', [ConcernStatus::Resolved->value, ConcernStatus::Rejected->value, ConcernStatus::Duplicate->value]));
+                    ->whereNotIn('status', [ConcernStatus::Resolved->value, ConcernStatus::Rejected->value, ConcernStatus::Duplicate->value]))
+                ->orWhere(fn (Builder $persists) => $persists
+                    ->where('status', ConcernStatus::Resolved->value)
+                    ->whereHas('openFollowUp'));
         });
     }
 
     /**
      * Human-readable reasons this report needs attention. Expects
-     * currentAssignment and responses to be loaded.
+     * currentAssignment, responses, and openFollowUp to be loaded.
      *
      * @return list<string>
      */
@@ -189,6 +194,10 @@ class EnvironmentalConcern extends Model
         if ($this->priority === ConcernPriority::High
             && ! in_array($this->status, [ConcernStatus::Resolved, ConcernStatus::Rejected, ConcernStatus::Duplicate], true)) {
             $reasons[] = 'High priority';
+        }
+
+        if ($this->status === ConcernStatus::Resolved && $this->openFollowUp !== null) {
+            $reasons[] = 'Reporter says it persists';
         }
 
         return $reasons;
@@ -296,6 +305,24 @@ class EnvironmentalConcern extends Model
     public function activeResolution(): HasOne
     {
         return $this->hasOne(Resolution::class)->whereNull('superseded_at');
+    }
+
+    /**
+     * @return HasMany<ConcernFollowUp, $this>
+     */
+    public function followUps(): HasMany
+    {
+        return $this->hasMany(ConcernFollowUp::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * A follow-up MENRO has not answered yet.
+     *
+     * @return HasOne<ConcernFollowUp, $this>
+     */
+    public function openFollowUp(): HasOne
+    {
+        return $this->hasOne(ConcernFollowUp::class)->whereNull('closed_at');
     }
 
     /**

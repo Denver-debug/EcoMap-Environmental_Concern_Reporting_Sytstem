@@ -4,6 +4,7 @@ use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
 use App\Models\ConcernCategory;
 use App\Models\ConcernStatusHistory;
+use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
 use App\Models\Resolution;
 use App\Models\User;
@@ -277,4 +278,92 @@ it('lists assignable personnel of the administrator\'s office only', function ()
     $this->actingAs($this->admin)->getJson(route('api.menro.staff.index'))
         ->assertOk()
         ->assertJsonCount(2, 'data');
+});
+
+describe('independent review', function () {
+    beforeEach(function () {
+        $this->colleague = User::factory()->menroAdmin($this->office)->create();
+        $this->own = app(ConcernWorkflowService::class)->submit($this->admin, [
+            'municipality_id' => $this->municipality->id,
+            'concern_category_id' => $this->category->id,
+            'description' => 'Plastic waste dumped along the coastal road near the pier.',
+            'latitude' => 12.971,
+            'longitude' => 121.471,
+        ]);
+    });
+
+    it('hides reward decisions from an administrator on their own report', function () {
+        $this->actingAs($this->admin)->getJson(route('api.menro.concerns.show', $this->own))
+            ->assertOk()
+            ->assertJsonPath('data.permissions.own_report', true)
+            ->assertJsonPath('data.permissions.actions', ['set_priority']);
+
+        $this->actingAs($this->colleague)->getJson(route('api.menro.concerns.show', $this->own))
+            ->assertOk()
+            ->assertJsonPath('data.permissions.own_report', false)
+            ->assertJsonPath('data.permissions.actions', ['start_verification', 'reject', 'mark_duplicate', 'set_priority']);
+    });
+
+    it('refuses verification decisions on a report the administrator submitted', function (string $status) {
+        app(ConcernWorkflowService::class)->transition($this->own, ConcernStatus::UnderVerification, $this->colleague);
+        $original = EnvironmentalConcern::factory()->inMunicipality($this->municipality)->withStatus(ConcernStatus::Verified)->create();
+
+        transition($this->admin, $this->own, ['status' => $status, 'note' => 'Checked on site.', 'duplicate_of_id' => $original->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status' => 'Another MENRO administrator must review a report you submitted.']);
+
+        expect($this->own->fresh()->status)->toBe(ConcernStatus::UnderVerification)
+            ->and(EcoPointTransaction::query()->count())->toBe(0);
+    })->with(['under_verification' => 'verified', 'rejected', 'duplicate']);
+
+    it('refuses to start verification of an own report', function () {
+        transition($this->admin, $this->own, ['status' => 'under_verification'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status']);
+    });
+
+    it('lets a colleague verify the report, crediting the reporter as usual', function () {
+        transition($this->colleague, $this->own, ['status' => 'under_verification'])->assertOk();
+        transition($this->colleague, $this->own, ['status' => 'verified'])->assertOk();
+
+        expect(EcoPointTransaction::query()->where('user_id', $this->admin->id)->sum('points'))->toEqual(25);
+    });
+
+    it('refuses to let the reporter resolve or reopen their own report', function () {
+        $workflow = app(ConcernWorkflowService::class);
+        $workflow->transition($this->own, ConcernStatus::UnderVerification, $this->colleague);
+        $workflow->transition($this->own, ConcernStatus::Verified, $this->colleague);
+        $workflow->assign($this->own, $this->admin, $this->colleague);
+        // Starting work earns nothing, so the reporter may do it.
+        $workflow->transition($this->own, ConcernStatus::InProgress, $this->admin);
+
+        $this->actingAs($this->admin)->post(route('api.menro.concerns.resolution.store', $this->own), [
+            'description' => 'Waste collected by the barangay.',
+            'evidence_confirmed' => '1',
+            'location_confirmed' => '1',
+            'photos' => [UploadedFile::fake()->image('cleared.jpg')],
+        ], ['Accept' => 'application/json'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['status' => 'Another MENRO administrator must review a report you submitted.']);
+
+        $workflow->resolve($this->own, $this->colleague, 'Waste collected by the barangay.', [UploadedFile::fake()->image('done.jpg')]);
+
+        $this->actingAs($this->admin)->postJson(route('api.menro.concerns.reopen.store', $this->own), ['reason' => 'Dumping resumed here.'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status' => 'Another MENRO administrator must review a report you submitted.']);
+
+        expect($this->own->fresh()->status)->toBe(ConcernStatus::Resolved);
+    });
+
+    it('applies to system administrators too', function () {
+        $systemAdmin = User::factory()->systemAdmin()->create();
+        $own = app(ConcernWorkflowService::class)->submit($systemAdmin, [
+            'municipality_id' => $this->municipality->id,
+            'concern_category_id' => $this->category->id,
+            'description' => 'Oil sheen on the river near the bridge.',
+            'latitude' => 12.972,
+            'longitude' => 121.472,
+        ]);
+
+        transition($systemAdmin, $own, ['status' => 'under_verification'])->assertUnprocessable();
+    });
 });

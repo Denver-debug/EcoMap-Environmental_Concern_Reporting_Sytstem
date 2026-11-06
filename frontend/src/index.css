@@ -972,3 +972,17 @@
     translate: none;
   }
 }
+
+/* Printed reports (GIS & analytics): A4 on white, whatever the theme. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color-scheme: light;
+  }
+}

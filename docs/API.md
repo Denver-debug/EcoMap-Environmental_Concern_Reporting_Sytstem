@@ -25,6 +25,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 - **Time.** Timestamps are ISO 8601 in UTC. Each municipality has a `timezone` for display.
 - **Status values:** `{ value, label, group }`. Report statuses are `submitted`, `under_verification`, `verified`, `assigned`, `in_progress`, `resolved`, `rejected`, `duplicate`.
 - **Server-calculated fields.** The client never supplies status, roles, points, or challenge progress; such fields are ignored.
+- **Security headers.** Every API response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`, plus `Strict-Transport-Security` over HTTPS. Evidence and branding files keep their own stricter headers.
 
 ### Rate limits
 
@@ -69,6 +70,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | GET | `/reports/summary` | Counts: `total`, `in_review`, `in_response`, `resolved`, `not_accepted` (each report counted once) |
 | POST | `/reports` | Multipart. See the table below |
 | GET | `/reports/{id}` | Report detail for its reporter (internal fields omitted). The same resource is used for MENRO detail |
+| POST | `/reports/{id}/follow-up` | "Still a problem?": the reporter says a resolved concern persists. Body: `note` (10–1000 characters). Verified email required. Allowed once per resolution, within `ecomap.follow_up_days` (14) of it; 404 for anyone but the reporter, 422 when the report is not resolved, the period has ended, or a follow-up was already sent. The office's administrators and the assigned staff member are notified, and the report needs attention until MENRO answers |
 | GET | `/evidence/{id}` | Streams an evidence photo after a policy check (404 when not permitted). `?size=thumb` returns a JPEG preview of at most 480 px under the same check, or the original if no preview can be made |
 
 `POST /reports` fields:
@@ -85,7 +87,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | `location_source` | `gps` (unmoved device fix), `adjusted` (device fix, then moved), or `manual` |
 | `location_accuracy_m` | Optional GPS accuracy radius in metres; kept only when `location_source` is `gps` |
 | `accuracy_confirmed` | Must be accepted |
-| `photos[]` | Up to 5 JPG, PNG, or WebP files, 5 MB each, re-encoded on the server. Count, size, and whether a photo is required are system settings within these limits |
+| `photos[]` | Up to 5 JPG, PNG, or WebP files, 5 MB each and at most 24 megapixels (`ecomap.evidence.max_megapixels`, checked before the image is decoded), re-encoded on the server. Count, size, and whether a photo is required are system settings within these limits |
 
 Submitting earns no points.
 
@@ -95,11 +97,13 @@ Submitting earns no points.
 - `responses`: public responses only, unless the viewer is personnel.
 - `resolution` and `previous_resolutions`.
 - `evidence`: filtered per viewer. Each item has `url` (full photo) and `thumbnail_url` (preview). Report list rows have `cover_photo_url` and `cover_thumbnail_url`.
-- `reporter`: personnel only; contact details for administrators only.
+- `reporter`: personnel only; contact details for administrators only. Administrators also get `history`: the reporter's other reports in the same municipality as `total`, `verified` (verified or later), `rejected`, `duplicate`, and `pending`.
+- `follow_up`: the latest "still a problem" note (`note`, `created_at`, `closed_at`, `outcome` of `reopened` or `kept_resolved`, `reply`), for the reporter and personnel. `follow_up_until` is the deadline while the reporter may still send one.
 - `current_assignment` and `assignments`: personnel only.
 - `points_awarded`.
 - `location_address`, `location_accuracy_m`, `location_source`, and `location_source_label`.
-- `permissions.actions`: interface hints such as `verify`, `assign`, `record_response`, `resolve`, `reopen`.
+- `permissions.actions`: interface hints such as `verify`, `assign`, `record_response`, `resolve`, `reopen`, `answer_follow_up`. Verification decisions, resolution, and reopening are never offered on a report the viewer submitted (see Independent review below).
+- `permissions.own_report`: whether the viewer submitted the report. `permissions.can_follow_up`: whether the reporter may send a follow-up now.
 - `permissions.can_navigate`: whether the viewer may request road directions (municipality administrators, system administrators, and the currently assigned staff member).
 
 ## GIS
@@ -117,18 +121,22 @@ Submitting earns no points.
 
 Reads are scoped by the `Jurisdiction` service. Administrators see their municipality; staff see the reports assigned to them.
 
+**Independent review.** Verifying, rejecting, marking duplicate (including starting verification), resolving, and reopening decide EcoPoints and challenge progress, so they are refused with 422 (`status`: "Another MENRO administrator must review a report you submitted.") when the actor submitted the report, whatever their role. Assigning, setting priority, recording responses, and starting work remain allowed.
+
 | Method | Path | Who | Description |
 |---|---|---|---|
 | GET | `/menro/dashboard?municipality_id=` | MENRO personnel | Six non-overlapping counts, `needs_attention` with reasons, distributions by category and status, recent reports, and `contains_demo_data` |
 | GET | `/menro/concerns` | MENRO personnel | Filters: `municipality_id`, `status`, `category_id`, `barangay_id`, `assigned_to` (`unassigned` or a user ID), `priority`, `from`, `to`, `attention`, `search`, `sort` |
 | GET | `/menro/concerns/{id}` | Personnel for the report | Full report detail |
+| GET | `/menro/concerns/{id}/nearby` | The municipality's administrators | Possible duplicates: other reports from the same municipality within `ecomap.duplicates.radius_m` (250 m) of this one and submitted within `window_days` (90) of it, excluding rejected and duplicate reports. Same-category reports first, then by distance; at most `limit` (8). Rows are report list rows plus `distance_m` and `same_category`; `meta` has `radius_m` and `window_days`. 404 outside the user's jurisdiction, 403 for staff |
 | GET | `/menro/concerns/{id}/route` | The municipality's administrators, system administrators, or the currently assigned staff member | Road routes from the officer's position to the report. Query: `from_lat`, `from_lng`, optional `profile` (`driving` or `walking`). The destination is always the report's stored location. Returns `provider`, `profile`, `traffic_aware` (always false), `attribution`, `destination`, and up to three `routes` with `distance_m`, `duration_s`, GeoJSON `geometry`, and `steps` (instruction text built only from the provider's maneuver data). 404 outside the user's jurisdiction, 403 for personnel who may only read the report, 422 for an invalid start or no route, 503 when routing is off or the provider fails. Origins are not logged or stored |
 | PATCH | `/menro/concerns/{id}` | Administrator | Body: `priority` (`normal` or `high`) |
 | POST | `/menro/concerns/{id}/transitions` | Administrator (`in_progress`: the assigned staff member) | Body: `status` (`under_verification`, `verified`, `rejected`, `duplicate`, `in_progress`), `note` (required for rejection; shown to the reporter), `internal_note`, `duplicate_of_id` |
 | POST | `/menro/concerns/{id}/assignments` | Administrator | Body: `assigned_to_id` (active personnel of the same office), `target_date`, `note`. The first assignment moves the report to Assigned |
 | POST | `/menro/concerns/{id}/responses` | Administrator or the assigned staff member | Multipart: `notes`, `visibility` (`public` or `internal`), `start_work`, `photos[]` |
 | POST | `/menro/concerns/{id}/resolution` | Administrator or the assigned staff member | Multipart: `description`, `photos[]` (required by default), `evidence_confirmed`, `location_confirmed`. Marks the report Resolved |
-| POST | `/menro/concerns/{id}/reopen` | Administrator | Body: `reason`. History and earlier resolutions are kept |
+| POST | `/menro/concerns/{id}/reopen` | Administrator | Body: `reason`. History and earlier resolutions are kept. Closes an open follow-up with outcome `reopened`; the reason is its reply |
+| POST | `/menro/concerns/{id}/follow-up/close` | Administrator | Keep a report resolved after reviewing the reporter's follow-up. Body: `reply` (5–1000 characters, shown to the reporter, who is notified). 422 when no follow-up is open |
 | GET | `/menro/staff?municipality_id=` | Administrator | Assignable personnel and their open workload |
 | GET | `/menro/residents?search=` | Administrator | Residents with EcoPoints balances (for adjustments) |
 | GET / PUT | `/menro/office` | Administrator | Office name and contact details |
@@ -139,7 +147,7 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 - totals, plus breakdowns by status, category, and barangay;
 - monthly trend;
 - median and average verification and resolution hours;
-- hotspots;
+- hotspots (recurring locations): verified-or-later reports grouped on a ~500 m grid, so rejected, duplicate, and unverified reports never make a location recurring;
 - challenge participation;
 - `can_export`.
 

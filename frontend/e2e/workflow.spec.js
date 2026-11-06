@@ -77,7 +77,43 @@ test('a report moves from submission to resolution across roles', async ({ brows
   await expect(residentPage.getByText('Waste collected for proper disposal; drainage cleared and flowing.')).toBeVisible()
   await expect(residentPage.getByText('+25 from this report · Credited once on verification.')).toBeVisible()
 
+  // 5. The resident says the concern persists; the administrator keeps it resolved with a reply.
+  await residentPage.getByLabel('What do you still see?').fill('E2E test: new sacks appeared at the same drainage.')
+  await residentPage.getByRole('button', { name: 'Tell MENRO' }).click()
+  await expect(residentPage.getByText('MENRO is reviewing your follow-up.')).toBeVisible()
+
+  await adminPage.reload()
+  await settle(adminPage)
+  await expect(adminPage.getByRole('heading', { name: 'Reporter says it persists' })).toBeVisible()
+  await adminPage.getByRole('button', { name: 'Keep resolved' }).click()
+  await adminPage.getByLabel('Reply to the reporter').fill('Checked on site: the new sacks are on private land and the owner will clear them.')
+  await adminPage.getByRole('button', { name: 'Send reply' }).click()
+  await expect(adminPage.getByText('Kept resolved')).toBeVisible()
+
+  await residentPage.reload()
+  await settle(residentPage)
+  await expect(residentPage.getByText('MENRO kept the report resolved.')).toBeVisible()
+
   await Promise.all([resident.close(), admin.close(), staff.close()])
+})
+
+test('GIS & analytics prints as a report without the app chrome', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: authFile('menroAdmin'), viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  await page.goto('/menro/analytics')
+  await settle(page)
+
+  const report = page.getByRole('article', { name: 'Printable report' })
+  await expect(page.getByRole('button', { name: 'Print report' })).toBeVisible()
+  await expect(report).toBeHidden()
+
+  await page.emulateMedia({ media: 'print' })
+  await expect(report.getByRole('heading', { name: /^Environmental concern report · / })).toBeVisible()
+  await expect(report.getByRole('heading', { name: 'Recurring locations' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print report' })).toBeHidden()
+  await expect(page.getByRole('link', { name: /^Notifications/ })).toBeHidden()
+
+  await context.close()
 })
 
 test('community members cannot open the MENRO workspace', async ({ browser }) => {

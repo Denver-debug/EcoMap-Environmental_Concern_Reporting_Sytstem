@@ -5,22 +5,27 @@ namespace App\Services;
 use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
 use App\Enums\EvidencePurpose;
+use App\Enums\FollowUpOutcome;
 use App\Enums\ResponseVisibility;
 use App\Enums\RoleSlug;
 use App\Events\ConcernStatusChanged;
 use App\Models\ConcernAssignment;
+use App\Models\ConcernFollowUp;
 use App\Models\ConcernResponse;
 use App\Models\ConcernStatusHistory;
 use App\Models\EnvironmentalConcern;
 use App\Models\Resolution;
 use App\Models\User;
 use App\Notifications\ConcernAssigned;
+use App\Notifications\ConcernFollowUpAnswered;
+use App\Notifications\ConcernFollowUpRequested;
 use App\Notifications\ConcernResponsePosted;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -38,6 +43,7 @@ class ConcernWorkflowService
     public function __construct(
         private readonly EvidenceStorage $evidence,
         private readonly ActivityLogger $activity,
+        private readonly OfficeDirectory $offices,
     ) {}
 
     /**
@@ -108,6 +114,11 @@ class ConcernWorkflowService
             $from = $concern->status;
 
             $this->ensureTransition($from, $to);
+
+            // Starting work earns nothing; every other change here decides rewards.
+            if ($to !== ConcernStatus::InProgress) {
+                $this->ensureIndependentReviewer($concern, $actor);
+            }
 
             $attributes = ['status' => $to, 'updated_at' => $at];
 
@@ -262,6 +273,7 @@ class ConcernWorkflowService
             $from = $concern->status;
 
             $this->ensureTransition($from, ConcernStatus::Resolved);
+            $this->ensureIndependentReviewer($concern, $actor);
 
             if ($photos === [] && config('ecomap.resolution_requires_evidence', true)) {
                 throw ValidationException::withMessages(['photos' => 'Attach at least one photo showing the completed work.']);
@@ -303,6 +315,8 @@ class ConcernWorkflowService
                 throw ValidationException::withMessages(['status' => 'Only resolved, rejected, or duplicate reports can be reopened.']);
             }
 
+            $this->ensureIndependentReviewer($concern, $actor);
+
             $attributes = ['status' => $to, 'updated_at' => $at];
 
             if ($from === ConcernStatus::Resolved) {
@@ -315,6 +329,18 @@ class ConcernWorkflowService
                 $attributes['duplicate_of_id'] = null;
             }
 
+            // Reopening answers a reporter's follow-up; the reason is the reply.
+            ConcernFollowUp::query()
+                ->where('environmental_concern_id', $concern->id)
+                ->whereNull('closed_at')
+                ->update([
+                    'closed_at' => $at,
+                    'closed_by_id' => $actor->id,
+                    'outcome' => FollowUpOutcome::Reopened->value,
+                    'reply' => $reason,
+                    'updated_at' => $at,
+                ]);
+
             $concern->forceFill($attributes)->save();
 
             $this->recordHistory($concern, $from, $to, $actor, $reason, null, $at);
@@ -323,6 +349,85 @@ class ConcernWorkflowService
             ConcernStatusChanged::dispatch($concern, $from, $to, $actor, $reason, $at);
 
             return $concern;
+        });
+    }
+
+    /**
+     * The reporter says a resolved concern persists. Allowed once per
+     * resolution, until {@see Resolution::followUpDeadline()}. MENRO is
+     * notified and the report needs attention until they answer.
+     */
+    public function requestFollowUp(EnvironmentalConcern $concern, User $reporter, string $note): ConcernFollowUp
+    {
+        return DB::transaction(function () use ($concern, $reporter, $note) {
+            $concern = $this->lock($concern);
+            $resolution = $concern->activeResolution;
+
+            if ($concern->reporter_id !== $reporter->id) {
+                throw ValidationException::withMessages(['note' => 'Only the reporter can follow up on a report.']);
+            }
+
+            if ($concern->status !== ConcernStatus::Resolved || $resolution === null) {
+                throw ValidationException::withMessages(['note' => 'Only resolved reports can be followed up.']);
+            }
+
+            if ($resolution->followUpDeadline()->isPast()) {
+                throw ValidationException::withMessages(['note' => 'The follow-up period for this report has ended. If the concern has returned, submit a new report.']);
+            }
+
+            if (ConcernFollowUp::query()->where('resolution_id', $resolution->id)->exists()) {
+                throw ValidationException::withMessages(['note' => 'You already told MENRO about this. They will reopen the report or reply to you.']);
+            }
+
+            $followUp = new ConcernFollowUp(['note' => $note]);
+            $followUp->forceFill([
+                'environmental_concern_id' => $concern->id,
+                'resolution_id' => $resolution->id,
+                'reporter_id' => $reporter->id,
+            ])->save();
+
+            $this->activity->log('concern.follow_up_requested', $concern, ['follow_up_id' => $followUp->id], $reporter);
+
+            $recipients = $this->offices->administrators($concern->municipality_id);
+
+            if ($concern->assignee?->isActive()) {
+                $recipients->push($concern->assignee);
+            }
+
+            Notification::send(
+                $recipients->unique('id')->reject(fn (User $user) => $user->id === $reporter->id),
+                new ConcernFollowUpRequested($concern),
+            );
+
+            return $followUp;
+        });
+    }
+
+    /**
+     * Keep a report resolved after reviewing the reporter's follow-up; the
+     * reply tells them why. Reopening the report closes it too.
+     */
+    public function closeFollowUp(EnvironmentalConcern $concern, User $actor, string $reply): ConcernFollowUp
+    {
+        return DB::transaction(function () use ($concern, $actor, $reply) {
+            $concern = $this->lock($concern);
+            $followUp = $concern->openFollowUp;
+
+            if ($concern->status !== ConcernStatus::Resolved || $followUp === null) {
+                throw ValidationException::withMessages(['reply' => 'This report has no follow-up waiting for a reply.']);
+            }
+
+            $followUp->forceFill([
+                'closed_at' => now(),
+                'closed_by_id' => $actor->id,
+                'outcome' => FollowUpOutcome::KeptResolved,
+                'reply' => $reply,
+            ])->save();
+
+            $this->activity->log('concern.follow_up_answered', $concern, ['follow_up_id' => $followUp->id, 'outcome' => FollowUpOutcome::KeptResolved->value], $actor);
+            $concern->reporter->notify(new ConcernFollowUpAnswered($concern, $reply));
+
+            return $followUp;
         });
     }
 
@@ -344,6 +449,20 @@ class ConcernWorkflowService
         if (! $from->canTransitionTo($to)) {
             throw ValidationException::withMessages([
                 'status' => sprintf('A report that is %s cannot move to %s.', $from->label(), $to->label()),
+            ]);
+        }
+    }
+
+    /**
+     * Verification, rejection, duplicates, resolution, and reopening decide
+     * EcoPoints and challenge progress, so nobody takes them on a report
+     * they submitted themselves.
+     */
+    private function ensureIndependentReviewer(EnvironmentalConcern $concern, User $actor): void
+    {
+        if ($concern->reporter_id === $actor->id) {
+            throw ValidationException::withMessages([
+                'status' => 'Another MENRO administrator must review a report you submitted.',
             ]);
         }
     }

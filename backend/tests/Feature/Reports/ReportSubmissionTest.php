@@ -156,6 +156,21 @@ it('rejects photos larger than five megabytes', function () {
         ->assertJsonValidationErrors(['photos.0' => 'Each photo must be 5 MB or smaller.']);
 });
 
+it('refuses photos with too many pixels before decoding them', function () {
+    // 0.5 megapixels stands in for a crafted image that is small on disk but huge in memory.
+    config(['ecomap.evidence.max_megapixels' => 0.5]);
+
+    $this->actingAs($this->reporter)
+        ->postJson(route('api.reports.store'), reportPayload([
+            'photos' => [UploadedFile::fake()->image('wide.png', 1000, 600)],
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['photos' => 'One of the photos is too large in pixel size. Use a smaller photo.']);
+
+    expect(EnvironmentalConcern::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
 it('returns 401 when submitting without signing in', function () {
     $this->postJson(route('api.reports.store'), reportPayload())->assertUnauthorized();
 });

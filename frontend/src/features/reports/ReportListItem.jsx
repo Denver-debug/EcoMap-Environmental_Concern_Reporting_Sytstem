@@ -4,7 +4,7 @@ import { StatusBadge } from '../../components/ui/Badge'
 import { formatDateTime } from '../../lib/format'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 
-export function ReportListItem({ report, to, timeZone, showReporter = false }) {
+export function ReportListItem({ report, to, timeZone, showReporter = false, extra }) {
   return (
     <Link to={to} className="group flex min-w-0 items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-brand-50/60 sm:gap-4">
       <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-canvas ring-1 ring-line">
@@ -34,6 +34,7 @@ export function ReportListItem({ report, to, timeZone, showReporter = false }) {
           {formatDateTime(report.submitted_at, timeZone)}
           {showReporter && report.reporter ? ` · ${report.reporter.name}` : ''}
         </span>
+        {extra && <span className="mt-1 flex flex-wrap gap-1.5">{extra}</span>}
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
     </Link>

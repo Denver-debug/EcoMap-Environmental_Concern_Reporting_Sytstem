@@ -30,7 +30,7 @@ endpoints:
         name: unread
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -48,7 +48,7 @@ endpoints:
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      unread: true
+      unread: false
       per_page: 1
     fileParameters: []
     responses: []

@@ -104,6 +104,12 @@ Rejected / Duplicate ──(reopen)──▶ Under Verification
 
 Reassignment ends the open assignment and starts a new one; the full history is kept. Reopening a resolved report supersedes its resolution rather than deleting it.
 
+**Independent review.** Verifying, rejecting, marking duplicate (and starting verification), resolving, and reopening decide EcoPoints and challenge progress. `ConcernWorkflowService` refuses them when the actor submitted the report, whatever their role, so personnel cannot reward their own reports; another administrator (or a system administrator) handles them. Assigning, setting priority, recording responses, and starting work stay allowed. The detail resource leaves those actions out for the reporter and flags `own_report`, and the workspace explains why.
+
+**Follow-ups ("Still a problem?").** For `ecomap.follow_up_days` (14) after a resolution, the reporter can tell MENRO the concern persists, once per resolution cycle (unique `resolution_id`). The office's administrators and the assigned staff member are notified, and the report needs attention until an administrator either reopens it (which closes the follow-up as `reopened`, with the reopen reason as reply) or keeps it resolved with a reply the reporter sees (`kept_resolved`). Follow-ups never change points: reopening keeps the verification credit, as before.
+
+**Possible duplicates.** While verifying, administrators see other open or resolved reports from the same municipality within `ecomap.duplicates.radius_m` (250 m), submitted within 90 days of the report: same category first, then by distance. They appear in a rail card, on the location map, and first in the duplicate picker. The endpoint is for administrators only, because staff must not learn of unassigned reports. Administrators also see the reporter's record in the municipality (verified, rejected, duplicate, pending). On the report form, residents see verified reports of the same category within about 300 m from the public, coordinate-rounded markers, as a hint that never blocks submission.
+
 **Evidence photos:**
 - Stored on the private `local` disk with random file names.
 - Every image is **decoded and re-encoded with GD**. This strips EXIF metadata, including GPS tags, and rejects files that are not real images. Phone orientation is applied before re-encoding.
@@ -115,7 +121,8 @@ Reassignment ends the open assignment and starts a new one; the full history is 
 - it has been Submitted or Under Verification for more than 48 hours;
 - it is Assigned or In Progress past its target date;
 - it is Assigned or In Progress with no response in 72 hours;
-- MENRO personnel flagged it high priority.
+- MENRO personnel flagged it high priority;
+- it is Resolved and the reporter says the concern persists (an unanswered follow-up).
 
 ## EcoPoints and badges
 
@@ -175,7 +182,7 @@ Available figures:
 - monthly trends;
 - median verification and resolution times (from `submitted_at`, `verified_at`, `resolved_at`);
 - barangay breakdowns;
-- hotspots, meaning reports grouped on a roughly 500 m grid and labelled as concentration, not cause;
+- hotspots (recurring locations), meaning verified-or-later reports grouped on a roughly 500 m grid and labelled as concentration, not cause. Rejected, duplicate, and unverified reports are left out, since duplicates share a spot by definition;
 - challenge participation.
 
 District comparisons are aggregate-only. CSV exports omit reporter identity and neutralise spreadsheet formulas.
@@ -197,12 +204,14 @@ District comparisons are aggregate-only. CSV exports omit reporter identity and 
 - Sanctum SPA sessions use CSRF protection (the XSRF cookie becomes a header). CORS is limited to configured origins with credentials.
 - Suspended accounts are signed out on their next request.
 - Form Requests or inline validation guard every write. Model `#[Fillable]` lists block mass assignment, and status, roles, points, and progress are never mass-assignable.
-- Photos are re-encoded server-side and stored privately behind a policy check. Branding uploads are raster only (SVG is refused), re-encoded with GD, stored privately, and served with `nosniff` and `Content-Security-Policy: default-src 'none'`.
+- Photos are re-encoded server-side and stored privately behind a policy check. Their pixel count is read from the file header and limited to `ecomap.evidence.max_megapixels` (24) before decoding, so a small, highly compressed image cannot exhaust server memory. Branding uploads are raster only (SVG is refused), re-encoded with GD, stored privately, and served with `nosniff` and `Content-Security-Policy: default-src 'none'`.
 - System settings are writable only by system administrators (`manage-platform`), validated against a registry (types, ranges, WCAG AA colour contrast), and audited. The public settings response carries only keys marked public, plus tile URLs; notification rules and provider credentials never leave the server. Authorization, rate limits, and secrets are not settings.
 - Routing and geocoding run through the API, so provider keys stay server-side; both have per-user rate limits, and Nominatim calls are additionally limited to one per second.
 - Device location is opt-in, never persisted, and never shared. Map viewport filters on the public map snap to the coordinate-rounding grid, so they cannot reveal exact positions.
 - Audit logs, status histories, ledger entries, and challenge revisions are append-only at the model level.
 - API errors never expose stack traces (`APP_DEBUG=false` in production), SQL, storage paths, or model names.
+- API responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`, plus HSTS over HTTPS (`SecurityHeaders` middleware). In production the session cookie is HTTPS-only (`SESSION_SECURE_COOKIE=true`).
+- Nobody verifies, resolves, or reopens their own report (independent review), so EcoPoints and challenge progress always reflect another person's decision.
 - No secrets ship in the frontend bundle; only `VITE_*` variables are public.
 
 ## Frontend structure

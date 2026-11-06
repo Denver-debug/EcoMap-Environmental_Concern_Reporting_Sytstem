@@ -32,8 +32,16 @@ class ConcernDetailResource extends ConcernSummaryResource
     public const RELATIONS = [
         'category', 'municipality:id,name', 'municipality.office', 'barangay:id,name', 'reporter', 'assignee', 'duplicateOf:id,reference,status',
         'evidence.response', 'statusHistories.changedBy:id,name', 'assignments.assignee:id,name',
-        'assignments.assignedBy:id,name', 'responses.responder:id,name', 'resolutions.resolvedBy:id,name',
+        'assignments.assignedBy:id,name', 'responses.responder:id,name', 'resolutions.resolvedBy:id,name', 'followUps',
     ];
+
+    /**
+     * Decisions that affect rewards, which the workflow refuses on a
+     * report the viewer submitted.
+     *
+     * @var list<string>
+     */
+    private const INDEPENDENT_REVIEW_ACTIONS = ['start_verification', 'verify', 'reject', 'mark_duplicate', 'resolve', 'reopen'];
 
     /**
      * @return array<string, mixed>
@@ -45,6 +53,15 @@ class ConcernDetailResource extends ConcernSummaryResource
         $personnel = $viewer->can('viewInternal', $this->resource);
         $canManage = $viewer->can('manage', $this->resource);
         $canRespond = $viewer->can('respond', $this->resource);
+        $canContact = $viewer->can('viewReporterContact', $this->resource);
+        $isReporter = $this->reporter_id === $viewer->id;
+        $activeResolution = $this->resolutions->firstWhere('superseded_at', null);
+        $latestFollowUp = $this->followUps->last();
+        $canFollowUp = $isReporter
+            && $this->status === ConcernStatus::Resolved
+            && $activeResolution !== null
+            && $activeResolution->followUpDeadline()->isFuture()
+            && ! $this->followUps->contains('resolution_id', $activeResolution->id);
 
         return [
             ...parent::toArray($request),
@@ -61,8 +78,9 @@ class ConcernDetailResource extends ConcernSummaryResource
             'reporter' => $personnel ? [
                 'id' => $this->reporter->id,
                 'name' => $this->reporter->name,
-                'email' => $viewer->can('viewReporterContact', $this->resource) ? $this->reporter->email : null,
-                'phone' => $viewer->can('viewReporterContact', $this->resource) ? $this->reporter->phone : null,
+                'email' => $canContact ? $this->reporter->email : null,
+                'phone' => $canContact ? $this->reporter->phone : null,
+                'history' => $canContact ? $this->reporterHistory() : null,
             ] : null,
             'assignee' => $personnel && $this->assignee ? ['id' => $this->assignee->id, 'name' => $this->assignee->name] : null,
             'evidence' => EvidenceResource::collection(
@@ -92,7 +110,17 @@ class ConcernDetailResource extends ConcernSummaryResource
                     'responded_at' => $response->responded_at->toIso8601String(),
                     'responder' => $personnel ? $response->responder->name : null,
                 ])->values(),
-            'resolution' => $this->presentResolution($this->resolutions->firstWhere('superseded_at', null), $personnel),
+            'resolution' => $this->presentResolution($activeResolution, $personnel),
+            // The reporter's latest "still a problem" note and MENRO's answer.
+            'follow_up' => $latestFollowUp !== null && ($personnel || $isReporter) ? [
+                'id' => $latestFollowUp->id,
+                'note' => $latestFollowUp->note,
+                'created_at' => $latestFollowUp->created_at?->toIso8601String(),
+                'closed_at' => $latestFollowUp->closed_at?->toIso8601String(),
+                'outcome' => $latestFollowUp->outcome?->value,
+                'reply' => $latestFollowUp->reply,
+            ] : null,
+            'follow_up_until' => $canFollowUp ? $activeResolution->followUpDeadline()->toIso8601String() : null,
             'previous_resolutions' => $personnel
                 ? $this->resolutions->whereNotNull('superseded_at')->map(fn (Resolution $resolution) => $this->presentResolution($resolution, true))->values()
                 : [],
@@ -106,8 +134,37 @@ class ConcernDetailResource extends ConcernSummaryResource
                 'can_manage' => $canManage,
                 'can_respond' => $canRespond,
                 'can_navigate' => $canManage || $canRespond,
-                'actions' => $this->availableActions($canManage, $canRespond),
+                'can_follow_up' => $canFollowUp,
+                'own_report' => $isReporter,
+                'actions' => $this->availableActions($canManage, $canRespond, $isReporter),
             ],
+        ];
+    }
+
+    /**
+     * The reporter's other reports in this municipality by outcome, so
+     * administrators can weigh a report against the reporter's record.
+     *
+     * @return array{total: int, verified: int, rejected: int, duplicate: int, pending: int}
+     */
+    private function reporterHistory(): array
+    {
+        $counts = EnvironmentalConcern::query()
+            ->where('reporter_id', $this->reporter_id)
+            ->where('municipality_id', $this->municipality_id)
+            ->whereKeyNot($this->id)
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $sum = fn (array $statuses) => array_sum(array_map(fn (ConcernStatus $status) => (int) ($counts[$status->value] ?? 0), $statuses));
+
+        return [
+            'total' => (int) $counts->sum(),
+            'verified' => $sum(ConcernStatus::publicStatuses()),
+            'rejected' => $sum([ConcernStatus::Rejected]),
+            'duplicate' => $sum([ConcernStatus::Duplicate]),
+            'pending' => $sum(ConcernStatus::pendingVerification()),
         ];
     }
 
@@ -155,7 +212,7 @@ class ConcernDetailResource extends ConcernSummaryResource
      *
      * @return list<string>
      */
-    private function availableActions(bool $canManage, bool $canRespond): array
+    private function availableActions(bool $canManage, bool $canRespond, bool $ownReport): array
     {
         $actions = [];
 
@@ -171,6 +228,10 @@ class ConcernDetailResource extends ConcernSummaryResource
             if (! in_array($this->status, [ConcernStatus::Resolved, ConcernStatus::Rejected, ConcernStatus::Duplicate], true)) {
                 $actions[] = 'set_priority';
             }
+
+            if ($this->status === ConcernStatus::Resolved && $this->followUps->contains('closed_at', null)) {
+                $actions[] = 'answer_follow_up';
+            }
         }
 
         if ($canRespond) {
@@ -179,6 +240,10 @@ class ConcernDetailResource extends ConcernSummaryResource
                 ConcernStatus::InProgress => ['record_response', 'resolve'],
                 default => [],
             }];
+        }
+
+        if ($ownReport) {
+            $actions = array_diff($actions, self::INDEPENDENT_REVIEW_ACTIONS);
         }
 
         return array_values(array_unique($actions));

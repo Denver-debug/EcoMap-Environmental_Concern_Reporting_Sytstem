@@ -29,6 +29,8 @@ use App\Http\Controllers\Api\V1\MapController;
 use App\Http\Controllers\Api\V1\Menro\AnalyticsController;
 use App\Http\Controllers\Api\V1\Menro\ConcernAssignmentController;
 use App\Http\Controllers\Api\V1\Menro\ConcernController as MenroConcernController;
+use App\Http\Controllers\Api\V1\Menro\ConcernFollowUpController;
+use App\Http\Controllers\Api\V1\Menro\ConcernNearbyController;
 use App\Http\Controllers\Api\V1\Menro\ConcernReopenController;
 use App\Http\Controllers\Api\V1\Menro\ConcernResolutionController;
 use App\Http\Controllers\Api\V1\Menro\ConcernResponseController;
@@ -42,6 +44,7 @@ use App\Http\Controllers\Api\V1\MunicipalityController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\ReportFollowUpController;
 use App\Http\Controllers\Api\V1\RiskGridController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use Illuminate\Support\Facades\Route;
@@ -113,6 +116,8 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     // refused attempt does not use up the hourly report allowance.
     Route::post('/reports', [ReportController::class, 'store'])->middleware(['verified', 'throttle:reports'])->name('api.reports.store');
     Route::get('/reports/{concern}', [ReportController::class, 'show'])->name('api.reports.show');
+    // "Still a problem?" after a resolution; MENRO reopens or replies.
+    Route::post('/reports/{concern}/follow-up', [ReportFollowUpController::class, 'store'])->middleware(['verified', 'throttle:workflow'])->name('api.reports.follow-up.store');
 
     Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
 
@@ -225,12 +230,16 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         // Road directions from the officer's position; the destination comes from the report.
         Route::get('/concerns/{concern}/route', ConcernRouteController::class)->middleware('throttle:routing')->name('concerns.route');
 
+        // Possible duplicates: other reports close to this one.
+        Route::get('/concerns/{concern}/nearby', ConcernNearbyController::class)->name('concerns.nearby');
+
         Route::middleware('throttle:workflow')->group(function () {
             Route::post('/concerns/{concern}/transitions', [ConcernTransitionController::class, 'store'])->name('concerns.transitions.store');
             Route::post('/concerns/{concern}/assignments', [ConcernAssignmentController::class, 'store'])->name('concerns.assignments.store');
             Route::post('/concerns/{concern}/responses', [ConcernResponseController::class, 'store'])->name('concerns.responses.store');
             Route::post('/concerns/{concern}/resolution', [ConcernResolutionController::class, 'store'])->name('concerns.resolution.store');
             Route::post('/concerns/{concern}/reopen', [ConcernReopenController::class, 'store'])->name('concerns.reopen.store');
+            Route::post('/concerns/{concern}/follow-up/close', [ConcernFollowUpController::class, 'close'])->name('concerns.follow-up.close');
         });
 
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');

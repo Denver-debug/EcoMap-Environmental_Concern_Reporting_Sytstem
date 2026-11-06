@@ -238,7 +238,7 @@ paths:
                 is_demo:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 office:
                   type: object
                   description: ''
@@ -360,7 +360,7 @@ paths:
                 is_demo:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 office:
                   type: object
                   description: ''
@@ -450,7 +450,7 @@ paths:
                 verified:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
               required:
                 - source
                 - verified
@@ -735,7 +735,7 @@ paths:
                 role:
                   type: string
                   description: ''
-                  example: menro_admin
+                  example: system_admin
                   enum:
                     - system_admin
                     - district_admin
@@ -811,7 +811,7 @@ paths:
                 status:
                   type: string
                   description: ''
-                  example: suspended
+                  example: active
                   enum:
                     - active
                     - suspended
@@ -869,7 +869,7 @@ paths:
                 role:
                   type: string
                   description: ''
-                  example: menro_admin
+                  example: district_admin
                   enum:
                     - system_admin
                     - district_admin
@@ -1048,7 +1048,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
               required:
                 - name
                 - sort_order
@@ -1176,7 +1176,7 @@ paths:
                 criteria_type:
                   type: string
                   description: ''
-                  example: resolved_reports
+                  example: verified_reports
                   enum:
                     - verified_reports
                     - resolved_reports
@@ -1190,7 +1190,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
               required:
                 - name
                 - description
@@ -1263,7 +1263,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
               required:
                 - event
                 - points
@@ -1384,12 +1384,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-05T06:27:25'
+                  example: '2026-11-06T16:31:10'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-11-28'
+                  example: '2052-11-29'
                   nullable: true
                 per_page:
                   type: integer
@@ -1495,7 +1495,7 @@ paths:
                     default_mode:
                       type: string
                       description: ''
-                      example: light
+                      example: system
                       enum:
                         - light
                         - dark
@@ -1532,7 +1532,7 @@ paths:
                     topo_enabled:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                     enable_3d:
                       type: boolean
                       description: ''
@@ -1553,7 +1553,7 @@ paths:
                     default_profile:
                       type: string
                       description: ''
-                      example: driving
+                      example: walking
                       enum:
                         - driving
                         - walking
@@ -1586,7 +1586,7 @@ paths:
                     challenges:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                     gamification:
                       type: boolean
                       description: ''
@@ -1594,7 +1594,7 @@ paths:
                     public_risk_map:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                 announcement:
                   type: object
                   description: ''
@@ -1603,7 +1603,7 @@ paths:
                     enabled:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                     message:
                       type: string
                       description: 'Must not be greater than 280 characters.'
@@ -1698,7 +1698,7 @@ paths:
                     notify_admins_on_submission:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                     notify_reporter_on_status_change:
                       type: boolean
                       description: ''
@@ -1729,7 +1729,7 @@ paths:
                 group:
                   type: string
                   description: ''
-                  example: reports
+                  example: map
                   enum:
                     - branding
                     - appearance
@@ -1871,7 +1871,7 @@ paths:
                 remember:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
               required:
                 - email
                 - password
@@ -2141,7 +2141,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: verified_reporting
+                  example: community_participation
                   enum:
                     - verified_reporting
                     - community_participation
@@ -2177,19 +2177,19 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-05T06:27:26'
+                  example: '2026-11-06T16:31:15'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>.'
-                  example: '2052-11-28'
+                  example: '2052-11-30'
                 requires_enrollment:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 metric:
                   type: string
                   description: ''
-                  example: verified_reports_with_evidence
+                  example: resolved_reports
                   enum:
                     - verified_reports
                     - verified_reports_with_evidence
@@ -2293,7 +2293,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: community_participation
+                  example: verified_reporting
                   enum:
                     - verified_reporting
                     - community_participation
@@ -2303,7 +2303,7 @@ paths:
                 scope:
                   type: string
                   description: ''
-                  example: platform
+                  example: barangay
                   enum:
                     - platform
                     - municipality
@@ -2329,11 +2329,11 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-05T06:27:26'
+                  example: '2026-11-06T16:31:15'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>.'
-                  example: '2052-11-28'
+                  example: '2052-11-29'
                 requires_enrollment:
                   type: boolean
                   description: ''
@@ -2341,7 +2341,7 @@ paths:
                 metric:
                   type: string
                   description: ''
-                  example: resolved_reports
+                  example: distinct_categories
                   enum:
                     - verified_reports
                     - verified_reports_with_evidence
@@ -2643,7 +2643,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: time_bound_mission
+                  example: verified_reporting
                   enum:
                     - verified_reporting
                     - community_participation
@@ -2815,12 +2815,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-05T06:27:25'
+                  example: '2026-11-06T16:30:50'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-11-28'
+                  example: '2052-11-29'
                   nullable: true
   /api/v1/gamification/summary:
     get:
@@ -3156,7 +3156,7 @@ paths:
                 priority:
                   type: string
                   description: ''
-                  example: high
+                  example: normal
                   enum:
                     - normal
                     - high
@@ -3219,6 +3219,31 @@ paths:
         required: true
         schema:
           type: integer
+  '/api/v1/menro/concerns/{concern_id}/nearby':
+    get:
+      summary: "Open and resolved reports from the same municipality within\necomap.duplicates.radius_m, submitted within window_days of this one."
+      operationId: openAndResolvedReportsFromTheSameMunicipalityWithinEcomapduplicatesradiusMSubmittedWithinWindowDaysOfThisOne
+      description: 'Same-category reports come first, then the closest.'
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
   '/api/v1/menro/concerns/{concern_id}/transitions':
     post:
       summary: ''
@@ -3245,7 +3270,7 @@ paths:
                 status:
                   type: string
                   description: ''
-                  example: in_progress
+                  example: rejected
                   enum:
                     - under_verification
                     - verified
@@ -3308,7 +3333,7 @@ paths:
                 target_date:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>today</code>.'
-                  example: '2052-11-28'
+                  example: '2052-11-29'
                   nullable: true
                 note:
                   type: string
@@ -3356,14 +3381,14 @@ paths:
                 visibility:
                   type: string
                   description: ''
-                  example: internal
+                  example: public
                   enum:
                     - public
                     - internal
                 start_work:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 photos:
                   type: array
                   description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
@@ -3465,6 +3490,44 @@ paths:
                   example: b
               required:
                 - reason
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/follow-up/close':
+    post:
+      summary: "Keep the report resolved after reviewing the reporter's follow-up."
+      operationId: keepTheReportResolvedAfterReviewingTheReportersFollowUp
+      description: "The reply is shown to the reporter. To act on it instead, reopen the\nreport, which closes the follow-up."
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reply:
+                  type: string
+                  description: 'Must be at least 5 characters. Must not be greater than 1000 characters.'
+                  example: b
+              required:
+                - reply
     parameters:
       -
         in: path
@@ -3653,12 +3716,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-05T06:27:26'
+                  example: '2026-11-06T16:31:23'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-11-28'
+                  example: '2052-11-29'
                   nullable: true
                 category_id:
                   type: integer
@@ -3849,12 +3912,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-05T06:27:25'
+                  example: '2026-11-06T16:30:49'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-11-28'
+                  example: '2052-11-29'
                   nullable: true
   /api/v1/geocode/reverse:
     get:
@@ -3998,7 +4061,7 @@ paths:
                 unread:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                   nullable: true
                 per_page:
                   type: integer
@@ -4476,6 +4539,44 @@ paths:
       responses: {}
       tags:
         - Reports
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/reports/{concern_id}/follow-up':
+    post:
+      summary: "Tell MENRO a resolved concern persists. Once per resolution, within\n14 days of it; MENRO then reopens the report or replies."
+      operationId: tellMENROAResolvedConcernPersistsOncePerResolutionWithin14DaysOfItMENROThenReopensTheReportOrReplies
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Reports
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  description: 'Must be at least 10 characters. Must not be greater than 1000 characters.'
+                  example: b
+              required:
+                - note
     parameters:
       -
         in: path

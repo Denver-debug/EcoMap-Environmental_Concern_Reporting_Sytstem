@@ -44,7 +44,7 @@ class DashboardController extends ApiController
         // are needed only for their timestamps in attentionReasons().
         $attention = (clone $scope)
             ->needsAttention()
-            ->with(['category', 'barangay:id,name', 'assignee:id,name', 'reporter:id,name', 'currentAssignment', 'responses:id,environmental_concern_id,responded_at'])
+            ->with(['category', 'barangay:id,name', 'assignee:id,name', 'reporter:id,name', 'currentAssignment', 'responses:id,environmental_concern_id,responded_at', 'openFollowUp'])
             ->orderByRaw("CASE WHEN priority = 'high' THEN 0 ELSE 1 END")
             ->orderBy('submitted_at')
             ->limit(6)

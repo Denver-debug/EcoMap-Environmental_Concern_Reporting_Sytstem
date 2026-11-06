@@ -4,7 +4,7 @@
 
 *Report. Respond. Restore.*
 
-Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin, set from their device's GPS or by hand, and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter. Verified reports earn EcoPoints, badges, and challenge rewards. MENRO staff get road directions to each report, with optional live navigation. Maps offer street, satellite, and terrain layers, clustering, full screen, and an optional 3D view. System administrators set the branding, colours, map defaults, and feature switches from a settings page, and everyone can choose light or dark mode. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
+Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin, set from their device's GPS or by hand, and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter, who can tell MENRO when a resolved concern persists. Verified reports earn EcoPoints, badges, and challenge rewards. MENRO staff get road directions to each report, with optional live navigation. Maps offer street, satellite, and terrain layers, clustering, full screen, and an optional 3D view. System administrators set the branding, colours, map defaults, and feature switches from a settings page, and everyone can choose light or dark mode. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
 
 > EcoMap is not an emergency dispatch service.
 
@@ -181,7 +181,9 @@ Backend settings live in `backend/.env` (see `.env.example`) and `backend/config
 | `ECOMAP_MAX_REPORT_DISTANCE_KM` | Coverage radius around the map center when no boundary is configured |
 | `ECOMAP_RESOLUTION_REQUIRES_EVIDENCE` | Require a photo to mark a report Resolved (default `true`) |
 | `config/ecomap.php` → `attention` | Hours before verification or response counts as overdue |
-| `config/ecomap.php` → `evidence` | Photo count, size, and type limits (upper bounds for the report rules in System settings) |
+| `config/ecomap.php` → `evidence` | Photo count, size, type, and pixel limits (`max_megapixels`, checked before a photo is decoded); count and size are upper bounds for the report rules in System settings |
+| `config/ecomap.php` → `duplicates` | How far (`radius_m`, 250) and how many days apart (`window_days`, 90) reports must be to appear as possible duplicates while verifying |
+| `config/ecomap.php` → `follow_up_days` | Days after a resolution during which the reporter can say the concern persists (14) |
 | `ECOMAP_BRANDING_DISK` | Disk for uploaded logos and the favicon (default `local`, private; served through the API) |
 
 ### Map services
@@ -214,13 +216,14 @@ Frontend settings live in `frontend/.env`:
 | `VITE_API_PROXY_TARGET` | Laravel URL the dev server proxies to |
 | `VITE_API_BASE_URL` | Leave empty for same-origin; set only for a separate API origin |
 
-PHP must accept uploads of at least 5 MB per photo with up to 5 photos per request (`upload_max_filesize ≥ 6M`, `post_max_size ≥ 32M`).
+PHP must accept uploads of at least 5 MB per photo with up to 5 photos per request (`upload_max_filesize ≥ 6M`, `post_max_size ≥ 32M`), and have room to decode them (`memory_limit ≥ 256M`).
 
 ## Deployment notes
 
 - **Same origin (recommended):** run `npm run build` and serve `frontend/dist` as static files from the same domain that proxies `/api` and `/sanctum` to Laravel. Rewrite unknown paths to `index.html` so client-side routes work.
 - **Separate origins:** set `VITE_API_BASE_URL`, and set `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN` and `CORS_ALLOWED_ORIGINS` on the API. Both sites need HTTPS and a shared parent domain for cookies.
-- **Production environment:** set `APP_ENV=production` and `APP_DEBUG=false`. Run `php artisan migrate --force` and `php artisan db:seed --force`, which loads reference data only; demo data is refused in production.
+- **Production environment:** set `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, and `SESSION_SECURE_COOKIE=true` (the session cookie is then sent over HTTPS only). Run `php artisan migrate --force` and `php artisan db:seed --force`, which loads reference data only; demo data is refused in production.
+- **Security headers:** the API sets `nosniff`, `X-Frame-Options: DENY`, a referrer policy, and HSTS over HTTPS. Have the web server that serves `frontend/dist` send the same for the SPA: `X-Content-Type-Options: nosniff`, `Content-Security-Policy: frame-ancestors 'none'` (or `X-Frame-Options: DENY`), and `Referrer-Policy: strict-origin-when-cross-origin`.
 - **Scheduler:** run `php artisan schedule:run` every minute from cron (or use `schedule:work` under a process manager).
 - **HTTPS:** browsers only offer device location (report GPS, MENRO navigation) on HTTPS pages, or on `localhost` during development. Without HTTPS those buttons explain the limitation and manual pin placement still works.
 - **Map services:** the default tile, routing, and geocoding servers are free services with fair-use policies (see [Map services](#map-services)). Production deployments should use providers whose terms match the expected traffic.

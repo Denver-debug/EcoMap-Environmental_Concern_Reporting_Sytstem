@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { ArrowRight, TriangleAlert } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { LocationPicker } from '../../components/map/LocationPicker'
 import { Button } from '../../components/ui/Button'
@@ -11,14 +11,18 @@ import { DemoBanner, FormError, Notice, Skeleton } from '../../components/ui/fee
 import { Checkbox, SelectField, TextareaField, TextField } from '../../components/ui/inputs'
 import { PageHeader } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useDraft } from '../../hooks/useDraft'
 import { useReverseGeocode } from '../../hooks/useReverseGeocode'
 import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { api, toFormData } from '../../lib/api'
+import { formatDateTime } from '../../lib/format'
 import { toPoint } from '../../lib/geo'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { barangaysQuery, categoriesQuery, mapConfigQuery, municipalitiesQuery } from '../../lib/queries'
+import { NearbyReportsHint } from './NearbyReportsHint'
 
 function CategoryPicker({ categories, value, onChange, error }) {
   return (
@@ -67,18 +71,40 @@ export function ReportFormPage() {
   const { reports: rules } = useSettings()
   const locationRef = useRef(null)
 
-  const [values, setValues] = useState({
+  const emptyValues = {
     municipality_id: user?.municipality?.id ?? '',
     barangay_id: user?.barangay?.id ?? '',
     concern_category_id: '',
     description: '',
     location_description: '',
     accuracy_confirmed: false,
-  })
-  const [location, setLocation] = useState({ position: null, source: 'manual', accuracy: null })
+  }
+  const emptyLocation = { position: null, source: 'manual', accuracy: null }
+
+  // An unsent report survives a reload or a failed upload. Photos are not
+  // kept, and the accuracy confirmation is always given again.
+  const [draft, saveDraft, clearDraft] = useDraft(`report.${user?.id}`)
+  const [showDraftNotice, setShowDraftNotice] = useState(Boolean(draft))
+  const [values, setValues] = useState(() => ({ ...emptyValues, ...draft?.data?.values, accuracy_confirmed: false }))
+  const [location, setLocation] = useState(() => draft?.data?.location ?? emptyLocation)
   const [locationError, setLocationError] = useState(null)
   const [photos, setPhotos] = useState([])
   const address = useReverseGeocode(location.position)
+
+  const snapshot = useDebouncedValue(JSON.stringify({ values: { ...values, accuracy_confirmed: undefined }, location }), 500)
+  useEffect(() => {
+    const { values: saved, location: savedLocation } = JSON.parse(snapshot)
+    if (saved.concern_category_id || saved.description.trim() || saved.location_description.trim() || savedLocation.position) {
+      saveDraft({ values: saved, location: savedLocation })
+    }
+  }, [snapshot, saveDraft])
+
+  function discardDraft() {
+    clearDraft()
+    setValues(emptyValues)
+    setLocation(emptyLocation)
+    setShowDraftNotice(false)
+  }
 
   const municipalities = useQuery(municipalitiesQuery())
   const categories = useQuery(categoriesQuery())
@@ -102,6 +128,7 @@ export function ReportFormPage() {
         }),
       ),
     onSuccess: (response) => {
+      clearDraft()
       queryClient.invalidateQueries({ queryKey: ['reports'] })
       queryClient.invalidateQueries({ queryKey: ['map'] })
       toast.success(`Report ${response.data.reference} submitted. MENRO will review it.`)
@@ -128,6 +155,15 @@ export function ReportFormPage() {
       <Notice tone="attention" icon={TriangleAlert}>
         For environmental concerns, not emergencies. For fires, injuries, or immediate danger, contact local emergency hotlines.
       </Notice>
+
+      {showDraftNotice && draft && (
+        <Notice tone="info" title="Your unsent report was restored">
+          Saved {formatDateTime(draft.savedAt, config.data?.timezone)}. Photos are not kept, so add them again before submitting.{' '}
+          <button type="button" onClick={discardDraft} className="font-semibold underline underline-offset-2 hover:no-underline">
+            Discard draft
+          </button>
+        </Notice>
+      )}
 
       {unverified && (
         <Notice tone="info" title="Verify your email to submit">
@@ -223,6 +259,12 @@ export function ReportFormPage() {
             ) : (
               <p className="text-sm text-muted">Choose a municipality to place the pin.</p>
             )}
+            <NearbyReportsHint
+              municipalityId={values.municipality_id}
+              category={categories.data?.find((item) => String(item.id) === String(values.concern_category_id))}
+              position={location.position}
+              timeZone={config.data?.timezone}
+            />
           </div>
         </Card>
 
