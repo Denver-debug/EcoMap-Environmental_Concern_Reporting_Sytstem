@@ -800,6 +800,74 @@
   border-style: dashed;
 }
 
+/* Risk heat surface: drawn over the map, never in the way of the pointer. */
+.risk-heat {
+  pointer-events: none;
+}
+
+/* Cell summaries wrap instead of running past the edge of a small map. */
+.leaflet-tooltip.risk-tooltip {
+  width: max-content;
+  max-width: 15rem;
+  white-space: normal;
+}
+
+/* The worst risk areas: a dot with a ring that keeps expanding outwards. */
+.risk-pulse-icon {
+  background: none;
+  border: 0;
+}
+
+.risk-pulse {
+  /* Fixed colours: these sit on map imagery, which does not change with the theme. */
+  --pulse: #d73027;
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--pulse);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.risk-pulse--high {
+  --pulse: #f46d43;
+}
+
+.risk-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 3px solid var(--pulse);
+  animation: risk-pulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.leaflet-marker-icon:focus-visible .risk-pulse {
+  outline: 3px solid var(--color-brand-400);
+  outline-offset: 2px;
+}
+
+@keyframes risk-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .risk-pulse::after {
+    animation: none;
+    opacity: 0.5;
+    transform: scale(1.6);
+  }
+}
+
 /* 3D map (MapLibre) controls follow the interface theme. */
 .map-3d-button {
   display: inline-flex;

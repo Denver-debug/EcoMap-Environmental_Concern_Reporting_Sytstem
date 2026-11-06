@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // "Continue with Google". The callback is served through the frontend
+    // origin (Vite proxies /oauth), so the session cookie lands on the SPA host.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/').'/oauth/google/callback'),
+    ],
+
 ];

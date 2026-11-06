@@ -10,7 +10,7 @@
     ],
     "info": {
         "name": "EcoMap API Documentation",
-        "_postman_id": "2fd9bec2-be00-4dd7-a877-504c7bebc3f0",
+        "_postman_id": "0b054fc9-35d4-4536-a032-617031b21c58",
         "description": "Environmental concern reporting, MENRO response workflow, GIS, EcoPoints, and challenges.",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
@@ -172,7 +172,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":true,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
+                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":false,\"is_demo\":false,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
                         },
                         "description": ""
                     },
@@ -190,7 +190,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -223,7 +223,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -241,7 +241,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":true,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
+                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":false,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
                         },
                         "description": ""
                     },
@@ -259,7 +259,7 @@
                                 {
                                     "id": "municipality_id",
                                     "key": "municipality_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -292,7 +292,7 @@
                                 },
                                 {
                                     "key": "verified",
-                                    "value": "",
+                                    "value": "1",
                                     "type": "text",
                                     "description": ""
                                 },
@@ -319,7 +319,7 @@
                                 {
                                     "id": "municipality_id",
                                     "key": "municipality_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -352,7 +352,7 @@
                                 {
                                     "id": "municipality_id",
                                     "key": "municipality_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -385,7 +385,7 @@
                                 {
                                     "id": "municipality_id",
                                     "key": "municipality_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -421,7 +421,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the barangay."
                                 }
                             ]
@@ -439,7 +439,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"psgc_code\":\"ngzmiyvdljnikhwa\",\"centroid_lat\":-90,\"centroid_lng\":-180,\"is_active\":true,\"boundary_geojson\":\"c\"}"
+                            "raw": "{\"name\":\"b\",\"psgc_code\":\"ngzmiyvdljnikhwa\",\"centroid_lat\":-90,\"centroid_lng\":-180,\"is_active\":false,\"boundary_geojson\":\"c\"}"
                         },
                         "description": ""
                     },
@@ -553,7 +553,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the user."
                                 }
                             ]
@@ -586,7 +586,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the user."
                                 }
                             ]
@@ -622,7 +622,7 @@
                                 {
                                     "id": "user_id",
                                     "key": "user_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the user."
                                 }
                             ]
@@ -640,7 +640,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"role\":\"district_admin\",\"menro_office_id\":16,\"district_id\":16}"
+                            "raw": "{\"role\":\"menro_admin\",\"menro_office_id\":16,\"district_id\":16}"
                         },
                         "description": ""
                     },
@@ -658,13 +658,13 @@
                                 {
                                     "id": "user_id",
                                     "key": "user_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the user."
                                 },
                                 {
                                     "id": "roleAssignment_id",
                                     "key": "roleAssignment_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the roleAssignment."
                                 }
                             ]
@@ -732,7 +732,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":true}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -750,7 +750,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the category."
                                 }
                             ]
@@ -821,7 +821,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"challenges_completed\",\"threshold\":5,\"is_active\":false}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"manual\",\"threshold\":5,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -839,7 +839,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the badge."
                                 }
                             ]
@@ -857,7 +857,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"challenges_completed\",\"threshold\":5,\"is_active\":true}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"resolved_reports\",\"threshold\":5,\"is_active\":true}"
                         },
                         "description": ""
                     },
@@ -910,20 +910,33 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"event\":\"report_resolved\",\"points\":22,\"is_active\":false}"
+                            "raw": "{\"municipality_id\":16,\"event\":\"report_verified\",\"points\":22,\"is_active\":false}"
                         },
                         "description": ""
                     },
                     "response": []
                 },
                 {
-                    "name": "Recent manual adjustments within the user's scope.",
+                    "name": "Manual adjustments within the user's scope, newest first.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
                             "path": "api\/v1\/admin\/point-adjustments",
-                            "query": [],
-                            "raw": "{{baseUrl}}\/api\/v1\/admin\/point-adjustments"
+                            "query": [
+                                {
+                                    "key": "per_page",
+                                    "value": "8",
+                                    "description": "Adjustments per page, 1 to 50. Defaults to 8.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1",
+                                    "description": "Page of adjustments.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/admin\/point-adjustments?per_page=8&page=1"
                         },
                         "method": "GET",
                         "header": [
@@ -991,7 +1004,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-01T16:11:20\",\"to\":\"2052-11-24\",\"per_page\":22}"
+                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-05T06:27:25\",\"to\":\"2052-11-28\",\"per_page\":22}"
                         },
                         "description": ""
                     },
@@ -1044,7 +1057,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"system\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"topo\",\"satellite_enabled\":true,\"topo_enabled\":false,\"enable_3d\":true},\"navigation\":{\"routing_enabled\":false,\"live_enabled\":false,\"default_profile\":\"driving\"},\"reports\":{\"require_photo\":false,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":true,\"gamification\":true},\"announcement\":{\"enabled\":true,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":true,\"notify_reporter_on_status_change\":true}}"
+                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"light\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"topo\",\"satellite_enabled\":false,\"topo_enabled\":true,\"enable_3d\":true},\"navigation\":{\"routing_enabled\":false,\"live_enabled\":false,\"default_profile\":\"driving\"},\"reports\":{\"require_photo\":false,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":true,\"gamification\":false,\"public_risk_map\":true},\"announcement\":{\"enabled\":true,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":true,\"notify_reporter_on_status_change\":true}}"
                         },
                         "description": ""
                     },
@@ -1072,7 +1085,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"group\":\"map\"}"
+                            "raw": "{\"group\":\"reports\"}"
                         },
                         "description": ""
                     },
@@ -1160,7 +1173,7 @@
             "description": "",
             "item": [
                 {
-                    "name": "Register a community account and sign it in.",
+                    "name": "Register a community account and sign it in. A link to confirm the\nemail address is sent after the response, so a mail server outage\ncannot fail a registration that was already saved.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -1212,7 +1225,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":false}"
+                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":true}"
                         },
                         "description": "",
                         "auth": {
@@ -1247,6 +1260,110 @@
                     "response": []
                 },
                 {
+                    "name": "Email a six-digit code for choosing a new password. The answer is the\nsame whether or not an account uses the address, and the email is\nsent after the response, so neither the message nor the timing\nreveals who has an account. Asking again within a minute does not\nsend another code.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/forgot-password",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/forgot-password"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"gbailey@example.net\"}"
+                        },
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Choose a new password with the emailed code. A code allows five\nguesses and works for 60 minutes. Every other session of the account\nis signed out; the user then signs in with the new password.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/reset-password",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/reset-password"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"gbailey@example.net\",\"code\":\"482913\",\"password\":\"architecto\"}"
+                        },
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Confirm an email address with the signed link from the verification\nemail. Works without signing in, so the link can be opened on another\ndevice; verifying twice is harmless.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/email\/verify\/:id\/:hash",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/email\/verify\/:id\/:hash",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "564",
+                                    "description": "The ID of the verify."
+                                },
+                                {
+                                    "id": "hash",
+                                    "key": "hash",
+                                    "value": "architecto",
+                                    "description": ""
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "GET api\/v1\/auth\/me",
                     "request": {
                         "url": {
@@ -1256,6 +1373,31 @@
                             "raw": "{{baseUrl}}\/api\/v1\/auth\/me"
                         },
                         "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Email a new verification link to the signed-in user.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/email\/verification-notification",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/email\/verification-notification"
+                        },
+                        "method": "POST",
                         "header": [
                             {
                                 "key": "Content-Type",
@@ -1373,7 +1515,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"time_bound_mission\",\"scope\":\"barangay\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-01T16:11:20\",\"ends_at\":\"2052-11-25\",\"requires_enrollment\":true,\"metric\":\"verified_reports\",\"target_value\":22,\"scoring_method\":\"ranked_barangay\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"verified_reporting\",\"scope\":\"platform\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-05T06:27:26\",\"ends_at\":\"2052-11-28\",\"requires_enrollment\":false,\"metric\":\"verified_reports_with_evidence\",\"target_value\":22,\"scoring_method\":\"ranked_barangay\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
                         },
                         "description": ""
                     },
@@ -1391,7 +1533,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1424,7 +1566,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1442,7 +1584,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"verified_reporting\",\"scope\":\"municipality\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-01T16:11:20\",\"ends_at\":\"2052-11-24\",\"requires_enrollment\":false,\"metric\":\"verified_reports\",\"target_value\":22,\"scoring_method\":\"ranked_individual\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"community_participation\",\"scope\":\"platform\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-05T06:27:26\",\"ends_at\":\"2052-11-28\",\"requires_enrollment\":false,\"metric\":\"resolved_reports\",\"target_value\":22,\"scoring_method\":\"ranked_individual\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
                         },
                         "description": ""
                     },
@@ -1460,7 +1602,7 @@
                                 {
                                     "id": "challenge_id",
                                     "key": "challenge_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1478,7 +1620,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"action\":\"publish\"}"
+                            "raw": "{\"action\":\"pause\"}"
                         },
                         "description": ""
                     },
@@ -1496,7 +1638,7 @@
                                 {
                                     "id": "challenge_id",
                                     "key": "challenge_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1529,7 +1671,7 @@
                                 {
                                     "id": "challenge_id",
                                     "key": "challenge_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1554,18 +1696,31 @@
                     "response": []
                 },
                 {
-                    "name": "GET api\/v1\/manage\/challenges\/{challenge_id}\/revisions",
+                    "name": "Revision history, newest first, including the completion snapshot.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
                             "path": "api\/v1\/manage\/challenges\/:challenge_id\/revisions",
-                            "query": [],
-                            "raw": "{{baseUrl}}\/api\/v1\/manage\/challenges\/:challenge_id\/revisions",
+                            "query": [
+                                {
+                                    "key": "per_page",
+                                    "value": "10",
+                                    "description": "Revisions per page, 1 to 50. Defaults to 10.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1",
+                                    "description": "Page of revisions.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/challenges\/:challenge_id\/revisions?per_page=10&page=1",
                             "variable": [
                                 {
                                     "id": "challenge_id",
                                     "key": "challenge_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1587,18 +1742,37 @@
                     "response": []
                 },
                 {
-                    "name": "GET api\/v1\/manage\/challenges\/{challenge_id}\/rewards",
+                    "name": "EcoPoints and badges issued by the challenge. The two lists page\nindependently (`points_page`, `badges_page`); the totals cover all of them.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
                             "path": "api\/v1\/manage\/challenges\/:challenge_id\/rewards",
-                            "query": [],
-                            "raw": "{{baseUrl}}\/api\/v1\/manage\/challenges\/:challenge_id\/rewards",
+                            "query": [
+                                {
+                                    "key": "points_page",
+                                    "value": "1",
+                                    "description": "Page of point rewards.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "badges_page",
+                                    "value": "1",
+                                    "description": "Page of badge awards.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "10",
+                                    "description": "Entries per page for both lists, 1 to 50. Defaults to 10.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/challenges\/:challenge_id\/rewards?points_page=1&badges_page=1&per_page=10",
                             "variable": [
                                 {
                                     "id": "challenge_id",
                                     "key": "challenge_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1647,7 +1821,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"type\":\"verified_reporting\",\"per_page\":1}"
+                            "raw": "{\"type\":\"time_bound_mission\",\"per_page\":1}"
                         },
                         "description": ""
                     },
@@ -1665,7 +1839,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1698,7 +1872,7 @@
                                 {
                                     "id": "challenge_id",
                                     "key": "challenge_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1731,7 +1905,7 @@
                                 {
                                     "id": "challenge_id",
                                     "key": "challenge_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the challenge."
                                 }
                             ]
@@ -1798,7 +1972,7 @@
                                 {
                                     "id": "municipality_id",
                                     "key": "municipality_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -1942,7 +2116,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"from\":\"2026-11-01T16:11:19\",\"to\":\"2052-11-24\"}"
+                            "raw": "{\"from\":\"2026-11-05T06:27:25\",\"to\":\"2052-11-28\"}"
                         },
                         "description": ""
                     },
@@ -2033,13 +2207,44 @@
                     "response": []
                 },
                 {
-                    "name": "Individual or barangay leaderboard for one municipality.",
+                    "name": "Individual or barangay leaderboard for one municipality, one page of\nranks at a time. `data.me` is the viewer's own rank on any page.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
                             "path": "api\/v1\/leaderboard",
-                            "query": [],
-                            "raw": "{{baseUrl}}\/api\/v1\/leaderboard"
+                            "query": [
+                                {
+                                    "key": "type",
+                                    "value": "barangay",
+                                    "description": "`individual` or `barangay`. Defaults to individual.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "all",
+                                    "description": "`week`, `month`, `year`, or `all`. Defaults to month.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "municipality_id",
+                                    "value": "1",
+                                    "description": "An active municipality. Defaults to the user's own.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "2",
+                                    "description": "Page of ranks.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "10",
+                                    "description": "Ranks per page, 1 to 50. Defaults to 10.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/leaderboard?type=barangay&period=all&municipality_id=1&page=2&per_page=10"
                         },
                         "method": "GET",
                         "header": [
@@ -2052,10 +2257,7 @@
                                 "value": "application\/json"
                             }
                         ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"municipality_id\":16}"
-                        },
+                        "body": null,
                         "description": ""
                     },
                     "response": []
@@ -2213,7 +2415,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2246,7 +2448,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2282,7 +2484,7 @@
                                 {
                                     "id": "concern_id",
                                     "key": "concern_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2318,7 +2520,7 @@
                                 {
                                     "id": "concern_id",
                                     "key": "concern_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2336,7 +2538,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"status\":\"verified\",\"note\":\"b\",\"internal_note\":\"n\",\"duplicate_of_id\":16}"
+                            "raw": "{\"status\":\"in_progress\",\"note\":\"b\",\"internal_note\":\"n\",\"duplicate_of_id\":16}"
                         },
                         "description": ""
                     },
@@ -2354,7 +2556,7 @@
                                 {
                                     "id": "concern_id",
                                     "key": "concern_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2372,7 +2574,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-11-24\",\"note\":\"n\"}"
+                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-11-28\",\"note\":\"n\"}"
                         },
                         "description": ""
                     },
@@ -2390,7 +2592,7 @@
                                 {
                                     "id": "concern_id",
                                     "key": "concern_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2417,13 +2619,13 @@
                                 },
                                 {
                                     "key": "visibility",
-                                    "value": "public",
+                                    "value": "internal",
                                     "type": "text",
                                     "description": ""
                                 },
                                 {
                                     "key": "start_work",
-                                    "value": "1",
+                                    "value": "",
                                     "type": "text",
                                     "description": ""
                                 },
@@ -2450,7 +2652,7 @@
                                 {
                                     "id": "concern_id",
                                     "key": "concern_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2510,7 +2712,7 @@
                                 {
                                     "id": "concern_id",
                                     "key": "concern_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -2693,7 +2895,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-01T16:11:20\",\"to\":\"2052-11-24\",\"category_id\":16,\"barangay_id\":16}"
+                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-05T06:27:26\",\"to\":\"2052-11-28\",\"category_id\":16,\"barangay_id\":16}"
                         },
                         "description": ""
                     },
@@ -2728,8 +2930,44 @@
         },
         {
             "name": "Maps",
-            "description": "\nGIS data. The community map shows public-safe markers only; the MENRO map\nshows every report the user may manage, with exact coordinates.",
+            "description": "\nEnvironmental risk grid: reports scored per ~250 m cell for a choropleth\nmap. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO\nmarked it high priority, staff view only). Levels: low below 2,\nmoderate from 2, high from 5, severe from 8. Cells are aggregates: they\ncarry counts, never report references, reporters, or descriptions.",
             "item": [
+                {
+                    "name": "Public risk grid for the landing page: reports MENRO verified in the\nlast 12 months, with coordinates rounded as on the public map.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/municipalities\/:municipality\/risk-grid",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/municipalities\/:municipality\/risk-grid",
+                            "variable": [
+                                {
+                                    "id": "municipality",
+                                    "key": "municipality",
+                                    "value": 1,
+                                    "description": "The municipality."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
                 {
                     "name": "Map configuration: center, zoom, boundary, and barangays. Boundaries are\nflagged when they are illustrative rather than verified.",
                     "request": {
@@ -2742,7 +2980,7 @@
                                 {
                                     "id": "municipality_id",
                                     "key": "municipality_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the municipality."
                                 }
                             ]
@@ -2785,9 +3023,68 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"mine\":false}"
+                            "raw": "{\"mine\":true}"
                         },
                         "description": "Reporter identity, descriptions, and evidence are never included."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Community risk grid: reports MENRO verified in the resident's\nmunicipality. The resident's own unverified reports are not counted.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/map\/risk-grid",
+                            "query": [
+                                {
+                                    "key": "municipality_id",
+                                    "value": "1",
+                                    "description": "Defaults to the resident's municipality.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "category_id",
+                                    "value": "2",
+                                    "description": "Only one concern category.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "barangay_id",
+                                    "value": "5",
+                                    "description": "Only one barangay.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "from",
+                                    "value": "2026-01-01",
+                                    "description": "date Reports submitted on or after this day.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "2026-10-31",
+                                    "description": "date Reports submitted on or before this day.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/map\/risk-grid?municipality_id=1&category_id=2&barangay_id=5&from=2026-01-01&to=2026-10-31"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"municipality_id\":16,\"category_id\":16,\"barangay_id\":16,\"from\":\"2026-11-05T06:27:25\",\"to\":\"2052-11-28\"}"
+                        },
+                        "description": ""
                     },
                     "response": []
                 },
@@ -2827,6 +3124,62 @@
                             "path": "api\/v1\/menro\/map",
                             "query": [],
                             "raw": "{{baseUrl}}\/api\/v1\/menro\/map"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "MENRO risk grid: every report the user may open in the municipality,\nat exact positions, except rejected and duplicate reports.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/menro\/map\/risk-grid",
+                            "query": [
+                                {
+                                    "key": "municipality_id",
+                                    "value": "1",
+                                    "description": "A municipality in the user's jurisdiction.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "verified,assigned",
+                                    "description": "Report statuses, comma-separated.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "category_id",
+                                    "value": "2",
+                                    "description": "Only one concern category.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "from",
+                                    "value": "2026-01-01",
+                                    "description": "date Reports submitted on or after this day.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "2026-10-31",
+                                    "description": "date Reports submitted on or before this day.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/menro\/map\/risk-grid?municipality_id=1&status=verified%2Cassigned&category_id=2&from=2026-01-01&to=2026-10-31"
                         },
                         "method": "GET",
                         "header": [
@@ -2968,7 +3321,7 @@
             "description": "",
             "item": [
                 {
-                    "name": "PATCH api\/v1\/profile",
+                    "name": "Changing the email address asks the user to confirm the new one.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -2996,7 +3349,7 @@
                     "response": []
                 },
                 {
-                    "name": "PUT api\/v1\/profile\/password",
+                    "name": "Change the password, or set a first one for an account that signs in\nwith Google (current_password is then not required).",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -3046,6 +3399,34 @@
                         "body": {
                             "mode": "raw",
                             "raw": "{\"appearance\":\"dark\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Set where a resident reports from: required once after signing up\nwith Google, and available later to move to another municipality.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/community",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/community"
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"name\":\"b\",\"phone\":\"n\",\"municipality_id\":16,\"barangay_id\":16}"
                         },
                         "description": ""
                     },
@@ -3253,7 +3634,7 @@
                                 },
                                 {
                                     "key": "location_source",
-                                    "value": "gps",
+                                    "value": "manual",
                                     "type": "text",
                                     "description": ""
                                 },
@@ -3292,7 +3673,7 @@
                                 {
                                     "id": "concern_id",
                                     "key": "concern_id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the concern."
                                 }
                             ]
@@ -3325,7 +3706,7 @@
                                 {
                                     "id": "id",
                                     "key": "id",
-                                    "value": 16,
+                                    "value": 1,
                                     "description": "The ID of the evidence."
                                 }
                             ]

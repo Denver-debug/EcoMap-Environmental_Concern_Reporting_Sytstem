@@ -108,6 +108,24 @@ describe('point adjustments', function () {
         ])->assertForbidden();
     });
 
+    it('pages the adjustment history', function () {
+        $resident = User::factory()->community($this->municipality)->create();
+        foreach (range(1, 3) as $attempt) {
+            $this->actingAs($this->menroAdmin)->postJson(route('api.admin.point-adjustments.store'), [
+                'user_id' => $resident->id,
+                'points' => $attempt,
+                'reason' => "Recognition number {$attempt}",
+            ])->assertCreated();
+        }
+
+        $this->actingAs($this->menroAdmin)->getJson(route('api.admin.point-adjustments.index', ['per_page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.points', 3)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.total', 3);
+    });
+
     it('requires a reason and a non-zero amount', function () {
         $resident = User::factory()->community($this->municipality)->create();
 

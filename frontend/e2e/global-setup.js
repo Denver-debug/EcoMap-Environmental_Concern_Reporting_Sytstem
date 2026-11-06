@@ -28,6 +28,11 @@ function writeE2eEnvironment() {
     ECOMAP_GEOCODER_DRIVER: 'none',
     ECOMAP_OSRM_DRIVING_URL: 'http://127.0.0.1:9',
     ECOMAP_OSRM_WALKING_URL: 'http://127.0.0.1:9',
+    // Verification and reset emails go to the log, even when development
+    // uses a real mail server; Google sign-in stays off (specs mock it).
+    MAIL_MAILER: 'log',
+    GOOGLE_CLIENT_ID: '',
+    GOOGLE_CLIENT_SECRET: '',
   }
 
   let content = source

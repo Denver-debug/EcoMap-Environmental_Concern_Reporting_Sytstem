@@ -129,11 +129,16 @@ class PointRuleController extends ApiController
     }
 
     /**
-     * Recent manual adjustments within the user's scope.
+     * Manual adjustments within the user's scope, newest first.
+     *
+     * @queryParam page integer Page of adjustments. Example: 1
+     * @queryParam per_page integer Adjustments per page, 1 to 50. Defaults to 8. Example: 8
      */
     public function adjustments(Request $request): JsonResponse
     {
         $this->authorize(Abilities::ManageOffice);
+        // Query parameters (Scribe documents these rules as query, not body, fields).
+        $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:50']]);
 
         /** @var User $user */
         $user = $request->user();
@@ -144,16 +149,19 @@ class PointRuleController extends ApiController
             ->when($managed !== null, fn ($query) => $query->whereIn('municipality_id', $managed ?? []))
             ->with(['user:id,name', 'createdBy:id,name'])
             ->latest('created_at')
-            ->limit(50)
-            ->get();
+            ->latest('id')
+            ->paginate($request->integer('per_page', 8));
 
-        return response()->json(['data' => $entries->map(fn (EcoPointTransaction $entry) => [
-            'id' => $entry->id,
-            'user' => $entry->user->name,
-            'points' => $entry->points,
-            'reason' => $entry->reason,
-            'created_by' => $entry->createdBy?->name,
-            'created_at' => $entry->created_at->toIso8601String(),
-        ])->values()]);
+        return response()->json([
+            'data' => $entries->getCollection()->map(fn (EcoPointTransaction $entry) => [
+                'id' => $entry->id,
+                'user' => $entry->user->name,
+                'points' => $entry->points,
+                'reason' => $entry->reason,
+                'created_by' => $entry->createdBy?->name,
+                'created_at' => $entry->created_at->toIso8601String(),
+            ])->values(),
+            'meta' => $this->paginationMeta($entries),
+        ]);
     }
 }

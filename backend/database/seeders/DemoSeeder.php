@@ -94,6 +94,22 @@ class DemoSeeder extends Seeder
     ];
 
     /**
+     * Places where demonstration reports concentrate, as [north, east]
+     * offsets in degrees from the town center, inside the area the plain
+     * scatter covers. Real reports cluster around markets, waterways, and
+     * dumpsites; clusters make the risk map show that instead of noise.
+     *
+     * @var list<array{name: string, offset: array{0: float, 1: float}, spread: float, weight: int, categories: list<string>}>
+     */
+    private const HOTSPOTS = [
+        ['name' => 'Public market', 'offset' => [0.002, -0.004], 'spread' => 0.0015, 'weight' => 5, 'categories' => ['improper-waste-disposal', 'illegal-dumping']],
+        ['name' => 'Creek and riverbank', 'offset' => [0.014, -0.012], 'spread' => 0.002, 'weight' => 4, 'categories' => ['water-pollution', 'illegal-dumping']],
+        ['name' => 'Open dumpsite', 'offset' => [-0.021, -0.024], 'spread' => 0.0013, 'weight' => 4, 'categories' => ['illegal-dumping', 'waste-burning']],
+        ['name' => 'Boat landing', 'offset' => [0.024, 0.005], 'spread' => 0.0018, 'weight' => 3, 'categories' => ['coastal-pollution']],
+        ['name' => 'Farm roads', 'offset' => [-0.008, -0.019], 'spread' => 0.003, 'weight' => 2, 'categories' => ['waste-burning']],
+    ];
+
+    /**
      * @var list<string>
      */
     private const LOCATIONS = [
@@ -257,18 +273,19 @@ class DemoSeeder extends Seeder
             $reporter = $residents[$index % count($residents)];
             $ageDays = mt_rand(1, 118);
             $target = $this->statusForAge($ageDays);
-            $slug = $this->pickCategory();
+            $placed = $this->hotspotReport($gloria);
 
             $this->report(
                 reporter: $reporter,
                 municipality: $gloria,
-                categorySlug: $slug,
+                categorySlug: $placed['category'],
                 barangay: mt_rand(1, 100) <= 70 && $reporter->barangay !== null ? $reporter->barangay : $pool[mt_rand(0, count($pool) - 1)],
                 submittedAt: $this->now->subDays($ageDays)->subMinutes(mt_rand(0, 600)),
                 target: $target,
                 admin: $maria,
                 staff: $staff[mt_rand(0, 1)],
                 priority: mt_rand(1, 100) <= 12 ? ConcernPriority::High : ConcernPriority::Normal,
+                point: $placed['point'],
             );
         }
 
@@ -305,6 +322,9 @@ class DemoSeeder extends Seeder
         $this->report($ana, $gloria, 'other', $barangays['Maligaya'], $this->now->subHours(5), ConcernStatus::Submitted, $maria, $joel);
     }
 
+    /**
+     * @param  array{0: float, 1: float}|null  $point  [latitude, longitude]; scattered around the center when null
+     */
     private function report(
         User $reporter,
         Municipality $municipality,
@@ -318,8 +338,9 @@ class DemoSeeder extends Seeder
         ?string $description = null,
         ?string $location = null,
         ?string $resolution = null,
+        ?array $point = null,
     ): EnvironmentalConcern {
-        $center = [(float) $municipality->center_lat, (float) $municipality->center_lng];
+        $point ??= $this->scatterPoint($municipality);
         $clock = $submittedAt;
         $advance = function (float $minHours, float $maxHours) use (&$clock): CarbonImmutable {
             $clock = $clock->addMinutes(mt_rand((int) ($minHours * 60), (int) ($maxHours * 60)));
@@ -333,9 +354,8 @@ class DemoSeeder extends Seeder
             'concern_category_id' => $this->categories[$categorySlug],
             'description' => $description ?? $this->pick(self::DESCRIPTIONS[$categorySlug]),
             'location_description' => $location ?? $this->pick(self::LOCATIONS),
-            // Approximate demonstration pins scattered around the town center.
-            'latitude' => round($center[0] + mt_rand(-380, 380) / 10000, 7),
-            'longitude' => round($center[1] + mt_rand(-320, 90) / 10000, 7),
+            'latitude' => round($point[0], 7),
+            'longitude' => round($point[1], 7),
             'location_source' => mt_rand(0, 1) === 1 ? 'gps' : 'manual',
             'is_demo' => true,
         ], mt_rand(1, 100) <= 75 ? [$this->samplePhoto($categorySlug, 'before')] : [], $submittedAt);
@@ -430,6 +450,71 @@ class DemoSeeder extends Seeder
             $roll <= 96 => ConcernStatus::UnderVerification,
             default => ConcernStatus::Submitted,
         };
+    }
+
+    /**
+     * An approximate demonstration pin anywhere around the town center.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function scatterPoint(Municipality $municipality): array
+    {
+        return [
+            (float) $municipality->center_lat + mt_rand(-380, 380) / 10000,
+            (float) $municipality->center_lng + mt_rand(-320, 90) / 10000,
+        ];
+    }
+
+    /**
+     * A pin near one of the hotspots most of the time, otherwise anywhere in
+     * town, with a category that usually fits the place.
+     *
+     * @return array{point: array{0: float, 1: float}, category: string}
+     */
+    private function hotspotReport(Municipality $municipality): array
+    {
+        if (mt_rand(1, 100) <= 15) {
+            return ['point' => $this->scatterPoint($municipality), 'category' => $this->pickCategory()];
+        }
+
+        $roll = mt_rand(1, array_sum(array_column(self::HOTSPOTS, 'weight')));
+        $hotspot = self::HOTSPOTS[0];
+
+        foreach (self::HOTSPOTS as $candidate) {
+            $roll -= $candidate['weight'];
+
+            if ($roll <= 0) {
+                $hotspot = $candidate;
+                break;
+            }
+        }
+
+        [$north, $east] = $this->normalPair();
+
+        return [
+            'point' => [
+                (float) $municipality->center_lat + $hotspot['offset'][0] + $north * $hotspot['spread'],
+                (float) $municipality->center_lng + $hotspot['offset'][1] + $east * $hotspot['spread'],
+            ],
+            'category' => mt_rand(1, 100) <= 70 ? $this->pick($hotspot['categories']) : $this->pickCategory(),
+        ];
+    }
+
+    /**
+     * Two independent standard normal values (Box–Muller), clamped so pins
+     * stay near their hotspot.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function normalPair(): array
+    {
+        $radius = sqrt(-2 * log(mt_rand(1, mt_getrandmax()) / mt_getrandmax()));
+        $angle = 2 * M_PI * mt_rand(0, mt_getrandmax()) / mt_getrandmax();
+
+        return [
+            max(-2.5, min(2.5, $radius * cos($angle))),
+            max(-2.5, min(2.5, $radius * sin($angle))),
+        ];
     }
 
     private function pickCategory(): string

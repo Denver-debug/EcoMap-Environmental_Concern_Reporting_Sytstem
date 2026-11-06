@@ -9,6 +9,7 @@ use App\Models\ConcernCategory;
 use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
 use App\Models\User;
+use App\Services\GeoLocator;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Hash;
@@ -35,6 +36,12 @@ it('seeds Gloria as the configured office with labelled demonstration data', fun
 
     expect(Challenge::query()->pluck('status')->map->value->unique()->sort()->values()->all())
         ->toBe(['active', 'completed', 'draft', 'scheduled']);
+
+    // Demonstration pins cluster around hotspots but stay where Gloria accepts reports.
+    $geo = app(GeoLocator::class);
+    EnvironmentalConcern::query()->where('municipality_id', $gloria->id)->each(
+        fn (EnvironmentalConcern $concern) => expect($geo->withinCoverage($gloria, (float) $concern->latitude, (float) $concern->longitude))->toBeTrue(),
+    );
 });
 
 it('can be re-run without duplicating records', function () {

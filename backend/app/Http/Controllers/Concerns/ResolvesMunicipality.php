@@ -3,12 +3,29 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\Municipality;
+use App\Models\User;
 use App\Services\Jurisdiction;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 trait ResolvesMunicipality
 {
+    /**
+     * The municipality a community map shows: the requested one, else the
+     * resident's own, else the platform default. Only active municipalities.
+     */
+    protected function resolveCommunityMunicipality(Request $request, User $user): Municipality
+    {
+        $id = $request->filled('municipality_id')
+            ? $request->integer('municipality_id')
+            : ($user->municipality_id ?? Municipality::query()->where('slug', config('ecomap.default_municipality_slug'))->value('id'));
+
+        $municipality = is_numeric($id) ? Municipality::query()->withoutBoundary()->active()->find((int) $id) : null;
+        abort_if($municipality === null, 404, 'This municipality is not available on the map.');
+
+        return $municipality;
+    }
+
     /**
      * The municipality a staff view should show: the requested one when it
      * is inside the allowed scope, otherwise the user's first municipality.

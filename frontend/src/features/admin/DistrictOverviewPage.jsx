@@ -4,9 +4,11 @@ import { Badge } from '../../components/ui/Badge'
 import { BarList } from '../../components/charts/BarList'
 import { Card, StatCard } from '../../components/ui/Card'
 import { ErrorState, PageLoader } from '../../components/ui/feedback'
-import { PageHeader } from '../../components/ui/navigation'
+import { PageHeader, Pagination } from '../../components/ui/navigation'
 import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { usePagedList } from '../../hooks/usePagedList'
+import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { formatDate, formatDuration, formatNumber, formatPercent } from '../../lib/format'
 
@@ -16,10 +18,12 @@ import { formatDate, formatDuration, formatNumber, formatPercent } from '../../l
  */
 export function DistrictOverviewPage({ title = 'District overview' }) {
   useDocumentTitle(title)
+  const { pagination } = useSettings()
   const overview = useQuery({
     queryKey: ['district', 'overview'],
     queryFn: () => api.get('/district/overview').then((response) => response.data),
   })
+  const comparison = usePagedList(overview.data?.municipalities, pagination.per_page)
 
   if (overview.isLoading) return <PageLoader label="Loading overview" />
   if (overview.isError) return <ErrorState error={overview.error} onRetry={overview.refetch} />
@@ -59,7 +63,7 @@ export function DistrictOverviewPage({ title = 'District overview' }) {
       <Card title="Municipality comparison">
         <ResponsiveTable
           caption="Municipality comparison"
-          rows={data.municipalities}
+          rows={comparison.items}
           columns={[
             {
               key: 'name',
@@ -82,6 +86,7 @@ export function DistrictOverviewPage({ title = 'District overview' }) {
             { key: 'challenges', header: 'Active challenges', render: (row) => formatNumber(row.active_challenges) },
           ]}
         />
+        <Pagination meta={comparison.meta} onPageChange={comparison.setPage} />
         <p className="mt-3 text-xs text-muted">Comparisons describe report activity; differences in volume do not by themselves indicate differences in environmental conditions.</p>
       </Card>
     </div>

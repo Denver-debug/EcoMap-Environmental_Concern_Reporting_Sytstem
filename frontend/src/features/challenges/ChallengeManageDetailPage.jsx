@@ -55,93 +55,106 @@ function ParticipantsTab({ challengeId, timeZone }) {
 }
 
 function RevisionsTab({ challengeId, timeZone }) {
+  const [page, setPage] = useState(1)
   const revisions = useQuery({
-    queryKey: ['manage', 'challenge', challengeId, 'revisions'],
-    queryFn: () => api.get(`/manage/challenges/${challengeId}/revisions`).then((response) => response.data),
+    queryKey: ['manage', 'challenge', challengeId, 'revisions', page],
+    queryFn: () => api.get(`/manage/challenges/${challengeId}/revisions`, { page }),
+    placeholderData: keepPreviousData,
   })
 
   if (revisions.isLoading) return <SkeletonList rows={3} />
 
   return (
-    <ol className="space-y-3">
-      {revisions.data.map((revision) => (
-        <li key={revision.id} className="rounded-xl border border-line p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-ink">
-              {revision.change_type === 'completed'
-                ? 'Completion snapshot'
-                : revision.change_type === 'status_changed'
-                  ? `Status: ${revision.changes?.status?.from} → ${revision.changes?.status?.to}`
-                  : revision.change_type === 'created'
-                    ? 'Created'
-                    : 'Edited'}
-              <span className="ml-2 text-xs font-normal text-muted">rules v{revision.rules_version}</span>
-            </p>
-            <p className="text-xs text-muted">
-              {revision.changed_by} · {formatDateTime(revision.created_at, timeZone, { withYear: true })}
-            </p>
-          </div>
-          {revision.change_type === 'updated' && revision.changes && (
-            <ul className="mt-2 space-y-1 text-xs text-ink-soft">
-              {Object.entries(revision.changes).map(([field, change]) => (
-                <li key={field} className="break-words">
-                  <span className="font-semibold">{field.replaceAll('_', ' ')}</span>
-                  {change.changed ? ' changed' : `: ${JSON.stringify(change.from)} → ${JSON.stringify(change.to)}`}
-                </li>
-              ))}
-            </ul>
-          )}
-          {revision.change_type === 'completed' && (
-            <p className="mt-2 text-xs text-ink-soft">
-              {formatNumber(revision.snapshot.participants)} participants · {formatNumber(revision.snapshot.completed)} completed · {formatNumber(revision.snapshot.rewarded)} rewarded ·{' '}
-              {formatNumber(revision.snapshot.points_issued)} EcoPoints issued. Reward at completion: {formatNumber(revision.snapshot.rules?.reward_points)} points.
-            </p>
-          )}
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="space-y-3">
+        {revisions.data.data.map((revision) => (
+          <li key={revision.id} className="rounded-xl border border-line p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">
+                {revision.change_type === 'completed'
+                  ? 'Completion snapshot'
+                  : revision.change_type === 'status_changed'
+                    ? `Status: ${revision.changes?.status?.from} → ${revision.changes?.status?.to}`
+                    : revision.change_type === 'created'
+                      ? 'Created'
+                      : 'Edited'}
+                <span className="ml-2 text-xs font-normal text-muted">rules v{revision.rules_version}</span>
+              </p>
+              <p className="text-xs text-muted">
+                {revision.changed_by} · {formatDateTime(revision.created_at, timeZone, { withYear: true })}
+              </p>
+            </div>
+            {revision.change_type === 'updated' && revision.changes && (
+              <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+                {Object.entries(revision.changes).map(([field, change]) => (
+                  <li key={field} className="break-words">
+                    <span className="font-semibold">{field.replaceAll('_', ' ')}</span>
+                    {change.changed ? ' changed' : `: ${JSON.stringify(change.from)} → ${JSON.stringify(change.to)}`}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {revision.change_type === 'completed' && (
+              <p className="mt-2 text-xs text-ink-soft">
+                {formatNumber(revision.snapshot.participants)} participants · {formatNumber(revision.snapshot.completed)} completed · {formatNumber(revision.snapshot.rewarded)} rewarded ·{' '}
+                {formatNumber(revision.snapshot.points_issued)} EcoPoints issued. Reward at completion: {formatNumber(revision.snapshot.rules?.reward_points)} points.
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+      <Pagination meta={revisions.data.meta} onPageChange={setPage} />
+    </>
   )
 }
 
 function RewardsTab({ challengeId, timeZone }) {
+  const [pages, setPages] = useState({ points_page: 1, badges_page: 1 })
   const rewards = useQuery({
-    queryKey: ['manage', 'challenge', challengeId, 'rewards'],
-    queryFn: () => api.get(`/manage/challenges/${challengeId}/rewards`).then((response) => response.data),
+    queryKey: ['manage', 'challenge', challengeId, 'rewards', pages],
+    queryFn: () => api.get(`/manage/challenges/${challengeId}/rewards`, pages),
+    placeholderData: keepPreviousData,
   })
 
   if (rewards.isLoading) return <SkeletonList rows={3} />
-  const data = rewards.data
+  const { data, meta } = rewards.data
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        {formatNumber(data.points.length)} point rewards · {formatNumber(data.points_total)} EcoPoints issued · {formatNumber(data.badges.length)} badges
+        {formatNumber(meta.points.total)} point rewards · {formatNumber(data.points_total)} EcoPoints issued · {formatNumber(meta.badges.total)} badges
       </p>
       {data.points.length ? (
-        <ul className="divide-y divide-line text-sm">
-          {data.points.map((entry) => (
-            <li key={entry.id} className="flex justify-between gap-3 py-2">
-              <span className="min-w-0">
-                <span className="block font-medium">{entry.user}</span>
-                <span className="block text-xs text-muted">{formatDateTime(entry.created_at, timeZone, { withYear: true })}</span>
-              </span>
-              <span className="tabular font-semibold text-brand-700">+{formatNumber(entry.points)}</span>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <ul className="divide-y divide-line text-sm">
+            {data.points.map((entry) => (
+              <li key={entry.id} className="flex justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block font-medium">{entry.user}</span>
+                  <span className="block text-xs text-muted">{formatDateTime(entry.created_at, timeZone, { withYear: true })}</span>
+                </span>
+                <span className="tabular font-semibold text-brand-700">+{formatNumber(entry.points)}</span>
+              </li>
+            ))}
+          </ul>
+          <Pagination meta={meta.points} onPageChange={(next) => setPages({ ...pages, points_page: next })} />
+        </div>
       ) : (
         <p className="text-sm text-muted">No point rewards issued yet.</p>
       )}
       {data.badges.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {data.badges.map((badge, index) => (
-            <li key={`${badge.user}-${index}`}>
-              <Badge tone="brand">
-                {badge.badge} · {badge.user}
-              </Badge>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <ul className="flex flex-wrap gap-2">
+            {data.badges.map((badge, index) => (
+              <li key={`${badge.user}-${index}`}>
+                <Badge tone="brand">
+                  {badge.badge} · {badge.user}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+          <Pagination meta={meta.badges} onPageChange={(next) => setPages({ ...pages, badges_page: next })} />
+        </div>
       )}
     </div>
   )

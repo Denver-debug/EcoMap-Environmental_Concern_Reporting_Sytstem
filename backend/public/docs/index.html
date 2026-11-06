@@ -156,7 +156,7 @@ the administrator confirms an official source.</a>
                                 <a href="#administration-PUTapi-v1-admin-point-rules">PUT api/v1/admin/point-rules</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="administration-GETapi-v1-admin-point-adjustments">
-                                <a href="#administration-GETapi-v1-admin-point-adjustments">Recent manual adjustments within the user's scope.</a>
+                                <a href="#administration-GETapi-v1-admin-point-adjustments">Manual adjustments within the user's scope, newest first.</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="administration-POSTapi-v1-admin-point-adjustments">
                                 <a href="#administration-POSTapi-v1-admin-point-adjustments">Signed manual correction with a mandatory reason.</a>
@@ -187,7 +187,9 @@ the administrator confirms an official source.</a>
                 </li>
                                     <ul id="tocify-subheader-authentication" class="tocify-subheader">
                                                     <li class="tocify-item level-2" data-unique="authentication-POSTapi-v1-auth-register">
-                                <a href="#authentication-POSTapi-v1-auth-register">Register a community account and sign it in.</a>
+                                <a href="#authentication-POSTapi-v1-auth-register">Register a community account and sign it in. A link to confirm the
+email address is sent after the response, so a mail server outage
+cannot fail a registration that was already saved.</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="authentication-POSTapi-v1-auth-login">
                                 <a href="#authentication-POSTapi-v1-auth-login">Sign in with email and password (cookie-based SPA session).</a>
@@ -195,8 +197,28 @@ the administrator confirms an official source.</a>
                                                                                 <li class="tocify-item level-2" data-unique="authentication-POSTapi-v1-auth-logout">
                                 <a href="#authentication-POSTapi-v1-auth-logout">Sign out and invalidate the session.</a>
                             </li>
+                                                                                <li class="tocify-item level-2" data-unique="authentication-POSTapi-v1-auth-forgot-password">
+                                <a href="#authentication-POSTapi-v1-auth-forgot-password">Email a six-digit code for choosing a new password. The answer is the
+same whether or not an account uses the address, and the email is
+sent after the response, so neither the message nor the timing
+reveals who has an account. Asking again within a minute does not
+send another code.</a>
+                            </li>
+                                                                                <li class="tocify-item level-2" data-unique="authentication-POSTapi-v1-auth-reset-password">
+                                <a href="#authentication-POSTapi-v1-auth-reset-password">Choose a new password with the emailed code. A code allows five
+guesses and works for 60 minutes. Every other session of the account
+is signed out; the user then signs in with the new password.</a>
+                            </li>
+                                                                                <li class="tocify-item level-2" data-unique="authentication-POSTapi-v1-auth-email-verify--id---hash-">
+                                <a href="#authentication-POSTapi-v1-auth-email-verify--id---hash-">Confirm an email address with the signed link from the verification
+email. Works without signing in, so the link can be opened on another
+device; verifying twice is harmless.</a>
+                            </li>
                                                                                 <li class="tocify-item level-2" data-unique="authentication-GETapi-v1-auth-me">
                                 <a href="#authentication-GETapi-v1-auth-me">GET api/v1/auth/me</a>
+                            </li>
+                                                                                <li class="tocify-item level-2" data-unique="authentication-POSTapi-v1-auth-email-verification-notification">
+                                <a href="#authentication-POSTapi-v1-auth-email-verification-notification">Email a new verification link to the signed-in user.</a>
                             </li>
                                                                         </ul>
                             </ul>
@@ -227,10 +249,11 @@ the administrator confirms an official source.</a>
                                 <a href="#challenge-management-GETapi-v1-manage-challenges--challenge_id--participants">GET api/v1/manage/challenges/{challenge_id}/participants</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="challenge-management-GETapi-v1-manage-challenges--challenge_id--revisions">
-                                <a href="#challenge-management-GETapi-v1-manage-challenges--challenge_id--revisions">GET api/v1/manage/challenges/{challenge_id}/revisions</a>
+                                <a href="#challenge-management-GETapi-v1-manage-challenges--challenge_id--revisions">Revision history, newest first, including the completion snapshot.</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="challenge-management-GETapi-v1-manage-challenges--challenge_id--rewards">
-                                <a href="#challenge-management-GETapi-v1-manage-challenges--challenge_id--rewards">GET api/v1/manage/challenges/{challenge_id}/rewards</a>
+                                <a href="#challenge-management-GETapi-v1-manage-challenges--challenge_id--rewards">EcoPoints and badges issued by the challenge. The two lists page
+independently (`points_page`, `badges_page`); the totals cover all of them.</a>
                             </li>
                                                                         </ul>
                             </ul>
@@ -300,7 +323,8 @@ the administrator confirms an official source.</a>
                                 <a href="#ecopoints-and-badges-GETapi-v1-badges">GET api/v1/badges</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="ecopoints-and-badges-GETapi-v1-leaderboard">
-                                <a href="#ecopoints-and-badges-GETapi-v1-leaderboard">Individual or barangay leaderboard for one municipality.</a>
+                                <a href="#ecopoints-and-badges-GETapi-v1-leaderboard">Individual or barangay leaderboard for one municipality, one page of
+ranks at a time. `data.me` is the viewer's own rank on any page.</a>
                             </li>
                                                                         </ul>
                             </ul>
@@ -375,7 +399,11 @@ identity or contact details are included.</a>
                     <a href="#maps">Maps</a>
                 </li>
                                     <ul id="tocify-subheader-maps" class="tocify-subheader">
-                                                    <li class="tocify-item level-2" data-unique="maps-GETapi-v1-map-municipalities--municipality_id-">
+                                                    <li class="tocify-item level-2" data-unique="maps-GETapi-v1-municipalities--municipality--risk-grid">
+                                <a href="#maps-GETapi-v1-municipalities--municipality--risk-grid">Public risk grid for the landing page: reports MENRO verified in the
+last 12 months, with coordinates rounded as on the public map.</a>
+                            </li>
+                                                                                <li class="tocify-item level-2" data-unique="maps-GETapi-v1-map-municipalities--municipality_id-">
                                 <a href="#maps-GETapi-v1-map-municipalities--municipality_id-">Map configuration: center, zoom, boundary, and barangays. Boundaries are
 flagged when they are illustrative rather than verified.</a>
                             </li>
@@ -383,11 +411,19 @@ flagged when they are illustrative rather than verified.</a>
                                 <a href="#maps-GETapi-v1-map-concerns">Community map markers: reports that MENRO verified, with coordinates
 rounded for privacy, plus the viewer's own reports in any status.</a>
                             </li>
+                                                                                <li class="tocify-item level-2" data-unique="maps-GETapi-v1-map-risk-grid">
+                                <a href="#maps-GETapi-v1-map-risk-grid">Community risk grid: reports MENRO verified in the resident's
+municipality. The resident's own unverified reports are not counted.</a>
+                            </li>
                                                                                 <li class="tocify-item level-2" data-unique="maps-GETapi-v1-geocode-reverse">
                                 <a href="#maps-GETapi-v1-geocode-reverse">GET api/v1/geocode/reverse</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="maps-GETapi-v1-menro-map">
                                 <a href="#maps-GETapi-v1-menro-map">MENRO map: every report the user may open in the municipality.</a>
+                            </li>
+                                                                                <li class="tocify-item level-2" data-unique="maps-GETapi-v1-menro-map-risk-grid">
+                                <a href="#maps-GETapi-v1-menro-map-risk-grid">MENRO risk grid: every report the user may open in the municipality,
+at exact positions, except rejected and duplicate reports.</a>
                             </li>
                                                                         </ul>
                             </ul>
@@ -416,13 +452,18 @@ rounded for privacy, plus the viewer's own reports in any status.</a>
                 </li>
                                     <ul id="tocify-subheader-profile" class="tocify-subheader">
                                                     <li class="tocify-item level-2" data-unique="profile-PATCHapi-v1-profile">
-                                <a href="#profile-PATCHapi-v1-profile">PATCH api/v1/profile</a>
+                                <a href="#profile-PATCHapi-v1-profile">Changing the email address asks the user to confirm the new one.</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="profile-PUTapi-v1-profile-password">
-                                <a href="#profile-PUTapi-v1-profile-password">PUT api/v1/profile/password</a>
+                                <a href="#profile-PUTapi-v1-profile-password">Change the password, or set a first one for an account that signs in
+with Google (current_password is then not required).</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="profile-PATCHapi-v1-profile-appearance">
                                 <a href="#profile-PATCHapi-v1-profile-appearance">Light, dark, or system appearance; null returns to the platform default.</a>
+                            </li>
+                                                                                <li class="tocify-item level-2" data-unique="profile-PUTapi-v1-profile-community">
+                                <a href="#profile-PUTapi-v1-profile-community">Set where a resident reports from: required once after signing up
+with Google, and available later to move to another municipality.</a>
                             </li>
                                                                         </ul>
                             </ul>
@@ -457,7 +498,7 @@ rounded for privacy, plus the viewer's own reports in any status.</a>
     </ul>
 
     <ul class="toc-footer" id="last-updated">
-        <li>Last updated: November 1, 2026</li>
+        <li>Last updated: November 5, 2026</li>
     </ul>
 </div>
 
@@ -1212,8 +1253,8 @@ one transaction.</h2>
     \"center_lat\": -90,
     \"center_lng\": -180,
     \"default_zoom\": 5,
-    \"is_active\": true,
-    \"is_demo\": true,
+    \"is_active\": false,
+    \"is_demo\": false,
     \"office\": {
         \"name\": \"b\",
         \"email\": \"zbailey@example.net\",
@@ -1247,8 +1288,8 @@ let body = {
     "center_lat": -90,
     "center_lng": -180,
     "default_zoom": 5,
-    "is_active": true,
-    "is_demo": true,
+    "is_active": false,
+    "is_demo": false,
     "office": {
         "name": "b",
         "email": "zbailey@example.net",
@@ -1470,7 +1511,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>is_demo</code></b>&nbsp;&nbsp;
@@ -1492,7 +1533,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
         <details>
@@ -1584,7 +1625,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/admin/municipalities/16" \
+    --get "http://localhost:8000/api/v1/admin/municipalities/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -1592,7 +1633,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/municipalities/16"
+    "http://localhost:8000/api/v1/admin/municipalities/1"
 );
 
 const headers = {
@@ -1702,10 +1743,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="GETapi-v1-admin-municipalities--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -1724,7 +1765,7 @@ municipality from new activity but keeps every historical record.</h2>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request PUT \
-    "http://localhost:8000/api/v1/admin/municipalities/16" \
+    "http://localhost:8000/api/v1/admin/municipalities/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -1738,7 +1779,7 @@ municipality from new activity but keeps every historical record.</h2>
     \"center_lng\": -180,
     \"default_zoom\": 5,
     \"is_active\": true,
-    \"is_demo\": true,
+    \"is_demo\": false,
     \"office\": {
         \"name\": \"b\",
         \"email\": \"zbailey@example.net\",
@@ -1754,7 +1795,7 @@ municipality from new activity but keeps every historical record.</h2>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/municipalities/16"
+    "http://localhost:8000/api/v1/admin/municipalities/1"
 );
 
 const headers = {
@@ -1773,7 +1814,7 @@ let body = {
     "center_lng": -180,
     "default_zoom": 5,
     "is_active": true,
-    "is_demo": true,
+    "is_demo": false,
     "office": {
         "name": "b",
         "email": "zbailey@example.net",
@@ -1886,10 +1927,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="PUTapi-v1-admin-municipalities--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -2030,7 +2071,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
         <details>
@@ -2123,19 +2164,19 @@ the administrator confirms an official source.</h2>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/admin/municipalities/16/boundary" \
+    "http://localhost:8000/api/v1/admin/municipalities/1/boundary" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: multipart/form-data" \
     --header "Accept: application/json" \
     --form "geojson=b"\
     --form "source=n"\
-    --form "verified="\
-    --form "file=@C:\Users\Denver\AppData\Local\Temp\php7739.tmp" </code></pre></div>
+    --form "verified=1"\
+    --form "file=@C:\Users\Denver\AppData\Local\Temp\php5753.tmp" </code></pre></div>
 
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/municipalities/16/boundary"
+    "http://localhost:8000/api/v1/admin/municipalities/1/boundary"
 );
 
 const headers = {
@@ -2147,7 +2188,7 @@ const headers = {
 const body = new FormData();
 body.append('geojson', 'b');
 body.append('source', 'n');
-body.append('verified', '');
+body.append('verified', '1');
 body.append('file', document.querySelector('input[name="file"]').files[0]);
 
 fetch(url, {
@@ -2251,10 +2292,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="municipality_id"                data-endpoint="POSTapi-v1-admin-municipalities--municipality_id--boundary"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -2279,7 +2320,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
                value=""
                data-component="body">
     <br>
-<p>This field is required when <code>geojson</code> is not present. Must be a file. Must not be greater than 5120 kilobytes. Example: <code>C:\Users\Denver\AppData\Local\Temp\php7739.tmp</code></p>
+<p>This field is required when <code>geojson</code> is not present. Must be a file. Must not be greater than 5120 kilobytes. Example: <code>C:\Users\Denver\AppData\Local\Temp\php5753.tmp</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>source</code></b>&nbsp;&nbsp;
@@ -2313,7 +2354,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>false</code></p>
+<p>Example: <code>true</code></p>
         </div>
         </form>
 
@@ -2331,7 +2372,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request DELETE \
-    "http://localhost:8000/api/v1/admin/municipalities/16/boundary" \
+    "http://localhost:8000/api/v1/admin/municipalities/1/boundary" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -2339,7 +2380,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/municipalities/16/boundary"
+    "http://localhost:8000/api/v1/admin/municipalities/1/boundary"
 );
 
 const headers = {
@@ -2449,10 +2490,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="municipality_id"                data-endpoint="DELETEapi-v1-admin-municipalities--municipality_id--boundary"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -2470,7 +2511,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/admin/municipalities/16/barangays" \
+    --get "http://localhost:8000/api/v1/admin/municipalities/1/barangays" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -2478,7 +2519,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/municipalities/16/barangays"
+    "http://localhost:8000/api/v1/admin/municipalities/1/barangays"
 );
 
 const headers = {
@@ -2588,10 +2629,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="municipality_id"                data-endpoint="GETapi-v1-admin-municipalities--municipality_id--barangays"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -2609,7 +2650,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/admin/municipalities/16/barangays" \
+    "http://localhost:8000/api/v1/admin/municipalities/1/barangays" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -2623,7 +2664,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/municipalities/16/barangays"
+    "http://localhost:8000/api/v1/admin/municipalities/1/barangays"
 );
 
 const headers = {
@@ -2739,10 +2780,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="municipality_id"                data-endpoint="POSTapi-v1-admin-municipalities--municipality_id--barangays"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -2775,7 +2816,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request PUT \
-    "http://localhost:8000/api/v1/admin/barangays/16" \
+    "http://localhost:8000/api/v1/admin/barangays/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -2784,7 +2825,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"psgc_code\": \"ngzmiyvdljnikhwa\",
     \"centroid_lat\": -90,
     \"centroid_lng\": -180,
-    \"is_active\": true,
+    \"is_active\": false,
     \"boundary_geojson\": \"c\"
 }"
 </code></pre></div>
@@ -2792,7 +2833,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/barangays/16"
+    "http://localhost:8000/api/v1/admin/barangays/1"
 );
 
 const headers = {
@@ -2806,7 +2847,7 @@ let body = {
     "psgc_code": "ngzmiyvdljnikhwa",
     "centroid_lat": -90,
     "centroid_lng": -180,
-    "is_active": true,
+    "is_active": false,
     "boundary_geojson": "c"
 };
 
@@ -2911,10 +2952,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="PUTapi-v1-admin-barangays--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the barangay. Example: <code>16</code></p>
+<p>The ID of the barangay. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -2985,7 +3026,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>boundary_geojson</code></b>&nbsp;&nbsp;
@@ -3499,7 +3540,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/admin/users/16" \
+    --get "http://localhost:8000/api/v1/admin/users/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -3507,7 +3548,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/users/16"
+    "http://localhost:8000/api/v1/admin/users/1"
 );
 
 const headers = {
@@ -3617,10 +3658,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="GETapi-v1-admin-users--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the user. Example: <code>16</code></p>
+<p>The ID of the user. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -3638,7 +3679,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request PUT \
-    "http://localhost:8000/api/v1/admin/users/16" \
+    "http://localhost:8000/api/v1/admin/users/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -3656,7 +3697,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/users/16"
+    "http://localhost:8000/api/v1/admin/users/1"
 );
 
 const headers = {
@@ -3776,10 +3817,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="PUTapi-v1-admin-users--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the user. Example: <code>16</code></p>
+<p>The ID of the user. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -3884,12 +3925,12 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/admin/users/16/roles" \
+    "http://localhost:8000/api/v1/admin/users/1/roles" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
-    \"role\": \"district_admin\",
+    \"role\": \"menro_admin\",
     \"menro_office_id\": 16,
     \"district_id\": 16
 }"
@@ -3898,7 +3939,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/users/16/roles"
+    "http://localhost:8000/api/v1/admin/users/1/roles"
 );
 
 const headers = {
@@ -3908,7 +3949,7 @@ const headers = {
 };
 
 let body = {
-    "role": "district_admin",
+    "role": "menro_admin",
     "menro_office_id": 16,
     "district_id": 16
 };
@@ -4014,10 +4055,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="user_id"                data-endpoint="POSTapi-v1-admin-users--user_id--roles"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the user. Example: <code>16</code></p>
+<p>The ID of the user. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -4027,10 +4068,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="role"                data-endpoint="POSTapi-v1-admin-users--user_id--roles"
-               value="district_admin"
+               value="menro_admin"
                data-component="body">
     <br>
-<p>Example: <code>district_admin</code></p>
+<p>Example: <code>menro_admin</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>system_admin</code></li> <li><code>district_admin</code></li> <li><code>menro_admin</code></li> <li><code>menro_staff</code></li> <li><code>community</code></li></ul>
         </div>
@@ -4074,7 +4115,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request DELETE \
-    "http://localhost:8000/api/v1/admin/users/16/roles/16" \
+    "http://localhost:8000/api/v1/admin/users/1/roles/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -4082,7 +4123,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/users/16/roles/16"
+    "http://localhost:8000/api/v1/admin/users/1/roles/1"
 );
 
 const headers = {
@@ -4192,10 +4233,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="user_id"                data-endpoint="DELETEapi-v1-admin-users--user_id--roles--roleAssignment_id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the user. Example: <code>16</code></p>
+<p>The ID of the user. Example: <code>1</code></p>
             </div>
                     <div style="padding-left: 28px; clear: unset;">
                 <b style="line-height: 2;"><code>roleAssignment_id</code></b>&nbsp;&nbsp;
@@ -4204,10 +4245,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="roleAssignment_id"                data-endpoint="DELETEapi-v1-admin-users--user_id--roles--roleAssignment_id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the roleAssignment. Example: <code>16</code></p>
+<p>The ID of the roleAssignment. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -4361,7 +4402,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"icon\": \"d\",
     \"color\": \"#FeeEdB\",
     \"sort_order\": 5,
-    \"is_active\": true
+    \"is_active\": false
 }"
 </code></pre></div>
 
@@ -4383,7 +4424,7 @@ let body = {
     "icon": "d",
     "color": "#FeeEdB",
     "sort_order": 5,
-    "is_active": true
+    "is_active": false
 };
 
 fetch(url, {
@@ -4560,7 +4601,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
         </div>
         </form>
 
@@ -4578,7 +4619,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request PUT \
-    "http://localhost:8000/api/v1/admin/categories/16" \
+    "http://localhost:8000/api/v1/admin/categories/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -4595,7 +4636,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/categories/16"
+    "http://localhost:8000/api/v1/admin/categories/1"
 );
 
 const headers = {
@@ -4714,10 +4755,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="PUTapi-v1-admin-categories--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the category. Example: <code>16</code></p>
+<p>The ID of the category. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -4952,7 +4993,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"name\": \"b\",
     \"description\": \"Et animi quos velit et fugiat.\",
     \"icon\": \"d\",
-    \"criteria_type\": \"challenges_completed\",
+    \"criteria_type\": \"manual\",
     \"threshold\": 5,
     \"is_active\": false
 }"
@@ -4974,7 +5015,7 @@ let body = {
     "name": "b",
     "description": "Et animi quos velit et fugiat.",
     "icon": "d",
-    "criteria_type": "challenges_completed",
+    "criteria_type": "manual",
     "threshold": 5,
     "is_active": false
 };
@@ -5116,10 +5157,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="criteria_type"                data-endpoint="POSTapi-v1-admin-badges"
-               value="challenges_completed"
+               value="manual"
                data-component="body">
     <br>
-<p>Example: <code>challenges_completed</code></p>
+<p>Example: <code>manual</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>verified_reports</code></li> <li><code>resolved_reports</code></li> <li><code>points_earned</code></li> <li><code>challenges_completed</code></li> <li><code>manual</code></li></ul>
         </div>
@@ -5173,7 +5214,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request PUT \
-    "http://localhost:8000/api/v1/admin/badges/16" \
+    "http://localhost:8000/api/v1/admin/badges/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -5181,7 +5222,7 @@ Must be one of:
     \"name\": \"b\",
     \"description\": \"Et animi quos velit et fugiat.\",
     \"icon\": \"d\",
-    \"criteria_type\": \"challenges_completed\",
+    \"criteria_type\": \"resolved_reports\",
     \"threshold\": 5,
     \"is_active\": true
 }"
@@ -5190,7 +5231,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/admin/badges/16"
+    "http://localhost:8000/api/v1/admin/badges/1"
 );
 
 const headers = {
@@ -5203,7 +5244,7 @@ let body = {
     "name": "b",
     "description": "Et animi quos velit et fugiat.",
     "icon": "d",
-    "criteria_type": "challenges_completed",
+    "criteria_type": "resolved_reports",
     "threshold": 5,
     "is_active": true
 };
@@ -5309,10 +5350,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="PUTapi-v1-admin-badges--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the badge. Example: <code>16</code></p>
+<p>The ID of the badge. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -5358,10 +5399,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="criteria_type"                data-endpoint="PUTapi-v1-admin-badges--id-"
-               value="challenges_completed"
+               value="resolved_reports"
                data-component="body">
     <br>
-<p>Example: <code>challenges_completed</code></p>
+<p>Example: <code>resolved_reports</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>verified_reports</code></li> <li><code>resolved_reports</code></li> <li><code>points_earned</code></li> <li><code>challenges_completed</code></li> <li><code>manual</code></li></ul>
         </div>
@@ -5547,7 +5588,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
     --header "Accept: application/json" \
     --data "{
     \"municipality_id\": 16,
-    \"event\": \"report_resolved\",
+    \"event\": \"report_verified\",
     \"points\": 22,
     \"is_active\": false
 }"
@@ -5567,7 +5608,7 @@ const headers = {
 
 let body = {
     "municipality_id": 16,
-    "event": "report_resolved",
+    "event": "report_verified",
     "points": 22,
     "is_active": false
 };
@@ -5685,10 +5726,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="event"                data-endpoint="PUTapi-v1-admin-point-rules"
-               value="report_resolved"
+               value="report_verified"
                data-component="body">
     <br>
-<p>Example: <code>report_resolved</code></p>
+<p>Example: <code>report_verified</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>report_verified</code></li> <li><code>report_resolved</code></li></ul>
         </div>
@@ -5728,7 +5769,7 @@ Must be one of:
         </div>
         </form>
 
-                    <h2 id="administration-GETapi-v1-admin-point-adjustments">Recent manual adjustments within the user&#039;s scope.</h2>
+                    <h2 id="administration-GETapi-v1-admin-point-adjustments">Manual adjustments within the user&#039;s scope, newest first.</h2>
 
 <p>
 <small class="badge badge-darkred">requires authentication</small>
@@ -5742,7 +5783,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/admin/point-adjustments" \
+    --get "http://localhost:8000/api/v1/admin/point-adjustments?per_page=8&amp;page=1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -5752,6 +5793,13 @@ Must be one of:
     <pre><code class="language-javascript">const url = new URL(
     "http://localhost:8000/api/v1/admin/point-adjustments"
 );
+
+const params = {
+    "per_page": "8",
+    "page": "1",
+};
+Object.keys(params)
+    .forEach(key =&gt; url.searchParams.append(key, params[key]));
 
 const headers = {
     "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
@@ -5852,7 +5900,32 @@ You can check the Dev Tools console for debugging information.</code></pre>
     <br>
 <p>Example: <code>application/json</code></p>
             </div>
-                        </form>
+                            <h4 class="fancy-heading-panel"><b>Query Parameters</b></h4>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>per_page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="per_page"                data-endpoint="GETapi-v1-admin-point-adjustments"
+               value="8"
+               data-component="query">
+    <br>
+<p>Adjustments per page, 1 to 50. Defaults to 8. Example: <code>8</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="page"                data-endpoint="GETapi-v1-admin-point-adjustments"
+               value="1"
+               data-component="query">
+    <br>
+<p>Page of adjustments. Example: <code>1</code></p>
+            </div>
+                </form>
 
                     <h2 id="administration-POSTapi-v1-admin-point-adjustments">Signed manual correction with a mandatory reason.</h2>
 
@@ -6051,8 +6124,8 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"action\": \"b\",
     \"municipality_id\": 16,
     \"actor_id\": 16,
-    \"from\": \"2026-11-01T16:11:20\",
-    \"to\": \"2052-11-24\",
+    \"from\": \"2026-11-05T06:27:25\",
+    \"to\": \"2052-11-28\",
     \"per_page\": 22
 }"
 </code></pre></div>
@@ -6073,8 +6146,8 @@ let body = {
     "action": "b",
     "municipality_id": 16,
     "actor_id": 16,
-    "from": "2026-11-01T16:11:20",
-    "to": "2052-11-24",
+    "from": "2026-11-05T06:27:25",
+    "to": "2052-11-28",
     "per_page": 22
 };
 
@@ -6215,10 +6288,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="from"                data-endpoint="GETapi-v1-admin-activity-logs"
-               value="2026-11-01T16:11:20"
+               value="2026-11-05T06:27:25"
                data-component="body">
     <br>
-<p>Must be a valid date. Example: <code>2026-11-01T16:11:20</code></p>
+<p>Must be a valid date. Example: <code>2026-11-05T06:27:25</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>to</code></b>&nbsp;&nbsp;
@@ -6227,10 +6300,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="to"                data-endpoint="GETapi-v1-admin-activity-logs"
-               value="2052-11-24"
+               value="2052-11-28"
                data-component="body">
     <br>
-<p>Must be a valid date. Must be a date after or equal to <code>from</code>. Example: <code>2052-11-24</code></p>
+<p>Must be a valid date. Must be a date after or equal to <code>from</code>. Example: <code>2052-11-28</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>per_page</code></b>&nbsp;&nbsp;
@@ -6404,15 +6477,15 @@ You can check the Dev Tools console for debugging information.</code></pre>
         \"welcome_message\": \"g\"
     },
     \"appearance\": {
-        \"default_mode\": \"system\"
+        \"default_mode\": \"light\"
     },
     \"map\": {
         \"default_center_lat\": -89,
         \"default_center_lng\": -179,
         \"default_zoom\": 4,
         \"default_layer\": \"topo\",
-        \"satellite_enabled\": true,
-        \"topo_enabled\": false,
+        \"satellite_enabled\": false,
+        \"topo_enabled\": true,
         \"enable_3d\": true
     },
     \"navigation\": {
@@ -6428,7 +6501,8 @@ You can check the Dev Tools console for debugging information.</code></pre>
     },
     \"features\": {
         \"challenges\": true,
-        \"gamification\": true
+        \"gamification\": false,
+        \"public_risk_map\": true
     },
     \"announcement\": {
         \"enabled\": true,
@@ -6485,15 +6559,15 @@ let body = {
         "welcome_message": "g"
     },
     "appearance": {
-        "default_mode": "system"
+        "default_mode": "light"
     },
     "map": {
         "default_center_lat": -89,
         "default_center_lng": -179,
         "default_zoom": 4,
         "default_layer": "topo",
-        "satellite_enabled": true,
-        "topo_enabled": false,
+        "satellite_enabled": false,
+        "topo_enabled": true,
         "enable_3d": true
     },
     "navigation": {
@@ -6509,7 +6583,8 @@ let body = {
     },
     "features": {
         "challenges": true,
-        "gamification": true
+        "gamification": false,
+        "public_risk_map": true
     },
     "announcement": {
         "enabled": true,
@@ -6782,10 +6857,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="appearance.default_mode"                data-endpoint="PUTapi-v1-admin-settings"
-               value="system"
+               value="light"
                data-component="body">
     <br>
-<p>Example: <code>system</code></p>
+<p>Example: <code>light</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>light</code></li> <li><code>dark</code></li> <li><code>system</code></li></ul>
                     </div>
@@ -6871,7 +6946,7 @@ Must be one of:
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
                     </div>
                                                                 <div style="margin-left: 14px; clear: unset;">
                         <b style="line-height: 2;"><code>topo_enabled</code></b>&nbsp;&nbsp;
@@ -6893,7 +6968,7 @@ Must be one of:
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>false</code></p>
+<p>Example: <code>true</code></p>
                     </div>
                                                                 <div style="margin-left: 14px; clear: unset;">
                         <b style="line-height: 2;"><code>enable_3d</code></b>&nbsp;&nbsp;
@@ -7105,6 +7180,28 @@ Must be one of:
         </label>
         <label data-endpoint="PUTapi-v1-admin-settings" style="display: none">
             <input type="radio" name="features.gamification"
+                   value="false"
+                   data-endpoint="PUTapi-v1-admin-settings"
+                   data-component="body"             >
+            <code>false</code>
+        </label>
+    <br>
+<p>Example: <code>false</code></p>
+                    </div>
+                                                                <div style="margin-left: 14px; clear: unset;">
+                        <b style="line-height: 2;"><code>public_risk_map</code></b>&nbsp;&nbsp;
+<small>boolean</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <label data-endpoint="PUTapi-v1-admin-settings" style="display: none">
+            <input type="radio" name="features.public_risk_map"
+                   value="true"
+                   data-endpoint="PUTapi-v1-admin-settings"
+                   data-component="body"             >
+            <code>true</code>
+        </label>
+        <label data-endpoint="PUTapi-v1-admin-settings" style="display: none">
+            <input type="radio" name="features.public_risk_map"
                    value="false"
                    data-endpoint="PUTapi-v1-admin-settings"
                    data-component="body"             >
@@ -7432,7 +7529,7 @@ Must be one of:
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
-    \"group\": \"map\"
+    \"group\": \"reports\"
 }"
 </code></pre></div>
 
@@ -7449,7 +7546,7 @@ const headers = {
 };
 
 let body = {
-    "group": "map"
+    "group": "reports"
 };
 
 fetch(url, {
@@ -7553,10 +7650,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="group"                data-endpoint="POSTapi-v1-admin-settings-reset"
-               value="map"
+               value="reports"
                data-component="body">
     <br>
-<p>Example: <code>map</code></p>
+<p>Example: <code>reports</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>branding</code></li> <li><code>appearance</code></li> <li><code>map</code></li> <li><code>navigation</code></li> <li><code>reports</code></li> <li><code>features</code></li> <li><code>announcement</code></li> <li><code>pagination</code></li> <li><code>theme</code></li> <li><code>notifications</code></li></ul>
         </div>
@@ -7580,7 +7677,7 @@ Must be one of:
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: multipart/form-data" \
     --header "Accept: application/json" \
-    --form "file=@C:\Users\Denver\AppData\Local\Temp\php77B7.tmp" </code></pre></div>
+    --form "file=@C:\Users\Denver\AppData\Local\Temp\php587D.tmp" </code></pre></div>
 
 
 <div class="javascript-example">
@@ -7714,7 +7811,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
                value=""
                data-component="body">
     <br>
-<p>Must be a file. Must be an image. Must not be greater than 2048 kilobytes. Example: <code>C:\Users\Denver\AppData\Local\Temp\php77B7.tmp</code></p>
+<p>Must be a file. Must be an image. Must not be greater than 2048 kilobytes. Example: <code>C:\Users\Denver\AppData\Local\Temp\php587D.tmp</code></p>
         </div>
         </form>
 
@@ -7861,7 +7958,9 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
     
 
-                                <h2 id="authentication-POSTapi-v1-auth-register">Register a community account and sign it in.</h2>
+                                <h2 id="authentication-POSTapi-v1-auth-register">Register a community account and sign it in. A link to confirm the
+email address is sent after the response, so a mail server outage
+cannot fail a registration that was already saved.</h2>
 
 <p>
 </p>
@@ -8082,7 +8181,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
     --data "{
     \"email\": \"gbailey@example.net\",
     \"password\": \"|]|{+-\",
-    \"remember\": false
+    \"remember\": true
 }"
 </code></pre></div>
 
@@ -8100,7 +8199,7 @@ const headers = {
 let body = {
     "email": "gbailey@example.net",
     "password": "|]|{+-",
-    "remember": false
+    "remember": true
 };
 
 fetch(url, {
@@ -8229,7 +8328,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>false</code></p>
+<p>Example: <code>true</code></p>
         </div>
         </form>
 
@@ -8359,6 +8458,442 @@ You can check the Dev Tools console for debugging information.</code></pre>
             </div>
                         </form>
 
+                    <h2 id="authentication-POSTapi-v1-auth-forgot-password">Email a six-digit code for choosing a new password. The answer is the
+same whether or not an account uses the address, and the email is
+sent after the response, so neither the message nor the timing
+reveals who has an account. Asking again within a minute does not
+send another code.</h2>
+
+<p>
+</p>
+
+
+
+<span id="example-requests-POSTapi-v1-auth-forgot-password">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request POST \
+    "http://localhost:8000/api/v1/auth/forgot-password" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json" \
+    --data "{
+    \"email\": \"gbailey@example.net\"
+}"
+</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/auth/forgot-password"
+);
+
+const headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+let body = {
+    "email": "gbailey@example.net"
+};
+
+fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-POSTapi-v1-auth-forgot-password">
+</span>
+<span id="execution-results-POSTapi-v1-auth-forgot-password" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-POSTapi-v1-auth-forgot-password"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-POSTapi-v1-auth-forgot-password"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-POSTapi-v1-auth-forgot-password" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-POSTapi-v1-auth-forgot-password">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-POSTapi-v1-auth-forgot-password" data-method="POST"
+      data-path="api/v1/auth/forgot-password"
+      data-authed="0"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('POSTapi-v1-auth-forgot-password', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-POSTapi-v1-auth-forgot-password"
+                    onclick="tryItOut('POSTapi-v1-auth-forgot-password');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-POSTapi-v1-auth-forgot-password"
+                    onclick="cancelTryOut('POSTapi-v1-auth-forgot-password');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-POSTapi-v1-auth-forgot-password"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-black">POST</small>
+            <b><code>api/v1/auth/forgot-password</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="POSTapi-v1-auth-forgot-password"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="POSTapi-v1-auth-forgot-password"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
+        <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>email</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="email"                data-endpoint="POSTapi-v1-auth-forgot-password"
+               value="gbailey@example.net"
+               data-component="body">
+    <br>
+<p>Must be a valid email address. Must not be greater than 255 characters. Example: <code>gbailey@example.net</code></p>
+        </div>
+        </form>
+
+                    <h2 id="authentication-POSTapi-v1-auth-reset-password">Choose a new password with the emailed code. A code allows five
+guesses and works for 60 minutes. Every other session of the account
+is signed out; the user then signs in with the new password.</h2>
+
+<p>
+</p>
+
+
+
+<span id="example-requests-POSTapi-v1-auth-reset-password">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request POST \
+    "http://localhost:8000/api/v1/auth/reset-password" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json" \
+    --data "{
+    \"email\": \"gbailey@example.net\",
+    \"code\": \"482913\",
+    \"password\": \"architecto\"
+}"
+</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/auth/reset-password"
+);
+
+const headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+let body = {
+    "email": "gbailey@example.net",
+    "code": "482913",
+    "password": "architecto"
+};
+
+fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-POSTapi-v1-auth-reset-password">
+</span>
+<span id="execution-results-POSTapi-v1-auth-reset-password" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-POSTapi-v1-auth-reset-password"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-POSTapi-v1-auth-reset-password"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-POSTapi-v1-auth-reset-password" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-POSTapi-v1-auth-reset-password">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-POSTapi-v1-auth-reset-password" data-method="POST"
+      data-path="api/v1/auth/reset-password"
+      data-authed="0"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('POSTapi-v1-auth-reset-password', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-POSTapi-v1-auth-reset-password"
+                    onclick="tryItOut('POSTapi-v1-auth-reset-password');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-POSTapi-v1-auth-reset-password"
+                    onclick="cancelTryOut('POSTapi-v1-auth-reset-password');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-POSTapi-v1-auth-reset-password"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-black">POST</small>
+            <b><code>api/v1/auth/reset-password</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="POSTapi-v1-auth-reset-password"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="POSTapi-v1-auth-reset-password"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
+        <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>email</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="email"                data-endpoint="POSTapi-v1-auth-reset-password"
+               value="gbailey@example.net"
+               data-component="body">
+    <br>
+<p>Must be a valid email address. Must not be greater than 255 characters. Example: <code>gbailey@example.net</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>code</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="code"                data-endpoint="POSTapi-v1-auth-reset-password"
+               value="482913"
+               data-component="body">
+    <br>
+<p>The six-digit code from the password reset email. Must be 6 digits. Example: <code>482913</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>password</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="password"                data-endpoint="POSTapi-v1-auth-reset-password"
+               value="architecto"
+               data-component="body">
+    <br>
+<p>Example: <code>architecto</code></p>
+        </div>
+        </form>
+
+                    <h2 id="authentication-POSTapi-v1-auth-email-verify--id---hash-">Confirm an email address with the signed link from the verification
+email. Works without signing in, so the link can be opened on another
+device; verifying twice is harmless.</h2>
+
+<p>
+</p>
+
+
+
+<span id="example-requests-POSTapi-v1-auth-email-verify--id---hash-">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request POST \
+    "http://localhost:8000/api/v1/auth/email/verify/564/architecto" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json"</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/auth/email/verify/564/architecto"
+);
+
+const headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+
+fetch(url, {
+    method: "POST",
+    headers,
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-POSTapi-v1-auth-email-verify--id---hash-">
+</span>
+<span id="execution-results-POSTapi-v1-auth-email-verify--id---hash-" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-POSTapi-v1-auth-email-verify--id---hash-"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-POSTapi-v1-auth-email-verify--id---hash-"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-POSTapi-v1-auth-email-verify--id---hash-" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-POSTapi-v1-auth-email-verify--id---hash-">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-POSTapi-v1-auth-email-verify--id---hash-" data-method="POST"
+      data-path="api/v1/auth/email/verify/{id}/{hash}"
+      data-authed="0"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('POSTapi-v1-auth-email-verify--id---hash-', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-POSTapi-v1-auth-email-verify--id---hash-"
+                    onclick="tryItOut('POSTapi-v1-auth-email-verify--id---hash-');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-POSTapi-v1-auth-email-verify--id---hash-"
+                    onclick="cancelTryOut('POSTapi-v1-auth-email-verify--id---hash-');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-POSTapi-v1-auth-email-verify--id---hash-"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-black">POST</small>
+            <b><code>api/v1/auth/email/verify/{id}/{hash}</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="POSTapi-v1-auth-email-verify--id---hash-"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="POSTapi-v1-auth-email-verify--id---hash-"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                        <h4 class="fancy-heading-panel"><b>URL Parameters</b></h4>
+                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>id</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="id"                data-endpoint="POSTapi-v1-auth-email-verify--id---hash-"
+               value="564"
+               data-component="url">
+    <br>
+<p>The ID of the verify. Example: <code>564</code></p>
+            </div>
+                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>hash</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="hash"                data-endpoint="POSTapi-v1-auth-email-verify--id---hash-"
+               value="architecto"
+               data-component="url">
+    <br>
+<p>Example: <code>architecto</code></p>
+            </div>
+                    </form>
+
                     <h2 id="authentication-GETapi-v1-auth-me">GET api/v1/auth/me</h2>
 
 <p>
@@ -8478,6 +9013,132 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="Accept"                data-endpoint="GETapi-v1-auth-me"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                        </form>
+
+                    <h2 id="authentication-POSTapi-v1-auth-email-verification-notification">Email a new verification link to the signed-in user.</h2>
+
+<p>
+<small class="badge badge-darkred">requires authentication</small>
+</p>
+
+
+
+<span id="example-requests-POSTapi-v1-auth-email-verification-notification">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request POST \
+    "http://localhost:8000/api/v1/auth/email/verification-notification" \
+    --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json"</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/auth/email/verification-notification"
+);
+
+const headers = {
+    "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+
+fetch(url, {
+    method: "POST",
+    headers,
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-POSTapi-v1-auth-email-verification-notification">
+</span>
+<span id="execution-results-POSTapi-v1-auth-email-verification-notification" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-POSTapi-v1-auth-email-verification-notification"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-POSTapi-v1-auth-email-verification-notification"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-POSTapi-v1-auth-email-verification-notification" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-POSTapi-v1-auth-email-verification-notification">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-POSTapi-v1-auth-email-verification-notification" data-method="POST"
+      data-path="api/v1/auth/email/verification-notification"
+      data-authed="1"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('POSTapi-v1-auth-email-verification-notification', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-POSTapi-v1-auth-email-verification-notification"
+                    onclick="tryItOut('POSTapi-v1-auth-email-verification-notification');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-POSTapi-v1-auth-email-verification-notification"
+                    onclick="cancelTryOut('POSTapi-v1-auth-email-verification-notification');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-POSTapi-v1-auth-email-verification-notification"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-black">POST</small>
+            <b><code>api/v1/auth/email/verification-notification</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>X-XSRF-TOKEN</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="X-XSRF-TOKEN" class="auth-value"               data-endpoint="POSTapi-v1-auth-email-verification-notification"
+               value="{XSRF-TOKEN cookie value}"
+               data-component="header">
+    <br>
+<p>Example: <code>{XSRF-TOKEN cookie value}</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="POSTapi-v1-auth-email-verification-notification"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="POSTapi-v1-auth-email-verification-notification"
                value="application/json"
                data-component="header">
     <br>
@@ -8748,8 +9409,8 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"title\": \"b\",
     \"description\": \"Et animi quos velit et fugiat.\",
     \"instructions\": \"d\",
-    \"type\": \"time_bound_mission\",
-    \"scope\": \"barangay\",
+    \"type\": \"verified_reporting\",
+    \"scope\": \"platform\",
     \"municipality_id\": 16,
     \"barangay_ids\": [
         16
@@ -8757,10 +9418,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"category_ids\": [
         16
     ],
-    \"starts_at\": \"2026-11-01T16:11:20\",
-    \"ends_at\": \"2052-11-25\",
-    \"requires_enrollment\": true,
-    \"metric\": \"verified_reports\",
+    \"starts_at\": \"2026-11-05T06:27:26\",
+    \"ends_at\": \"2052-11-28\",
+    \"requires_enrollment\": false,
+    \"metric\": \"verified_reports_with_evidence\",
     \"target_value\": 22,
     \"scoring_method\": \"ranked_barangay\",
     \"reward_points\": 7,
@@ -8786,8 +9447,8 @@ let body = {
     "title": "b",
     "description": "Et animi quos velit et fugiat.",
     "instructions": "d",
-    "type": "time_bound_mission",
-    "scope": "barangay",
+    "type": "verified_reporting",
+    "scope": "platform",
     "municipality_id": 16,
     "barangay_ids": [
         16
@@ -8795,10 +9456,10 @@ let body = {
     "category_ids": [
         16
     ],
-    "starts_at": "2026-11-01T16:11:20",
-    "ends_at": "2052-11-25",
-    "requires_enrollment": true,
-    "metric": "verified_reports",
+    "starts_at": "2026-11-05T06:27:26",
+    "ends_at": "2052-11-28",
+    "requires_enrollment": false,
+    "metric": "verified_reports_with_evidence",
     "target_value": 22,
     "scoring_method": "ranked_barangay",
     "reward_points": 7,
@@ -8944,10 +9605,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="type"                data-endpoint="POSTapi-v1-manage-challenges"
-               value="time_bound_mission"
+               value="verified_reporting"
                data-component="body">
     <br>
-<p>Example: <code>time_bound_mission</code></p>
+<p>Example: <code>verified_reporting</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>verified_reporting</code></li> <li><code>community_participation</code></li> <li><code>barangay_eco</code></li> <li><code>time_bound_mission</code></li> <li><code>custom</code></li></ul>
         </div>
@@ -8958,10 +9619,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="scope"                data-endpoint="POSTapi-v1-manage-challenges"
-               value="barangay"
+               value="platform"
                data-component="body">
     <br>
-<p>Example: <code>barangay</code></p>
+<p>Example: <code>platform</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>platform</code></li> <li><code>municipality</code></li> <li><code>barangay</code></li></ul>
         </div>
@@ -9012,10 +9673,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="starts_at"                data-endpoint="POSTapi-v1-manage-challenges"
-               value="2026-11-01T16:11:20"
+               value="2026-11-05T06:27:26"
                data-component="body">
     <br>
-<p>Must be a valid date. Example: <code>2026-11-01T16:11:20</code></p>
+<p>Must be a valid date. Example: <code>2026-11-05T06:27:26</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>ends_at</code></b>&nbsp;&nbsp;
@@ -9024,10 +9685,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="ends_at"                data-endpoint="POSTapi-v1-manage-challenges"
-               value="2052-11-25"
+               value="2052-11-28"
                data-component="body">
     <br>
-<p>Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>. Example: <code>2052-11-25</code></p>
+<p>Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>. Example: <code>2052-11-28</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>requires_enrollment</code></b>&nbsp;&nbsp;
@@ -9049,7 +9710,7 @@ Must be one of:
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>metric</code></b>&nbsp;&nbsp;
@@ -9058,10 +9719,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="metric"                data-endpoint="POSTapi-v1-manage-challenges"
-               value="verified_reports"
+               value="verified_reports_with_evidence"
                data-component="body">
     <br>
-<p>Example: <code>verified_reports</code></p>
+<p>Example: <code>verified_reports_with_evidence</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>verified_reports</code></li> <li><code>verified_reports_with_evidence</code></li> <li><code>resolved_reports</code></li> <li><code>distinct_categories</code></li></ul>
         </div>
@@ -9155,7 +9816,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/manage/challenges/16" \
+    --get "http://localhost:8000/api/v1/manage/challenges/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -9163,7 +9824,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/manage/challenges/16"
+    "http://localhost:8000/api/v1/manage/challenges/1"
 );
 
 const headers = {
@@ -9273,10 +9934,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="GETapi-v1-manage-challenges--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -9294,7 +9955,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request PUT \
-    "http://localhost:8000/api/v1/manage/challenges/16" \
+    "http://localhost:8000/api/v1/manage/challenges/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -9302,8 +9963,8 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"title\": \"b\",
     \"description\": \"Et animi quos velit et fugiat.\",
     \"instructions\": \"d\",
-    \"type\": \"verified_reporting\",
-    \"scope\": \"municipality\",
+    \"type\": \"community_participation\",
+    \"scope\": \"platform\",
     \"municipality_id\": 16,
     \"barangay_ids\": [
         16
@@ -9311,10 +9972,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"category_ids\": [
         16
     ],
-    \"starts_at\": \"2026-11-01T16:11:20\",
-    \"ends_at\": \"2052-11-24\",
+    \"starts_at\": \"2026-11-05T06:27:26\",
+    \"ends_at\": \"2052-11-28\",
     \"requires_enrollment\": false,
-    \"metric\": \"verified_reports\",
+    \"metric\": \"resolved_reports\",
     \"target_value\": 22,
     \"scoring_method\": \"ranked_individual\",
     \"reward_points\": 7,
@@ -9327,7 +9988,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/manage/challenges/16"
+    "http://localhost:8000/api/v1/manage/challenges/1"
 );
 
 const headers = {
@@ -9340,8 +10001,8 @@ let body = {
     "title": "b",
     "description": "Et animi quos velit et fugiat.",
     "instructions": "d",
-    "type": "verified_reporting",
-    "scope": "municipality",
+    "type": "community_participation",
+    "scope": "platform",
     "municipality_id": 16,
     "barangay_ids": [
         16
@@ -9349,10 +10010,10 @@ let body = {
     "category_ids": [
         16
     ],
-    "starts_at": "2026-11-01T16:11:20",
-    "ends_at": "2052-11-24",
+    "starts_at": "2026-11-05T06:27:26",
+    "ends_at": "2052-11-28",
     "requires_enrollment": false,
-    "metric": "verified_reports",
+    "metric": "resolved_reports",
     "target_value": 22,
     "scoring_method": "ranked_individual",
     "reward_points": 7,
@@ -9462,10 +10123,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="PUTapi-v1-manage-challenges--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -9511,10 +10172,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="type"                data-endpoint="PUTapi-v1-manage-challenges--id-"
-               value="verified_reporting"
+               value="community_participation"
                data-component="body">
     <br>
-<p>Example: <code>verified_reporting</code></p>
+<p>Example: <code>community_participation</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>verified_reporting</code></li> <li><code>community_participation</code></li> <li><code>barangay_eco</code></li> <li><code>time_bound_mission</code></li> <li><code>custom</code></li></ul>
         </div>
@@ -9525,10 +10186,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="scope"                data-endpoint="PUTapi-v1-manage-challenges--id-"
-               value="municipality"
+               value="platform"
                data-component="body">
     <br>
-<p>Example: <code>municipality</code></p>
+<p>Example: <code>platform</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>platform</code></li> <li><code>municipality</code></li> <li><code>barangay</code></li></ul>
         </div>
@@ -9579,10 +10240,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="starts_at"                data-endpoint="PUTapi-v1-manage-challenges--id-"
-               value="2026-11-01T16:11:20"
+               value="2026-11-05T06:27:26"
                data-component="body">
     <br>
-<p>Must be a valid date. Example: <code>2026-11-01T16:11:20</code></p>
+<p>Must be a valid date. Example: <code>2026-11-05T06:27:26</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>ends_at</code></b>&nbsp;&nbsp;
@@ -9591,10 +10252,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="ends_at"                data-endpoint="PUTapi-v1-manage-challenges--id-"
-               value="2052-11-24"
+               value="2052-11-28"
                data-component="body">
     <br>
-<p>Must be a valid date. Must be a date after <code>starts_at</code>. Example: <code>2052-11-24</code></p>
+<p>Must be a valid date. Must be a date after <code>starts_at</code>. Example: <code>2052-11-28</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>requires_enrollment</code></b>&nbsp;&nbsp;
@@ -9625,10 +10286,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="metric"                data-endpoint="PUTapi-v1-manage-challenges--id-"
-               value="verified_reports"
+               value="resolved_reports"
                data-component="body">
     <br>
-<p>Example: <code>verified_reports</code></p>
+<p>Example: <code>resolved_reports</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>verified_reports</code></li> <li><code>verified_reports_with_evidence</code></li> <li><code>resolved_reports</code></li> <li><code>distinct_categories</code></li></ul>
         </div>
@@ -9722,19 +10383,19 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/manage/challenges/16/transitions" \
+    "http://localhost:8000/api/v1/manage/challenges/1/transitions" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
-    \"action\": \"publish\"
+    \"action\": \"pause\"
 }"
 </code></pre></div>
 
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/manage/challenges/16/transitions"
+    "http://localhost:8000/api/v1/manage/challenges/1/transitions"
 );
 
 const headers = {
@@ -9744,7 +10405,7 @@ const headers = {
 };
 
 let body = {
-    "action": "publish"
+    "action": "pause"
 };
 
 fetch(url, {
@@ -9848,10 +10509,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="challenge_id"                data-endpoint="POSTapi-v1-manage-challenges--challenge_id--transitions"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -9861,10 +10522,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="action"                data-endpoint="POSTapi-v1-manage-challenges--challenge_id--transitions"
-               value="publish"
+               value="pause"
                data-component="body">
     <br>
-<p>Example: <code>publish</code></p>
+<p>Example: <code>pause</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>publish</code></li> <li><code>unpublish</code></li> <li><code>start</code></li> <li><code>pause</code></li> <li><code>resume</code></li> <li><code>complete</code></li> <li><code>archive</code></li></ul>
         </div>
@@ -9884,7 +10545,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/manage/challenges/16/duplicate" \
+    "http://localhost:8000/api/v1/manage/challenges/1/duplicate" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -9892,7 +10553,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/manage/challenges/16/duplicate"
+    "http://localhost:8000/api/v1/manage/challenges/1/duplicate"
 );
 
 const headers = {
@@ -10002,10 +10663,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="challenge_id"                data-endpoint="POSTapi-v1-manage-challenges--challenge_id--duplicate"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -10023,7 +10684,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/manage/challenges/16/participants" \
+    --get "http://localhost:8000/api/v1/manage/challenges/1/participants" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -10035,7 +10696,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/manage/challenges/16/participants"
+    "http://localhost:8000/api/v1/manage/challenges/1/participants"
 );
 
 const headers = {
@@ -10149,10 +10810,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="challenge_id"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--participants"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -10169,7 +10830,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
         </div>
         </form>
 
-                    <h2 id="challenge-management-GETapi-v1-manage-challenges--challenge_id--revisions">GET api/v1/manage/challenges/{challenge_id}/revisions</h2>
+                    <h2 id="challenge-management-GETapi-v1-manage-challenges--challenge_id--revisions">Revision history, newest first, including the completion snapshot.</h2>
 
 <p>
 <small class="badge badge-darkred">requires authentication</small>
@@ -10183,7 +10844,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/manage/challenges/16/revisions" \
+    --get "http://localhost:8000/api/v1/manage/challenges/1/revisions?per_page=10&amp;page=1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -10191,8 +10852,15 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/manage/challenges/16/revisions"
+    "http://localhost:8000/api/v1/manage/challenges/1/revisions"
 );
+
+const params = {
+    "per_page": "10",
+    "page": "1",
+};
+Object.keys(params)
+    .forEach(key =&gt; url.searchParams.append(key, params[key]));
 
 const headers = {
     "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
@@ -10301,14 +10969,40 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="challenge_id"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--revisions"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
-                    </form>
+                        <h4 class="fancy-heading-panel"><b>Query Parameters</b></h4>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>per_page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="per_page"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--revisions"
+               value="10"
+               data-component="query">
+    <br>
+<p>Revisions per page, 1 to 50. Defaults to 10. Example: <code>10</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="page"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--revisions"
+               value="1"
+               data-component="query">
+    <br>
+<p>Page of revisions. Example: <code>1</code></p>
+            </div>
+                </form>
 
-                    <h2 id="challenge-management-GETapi-v1-manage-challenges--challenge_id--rewards">GET api/v1/manage/challenges/{challenge_id}/rewards</h2>
+                    <h2 id="challenge-management-GETapi-v1-manage-challenges--challenge_id--rewards">EcoPoints and badges issued by the challenge. The two lists page
+independently (`points_page`, `badges_page`); the totals cover all of them.</h2>
 
 <p>
 <small class="badge badge-darkred">requires authentication</small>
@@ -10322,7 +11016,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/manage/challenges/16/rewards" \
+    --get "http://localhost:8000/api/v1/manage/challenges/1/rewards?points_page=1&amp;badges_page=1&amp;per_page=10" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -10330,8 +11024,16 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/manage/challenges/16/rewards"
+    "http://localhost:8000/api/v1/manage/challenges/1/rewards"
 );
+
+const params = {
+    "points_page": "1",
+    "badges_page": "1",
+    "per_page": "10",
+};
+Object.keys(params)
+    .forEach(key =&gt; url.searchParams.append(key, params[key]));
 
 const headers = {
     "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
@@ -10440,12 +11142,49 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="challenge_id"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--rewards"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
-                    </form>
+                        <h4 class="fancy-heading-panel"><b>Query Parameters</b></h4>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>points_page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="points_page"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--rewards"
+               value="1"
+               data-component="query">
+    <br>
+<p>Page of point rewards. Example: <code>1</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>badges_page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="badges_page"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--rewards"
+               value="1"
+               data-component="query">
+    <br>
+<p>Page of badge awards. Example: <code>1</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>per_page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="per_page"                data-endpoint="GETapi-v1-manage-challenges--challenge_id--rewards"
+               value="10"
+               data-component="query">
+    <br>
+<p>Entries per page for both lists, 1 to 50. Defaults to 10. Example: <code>10</code></p>
+            </div>
+                </form>
 
                 <h1 id="challenges">Challenges</h1>
 
@@ -10470,7 +11209,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
-    \"type\": \"verified_reporting\",
+    \"type\": \"time_bound_mission\",
     \"per_page\": 1
 }"
 </code></pre></div>
@@ -10488,7 +11227,7 @@ const headers = {
 };
 
 let body = {
-    "type": "verified_reporting",
+    "type": "time_bound_mission",
     "per_page": 1
 };
 
@@ -10605,10 +11344,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="type"                data-endpoint="GETapi-v1-challenges"
-               value="verified_reporting"
+               value="time_bound_mission"
                data-component="body">
     <br>
-<p>Example: <code>verified_reporting</code></p>
+<p>Example: <code>time_bound_mission</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>verified_reporting</code></li> <li><code>community_participation</code></li> <li><code>barangay_eco</code></li> <li><code>time_bound_mission</code></li> <li><code>custom</code></li></ul>
         </div>
@@ -10640,7 +11379,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/challenges/16" \
+    --get "http://localhost:8000/api/v1/challenges/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -10648,7 +11387,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/challenges/16"
+    "http://localhost:8000/api/v1/challenges/1"
 );
 
 const headers = {
@@ -10758,10 +11497,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="GETapi-v1-challenges--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -10779,7 +11518,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/challenges/16/participation" \
+    "http://localhost:8000/api/v1/challenges/1/participation" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -10787,7 +11526,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/challenges/16/participation"
+    "http://localhost:8000/api/v1/challenges/1/participation"
 );
 
 const headers = {
@@ -10897,10 +11636,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="challenge_id"                data-endpoint="POSTapi-v1-challenges--challenge_id--participation"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -10918,7 +11657,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request DELETE \
-    "http://localhost:8000/api/v1/challenges/16/participation" \
+    "http://localhost:8000/api/v1/challenges/1/participation" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -10926,7 +11665,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/challenges/16/participation"
+    "http://localhost:8000/api/v1/challenges/1/participation"
 );
 
 const headers = {
@@ -11036,10 +11775,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="challenge_id"                data-endpoint="DELETEapi-v1-challenges--challenge_id--participation"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the challenge. Example: <code>16</code></p>
+<p>The ID of the challenge. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -11171,14 +11910,14 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/municipalities/16/barangays" \
+    --get "http://localhost:8000/api/v1/municipalities/1/barangays" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
 
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/municipalities/16/barangays"
+    "http://localhost:8000/api/v1/municipalities/1/barangays"
 );
 
 const headers = {
@@ -11275,10 +12014,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="municipality_id"                data-endpoint="GETapi-v1-municipalities--municipality_id--barangays"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -11652,8 +12391,8 @@ administrators. Contains no reporter information or internal notes.</p>
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
-    \"from\": \"2026-11-01T16:11:19\",
-    \"to\": \"2052-11-24\"
+    \"from\": \"2026-11-05T06:27:25\",
+    \"to\": \"2052-11-28\"
 }"
 </code></pre></div>
 
@@ -11670,8 +12409,8 @@ const headers = {
 };
 
 let body = {
-    "from": "2026-11-01T16:11:19",
-    "to": "2052-11-24"
+    "from": "2026-11-05T06:27:25",
+    "to": "2052-11-28"
 };
 
 fetch(url, {
@@ -11775,10 +12514,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="from"                data-endpoint="GETapi-v1-district-overview"
-               value="2026-11-01T16:11:19"
+               value="2026-11-05T06:27:25"
                data-component="body">
     <br>
-<p>Must be a valid date. Example: <code>2026-11-01T16:11:19</code></p>
+<p>Must be a valid date. Example: <code>2026-11-05T06:27:25</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>to</code></b>&nbsp;&nbsp;
@@ -11787,10 +12526,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="to"                data-endpoint="GETapi-v1-district-overview"
-               value="2052-11-24"
+               value="2052-11-28"
                data-component="body">
     <br>
-<p>Must be a valid date. Must be a date after or equal to <code>from</code>. Example: <code>2052-11-24</code></p>
+<p>Must be a valid date. Must be a date after or equal to <code>from</code>. Example: <code>2052-11-28</code></p>
         </div>
         </form>
 
@@ -12197,7 +12936,8 @@ You can check the Dev Tools console for debugging information.</code></pre>
             </div>
                         </form>
 
-                    <h2 id="ecopoints-and-badges-GETapi-v1-leaderboard">Individual or barangay leaderboard for one municipality.</h2>
+                    <h2 id="ecopoints-and-badges-GETapi-v1-leaderboard">Individual or barangay leaderboard for one municipality, one page of
+ranks at a time. `data.me` is the viewer&#039;s own rank on any page.</h2>
 
 <p>
 <small class="badge badge-darkred">requires authentication</small>
@@ -12211,14 +12951,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/leaderboard" \
+    --get "http://localhost:8000/api/v1/leaderboard?type=barangay&amp;period=all&amp;municipality_id=1&amp;page=2&amp;per_page=10" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
-    --header "Accept: application/json" \
-    --data "{
-    \"municipality_id\": 16
-}"
-</code></pre></div>
+    --header "Accept: application/json"</code></pre></div>
 
 
 <div class="javascript-example">
@@ -12226,20 +12962,26 @@ You can check the Dev Tools console for debugging information.</code></pre>
     "http://localhost:8000/api/v1/leaderboard"
 );
 
+const params = {
+    "type": "barangay",
+    "period": "all",
+    "municipality_id": "1",
+    "page": "2",
+    "per_page": "10",
+};
+Object.keys(params)
+    .forEach(key =&gt; url.searchParams.append(key, params[key]));
+
 const headers = {
     "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
     "Content-Type": "application/json",
     "Accept": "application/json",
 };
 
-let body = {
-    "municipality_id": 16
-};
 
 fetch(url, {
     method: "GET",
     headers,
-    body: JSON.stringify(body),
 }).then(response =&gt; response.json());</code></pre></div>
 
 </span>
@@ -12329,44 +13071,68 @@ You can check the Dev Tools console for debugging information.</code></pre>
     <br>
 <p>Example: <code>application/json</code></p>
             </div>
-                                <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
-        <div style=" padding-left: 28px;  clear: unset;">
-            <b style="line-height: 2;"><code>type</code></b>&nbsp;&nbsp;
+                            <h4 class="fancy-heading-panel"><b>Query Parameters</b></h4>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>type</code></b>&nbsp;&nbsp;
 <small>string</small>&nbsp;
 <i>optional</i> &nbsp;
  &nbsp;
                 <input type="text" style="display: none"
                               name="type"                data-endpoint="GETapi-v1-leaderboard"
-               value=""
-               data-component="body">
+               value="barangay"
+               data-component="query">
     <br>
-
-        </div>
-                <div style=" padding-left: 28px;  clear: unset;">
-            <b style="line-height: 2;"><code>period</code></b>&nbsp;&nbsp;
+<p><code>individual</code> or <code>barangay</code>. Defaults to individual. Example: <code>barangay</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>period</code></b>&nbsp;&nbsp;
 <small>string</small>&nbsp;
 <i>optional</i> &nbsp;
  &nbsp;
                 <input type="text" style="display: none"
                               name="period"                data-endpoint="GETapi-v1-leaderboard"
-               value=""
-               data-component="body">
+               value="all"
+               data-component="query">
     <br>
-
-        </div>
-                <div style=" padding-left: 28px;  clear: unset;">
-            <b style="line-height: 2;"><code>municipality_id</code></b>&nbsp;&nbsp;
+<p><code>week</code>, <code>month</code>, <code>year</code>, or <code>all</code>. Defaults to month. Example: <code>all</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>municipality_id</code></b>&nbsp;&nbsp;
 <small>integer</small>&nbsp;
 <i>optional</i> &nbsp;
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="municipality_id"                data-endpoint="GETapi-v1-leaderboard"
-               value="16"
-               data-component="body">
+               value="1"
+               data-component="query">
     <br>
-<p>Example: <code>16</code></p>
-        </div>
-        </form>
+<p>An active municipality. Defaults to the user's own. Example: <code>1</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="page"                data-endpoint="GETapi-v1-leaderboard"
+               value="2"
+               data-component="query">
+    <br>
+<p>Page of ranks. Example: <code>2</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>per_page</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="per_page"                data-endpoint="GETapi-v1-leaderboard"
+               value="10"
+               data-component="query">
+    <br>
+<p>Ranks per page, 1 to 50. Defaults to 10. Example: <code>10</code></p>
+            </div>
+                </form>
 
                 <h1 id="endpoints">Endpoints</h1>
 
@@ -12828,7 +13594,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/menro/concerns/16" \
+    --get "http://localhost:8000/api/v1/menro/concerns/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -12836,7 +13602,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16"
+    "http://localhost:8000/api/v1/menro/concerns/1"
 );
 
 const headers = {
@@ -12946,10 +13712,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="GETapi-v1-menro-concerns--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -12967,7 +13733,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request PATCH \
-    "http://localhost:8000/api/v1/menro/concerns/16" \
+    "http://localhost:8000/api/v1/menro/concerns/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -12979,7 +13745,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16"
+    "http://localhost:8000/api/v1/menro/concerns/1"
 );
 
 const headers = {
@@ -13093,10 +13859,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="PATCHapi-v1-menro-concerns--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -13129,7 +13895,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/menro/concerns/16/route" \
+    --get "http://localhost:8000/api/v1/menro/concerns/1/route" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -13142,7 +13908,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16/route"
+    "http://localhost:8000/api/v1/menro/concerns/1/route"
 );
 
 const headers = {
@@ -13257,10 +14023,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="concern_id"                data-endpoint="GETapi-v1-menro-concerns--concern_id--route"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -13315,12 +14081,12 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/menro/concerns/16/transitions" \
+    "http://localhost:8000/api/v1/menro/concerns/1/transitions" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
-    \"status\": \"verified\",
+    \"status\": \"in_progress\",
     \"note\": \"b\",
     \"internal_note\": \"n\",
     \"duplicate_of_id\": 16
@@ -13330,7 +14096,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16/transitions"
+    "http://localhost:8000/api/v1/menro/concerns/1/transitions"
 );
 
 const headers = {
@@ -13340,7 +14106,7 @@ const headers = {
 };
 
 let body = {
-    "status": "verified",
+    "status": "in_progress",
     "note": "b",
     "internal_note": "n",
     "duplicate_of_id": 16
@@ -13447,10 +14213,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="concern_id"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--transitions"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -13460,10 +14226,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="status"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--transitions"
-               value="verified"
+               value="in_progress"
                data-component="body">
     <br>
-<p>Example: <code>verified</code></p>
+<p>Example: <code>in_progress</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>under_verification</code></li> <li><code>verified</code></li> <li><code>rejected</code></li> <li><code>duplicate</code></li> <li><code>in_progress</code></li></ul>
         </div>
@@ -13519,13 +14285,13 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/menro/concerns/16/assignments" \
+    "http://localhost:8000/api/v1/menro/concerns/1/assignments" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
     \"assigned_to_id\": 16,
-    \"target_date\": \"2052-11-24\",
+    \"target_date\": \"2052-11-28\",
     \"note\": \"n\"
 }"
 </code></pre></div>
@@ -13533,7 +14299,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16/assignments"
+    "http://localhost:8000/api/v1/menro/concerns/1/assignments"
 );
 
 const headers = {
@@ -13544,7 +14310,7 @@ const headers = {
 
 let body = {
     "assigned_to_id": 16,
-    "target_date": "2052-11-24",
+    "target_date": "2052-11-28",
     "note": "n"
 };
 
@@ -13649,10 +14415,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="concern_id"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--assignments"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -13674,10 +14440,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="target_date"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--assignments"
-               value="2052-11-24"
+               value="2052-11-28"
                data-component="body">
     <br>
-<p>Must be a valid date. Must be a date after or equal to <code>today</code>. Example: <code>2052-11-24</code></p>
+<p>Must be a valid date. Must be a date after or equal to <code>today</code>. Example: <code>2052-11-28</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>note</code></b>&nbsp;&nbsp;
@@ -13707,19 +14473,19 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/menro/concerns/16/responses" \
+    "http://localhost:8000/api/v1/menro/concerns/1/responses" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: multipart/form-data" \
     --header "Accept: application/json" \
     --form "notes=b"\
-    --form "visibility=public"\
-    --form "start_work=1"\
-    --form "photos[]=@C:\Users\Denver\AppData\Local\Temp\php7807.tmp" </code></pre></div>
+    --form "visibility=internal"\
+    --form "start_work="\
+    --form "photos[]=@C:\Users\Denver\AppData\Local\Temp\php5969.tmp" </code></pre></div>
 
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16/responses"
+    "http://localhost:8000/api/v1/menro/concerns/1/responses"
 );
 
 const headers = {
@@ -13730,8 +14496,8 @@ const headers = {
 
 const body = new FormData();
 body.append('notes', 'b');
-body.append('visibility', 'public');
-body.append('start_work', '1');
+body.append('visibility', 'internal');
+body.append('start_work', '');
 body.append('photos[]', document.querySelector('input[name="photos[]"]').files[0]);
 
 fetch(url, {
@@ -13835,10 +14601,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="concern_id"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--responses"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -13860,10 +14626,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="visibility"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--responses"
-               value="public"
+               value="internal"
                data-component="body">
     <br>
-<p>Example: <code>public</code></p>
+<p>Example: <code>internal</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>public</code></li> <li><code>internal</code></li></ul>
         </div>
@@ -13887,7 +14653,7 @@ Must be one of:
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>true</code></p>
+<p>Example: <code>false</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>photos</code></b>&nbsp;&nbsp;
@@ -13919,19 +14685,19 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/menro/concerns/16/resolution" \
+    "http://localhost:8000/api/v1/menro/concerns/1/resolution" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: multipart/form-data" \
     --header "Accept: application/json" \
     --form "description=Eius et animi quos velit et."\
     --form "evidence_confirmed=1"\
     --form "location_confirmed=1"\
-    --form "photos[]=@C:\Users\Denver\AppData\Local\Temp\php7817.tmp" </code></pre></div>
+    --form "photos[]=@C:\Users\Denver\AppData\Local\Temp\php596A.tmp" </code></pre></div>
 
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16/resolution"
+    "http://localhost:8000/api/v1/menro/concerns/1/resolution"
 );
 
 const headers = {
@@ -14047,10 +14813,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="concern_id"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--resolution"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -14139,7 +14905,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request POST \
-    "http://localhost:8000/api/v1/menro/concerns/16/reopen" \
+    "http://localhost:8000/api/v1/menro/concerns/1/reopen" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
@@ -14151,7 +14917,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/menro/concerns/16/reopen"
+    "http://localhost:8000/api/v1/menro/concerns/1/reopen"
 );
 
 const headers = {
@@ -14265,10 +15031,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="concern_id"                data-endpoint="POSTapi-v1-menro-concerns--concern_id--reopen"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                             <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
         <div style=" padding-left: 28px;  clear: unset;">
@@ -15075,8 +15841,8 @@ You can check the Dev Tools console for debugging information.</code></pre>
     --header "Accept: application/json" \
     --data "{
     \"municipality_id\": 16,
-    \"from\": \"2026-11-01T16:11:20\",
-    \"to\": \"2052-11-24\",
+    \"from\": \"2026-11-05T06:27:26\",
+    \"to\": \"2052-11-28\",
     \"category_id\": 16,
     \"barangay_id\": 16
 }"
@@ -15096,8 +15862,8 @@ const headers = {
 
 let body = {
     "municipality_id": 16,
-    "from": "2026-11-01T16:11:20",
-    "to": "2052-11-24",
+    "from": "2026-11-05T06:27:26",
+    "to": "2052-11-28",
     "category_id": 16,
     "barangay_id": 16
 };
@@ -15215,10 +15981,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="from"                data-endpoint="GETapi-v1-menro-analytics"
-               value="2026-11-01T16:11:20"
+               value="2026-11-05T06:27:26"
                data-component="body">
     <br>
-<p>Must be a valid date. Example: <code>2026-11-01T16:11:20</code></p>
+<p>Must be a valid date. Example: <code>2026-11-05T06:27:26</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>to</code></b>&nbsp;&nbsp;
@@ -15227,10 +15993,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="to"                data-endpoint="GETapi-v1-menro-analytics"
-               value="2052-11-24"
+               value="2052-11-28"
                data-component="body">
     <br>
-<p>Must be a valid date. Must be a date after or equal to <code>from</code>. Example: <code>2052-11-24</code></p>
+<p>Must be a valid date. Must be a date after or equal to <code>from</code>. Example: <code>2052-11-28</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>category_id</code></b>&nbsp;&nbsp;
@@ -15387,10 +16153,138 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
                 <h1 id="maps">Maps</h1>
 
-    <p>GIS data. The community map shows public-safe markers only; the MENRO map
-shows every report the user may manage, with exact coordinates.</p>
+    <p>Environmental risk grid: reports scored per ~250 m cell for a choropleth
+map. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO
+marked it high priority, staff view only). Levels: low below 2,
+moderate from 2, high from 5, severe from 8. Cells are aggregates: they
+carry counts, never report references, reporters, or descriptions.</p>
 
-                                <h2 id="maps-GETapi-v1-map-municipalities--municipality_id-">Map configuration: center, zoom, boundary, and barangays. Boundaries are
+                                <h2 id="maps-GETapi-v1-municipalities--municipality--risk-grid">Public risk grid for the landing page: reports MENRO verified in the
+last 12 months, with coordinates rounded as on the public map.</h2>
+
+<p>
+</p>
+
+
+
+<span id="example-requests-GETapi-v1-municipalities--municipality--risk-grid">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request GET \
+    --get "http://localhost:8000/api/v1/municipalities/1/risk-grid" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json"</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/municipalities/1/risk-grid"
+);
+
+const headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+
+fetch(url, {
+    method: "GET",
+    headers,
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-GETapi-v1-municipalities--municipality--risk-grid">
+    </span>
+<span id="execution-results-GETapi-v1-municipalities--municipality--risk-grid" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-GETapi-v1-municipalities--municipality--risk-grid"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-GETapi-v1-municipalities--municipality--risk-grid"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-GETapi-v1-municipalities--municipality--risk-grid" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-GETapi-v1-municipalities--municipality--risk-grid">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-GETapi-v1-municipalities--municipality--risk-grid" data-method="GET"
+      data-path="api/v1/municipalities/{municipality}/risk-grid"
+      data-authed="0"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('GETapi-v1-municipalities--municipality--risk-grid', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-GETapi-v1-municipalities--municipality--risk-grid"
+                    onclick="tryItOut('GETapi-v1-municipalities--municipality--risk-grid');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-GETapi-v1-municipalities--municipality--risk-grid"
+                    onclick="cancelTryOut('GETapi-v1-municipalities--municipality--risk-grid');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-GETapi-v1-municipalities--municipality--risk-grid"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-green">GET</small>
+            <b><code>api/v1/municipalities/{municipality}/risk-grid</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="GETapi-v1-municipalities--municipality--risk-grid"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="GETapi-v1-municipalities--municipality--risk-grid"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                        <h4 class="fancy-heading-panel"><b>URL Parameters</b></h4>
+                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>municipality</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="municipality"                data-endpoint="GETapi-v1-municipalities--municipality--risk-grid"
+               value="1"
+               data-component="url">
+    <br>
+<p>The municipality. Example: <code>1</code></p>
+            </div>
+                    </form>
+
+                    <h2 id="maps-GETapi-v1-map-municipalities--municipality_id-">Map configuration: center, zoom, boundary, and barangays. Boundaries are
 flagged when they are illustrative rather than verified.</h2>
 
 <p>
@@ -15405,7 +16299,7 @@ flagged when they are illustrative rather than verified.</h2>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/map/municipalities/16" \
+    --get "http://localhost:8000/api/v1/map/municipalities/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -15413,7 +16307,7 @@ flagged when they are illustrative rather than verified.</h2>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/map/municipalities/16"
+    "http://localhost:8000/api/v1/map/municipalities/1"
 );
 
 const headers = {
@@ -15523,10 +16417,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="municipality_id"                data-endpoint="GETapi-v1-map-municipalities--municipality_id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the municipality. Example: <code>16</code></p>
+<p>The ID of the municipality. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -15550,7 +16444,7 @@ rounded for privacy, plus the viewer&#039;s own reports in any status.</h2>
     --header "Content-Type: application/json" \
     --header "Accept: application/json" \
     --data "{
-    \"mine\": false
+    \"mine\": true
 }"
 </code></pre></div>
 
@@ -15567,7 +16461,7 @@ const headers = {
 };
 
 let body = {
-    "mine": false
+    "mine": true
 };
 
 fetch(url, {
@@ -15684,7 +16578,282 @@ You can check the Dev Tools console for debugging information.</code></pre>
             <code>false</code>
         </label>
     <br>
-<p>Example: <code>false</code></p>
+<p>Example: <code>true</code></p>
+        </div>
+        </form>
+
+                    <h2 id="maps-GETapi-v1-map-risk-grid">Community risk grid: reports MENRO verified in the resident&#039;s
+municipality. The resident&#039;s own unverified reports are not counted.</h2>
+
+<p>
+<small class="badge badge-darkred">requires authentication</small>
+</p>
+
+
+
+<span id="example-requests-GETapi-v1-map-risk-grid">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request GET \
+    --get "http://localhost:8000/api/v1/map/risk-grid?municipality_id=1&amp;category_id=2&amp;barangay_id=5&amp;from=2026-01-01&amp;to=2026-10-31" \
+    --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json" \
+    --data "{
+    \"municipality_id\": 16,
+    \"category_id\": 16,
+    \"barangay_id\": 16,
+    \"from\": \"2026-11-05T06:27:25\",
+    \"to\": \"2052-11-28\"
+}"
+</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/map/risk-grid"
+);
+
+const params = {
+    "municipality_id": "1",
+    "category_id": "2",
+    "barangay_id": "5",
+    "from": "2026-01-01",
+    "to": "2026-10-31",
+};
+Object.keys(params)
+    .forEach(key =&gt; url.searchParams.append(key, params[key]));
+
+const headers = {
+    "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+let body = {
+    "municipality_id": 16,
+    "category_id": 16,
+    "barangay_id": 16,
+    "from": "2026-11-05T06:27:25",
+    "to": "2052-11-28"
+};
+
+fetch(url, {
+    method: "GET",
+    headers,
+    body: JSON.stringify(body),
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-GETapi-v1-map-risk-grid">
+    </span>
+<span id="execution-results-GETapi-v1-map-risk-grid" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-GETapi-v1-map-risk-grid"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-GETapi-v1-map-risk-grid"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-GETapi-v1-map-risk-grid" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-GETapi-v1-map-risk-grid">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-GETapi-v1-map-risk-grid" data-method="GET"
+      data-path="api/v1/map/risk-grid"
+      data-authed="1"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('GETapi-v1-map-risk-grid', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-GETapi-v1-map-risk-grid"
+                    onclick="tryItOut('GETapi-v1-map-risk-grid');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-GETapi-v1-map-risk-grid"
+                    onclick="cancelTryOut('GETapi-v1-map-risk-grid');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-GETapi-v1-map-risk-grid"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-green">GET</small>
+            <b><code>api/v1/map/risk-grid</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>X-XSRF-TOKEN</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="X-XSRF-TOKEN" class="auth-value"               data-endpoint="GETapi-v1-map-risk-grid"
+               value="{XSRF-TOKEN cookie value}"
+               data-component="header">
+    <br>
+<p>Example: <code>{XSRF-TOKEN cookie value}</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                            <h4 class="fancy-heading-panel"><b>Query Parameters</b></h4>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>municipality_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="municipality_id"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="1"
+               data-component="query">
+    <br>
+<p>Defaults to the resident's municipality. Example: <code>1</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>category_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="category_id"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="2"
+               data-component="query">
+    <br>
+<p>Only one concern category. Example: <code>2</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>barangay_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="barangay_id"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="5"
+               data-component="query">
+    <br>
+<p>Only one barangay. Example: <code>5</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>from</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="from"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="2026-01-01"
+               data-component="query">
+    <br>
+<p>date Reports submitted on or after this day. Example: <code>2026-01-01</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>to</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="to"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="2026-10-31"
+               data-component="query">
+    <br>
+<p>date Reports submitted on or before this day. Example: <code>2026-10-31</code></p>
+            </div>
+                        <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
+        <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>municipality_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="municipality_id"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="16"
+               data-component="body">
+    <br>
+<p>Example: <code>16</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>category_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="category_id"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="16"
+               data-component="body">
+    <br>
+<p>Example: <code>16</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>barangay_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="barangay_id"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="16"
+               data-component="body">
+    <br>
+<p>Example: <code>16</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>from</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="from"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="2026-11-05T06:27:25"
+               data-component="body">
+    <br>
+<p>Must be a valid date. Example: <code>2026-11-05T06:27:25</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>to</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="to"                data-endpoint="GETapi-v1-map-risk-grid"
+               value="2052-11-28"
+               data-component="body">
+    <br>
+<p>Must be a valid date. Must be a date after or equal to <code>from</code>. Example: <code>2052-11-28</code></p>
         </div>
         </form>
 
@@ -15974,6 +17143,204 @@ You can check the Dev Tools console for debugging information.</code></pre>
 <p>Example: <code>application/json</code></p>
             </div>
                         </form>
+
+                    <h2 id="maps-GETapi-v1-menro-map-risk-grid">MENRO risk grid: every report the user may open in the municipality,
+at exact positions, except rejected and duplicate reports.</h2>
+
+<p>
+<small class="badge badge-darkred">requires authentication</small>
+</p>
+
+
+
+<span id="example-requests-GETapi-v1-menro-map-risk-grid">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request GET \
+    --get "http://localhost:8000/api/v1/menro/map/risk-grid?municipality_id=1&amp;status=verified%2Cassigned&amp;category_id=2&amp;from=2026-01-01&amp;to=2026-10-31" \
+    --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json"</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/menro/map/risk-grid"
+);
+
+const params = {
+    "municipality_id": "1",
+    "status": "verified,assigned",
+    "category_id": "2",
+    "from": "2026-01-01",
+    "to": "2026-10-31",
+};
+Object.keys(params)
+    .forEach(key =&gt; url.searchParams.append(key, params[key]));
+
+const headers = {
+    "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+
+fetch(url, {
+    method: "GET",
+    headers,
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-GETapi-v1-menro-map-risk-grid">
+    </span>
+<span id="execution-results-GETapi-v1-menro-map-risk-grid" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-GETapi-v1-menro-map-risk-grid"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-GETapi-v1-menro-map-risk-grid"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-GETapi-v1-menro-map-risk-grid" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-GETapi-v1-menro-map-risk-grid">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-GETapi-v1-menro-map-risk-grid" data-method="GET"
+      data-path="api/v1/menro/map/risk-grid"
+      data-authed="1"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('GETapi-v1-menro-map-risk-grid', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-GETapi-v1-menro-map-risk-grid"
+                    onclick="tryItOut('GETapi-v1-menro-map-risk-grid');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-GETapi-v1-menro-map-risk-grid"
+                    onclick="cancelTryOut('GETapi-v1-menro-map-risk-grid');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-GETapi-v1-menro-map-risk-grid"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-green">GET</small>
+            <b><code>api/v1/menro/map/risk-grid</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>X-XSRF-TOKEN</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="X-XSRF-TOKEN" class="auth-value"               data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="{XSRF-TOKEN cookie value}"
+               data-component="header">
+    <br>
+<p>Example: <code>{XSRF-TOKEN cookie value}</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                            <h4 class="fancy-heading-panel"><b>Query Parameters</b></h4>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>municipality_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="municipality_id"                data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="1"
+               data-component="query">
+    <br>
+<p>A municipality in the user's jurisdiction. Example: <code>1</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>status</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="status"                data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="verified,assigned"
+               data-component="query">
+    <br>
+<p>Report statuses, comma-separated. Example: <code>verified,assigned</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>category_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="category_id"                data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="2"
+               data-component="query">
+    <br>
+<p>Only one concern category. Example: <code>2</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>from</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="from"                data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="2026-01-01"
+               data-component="query">
+    <br>
+<p>date Reports submitted on or after this day. Example: <code>2026-01-01</code></p>
+            </div>
+                                    <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>to</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="to"                data-endpoint="GETapi-v1-menro-map-risk-grid"
+               value="2026-10-31"
+               data-component="query">
+    <br>
+<p>date Reports submitted on or before this day. Example: <code>2026-10-31</code></p>
+            </div>
+                </form>
 
                 <h1 id="notifications">Notifications</h1>
 
@@ -16545,7 +17912,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
     
 
-                                <h2 id="profile-PATCHapi-v1-profile">PATCH api/v1/profile</h2>
+                                <h2 id="profile-PATCHapi-v1-profile">Changing the email address asks the user to confirm the new one.</h2>
 
 <p>
 <small class="badge badge-darkred">requires authentication</small>
@@ -16748,7 +18115,8 @@ You can check the Dev Tools console for debugging information.</code></pre>
         </div>
         </form>
 
-                    <h2 id="profile-PUTapi-v1-profile-password">PUT api/v1/profile/password</h2>
+                    <h2 id="profile-PUTapi-v1-profile-password">Change the password, or set a first one for an account that signs in
+with Google (current_password is then not required).</h2>
 
 <p>
 <small class="badge badge-darkred">requires authentication</small>
@@ -16886,7 +18254,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
         <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>current_password</code></b>&nbsp;&nbsp;
 <small>string</small>&nbsp;
- &nbsp;
+<i>optional</i> &nbsp;
  &nbsp;
                 <input type="text" style="display: none"
                               name="current_password"                data-endpoint="PUTapi-v1-profile-password"
@@ -17055,6 +18423,196 @@ You can check the Dev Tools console for debugging information.</code></pre>
 <p>Example: <code>dark</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>light</code></li> <li><code>dark</code></li> <li><code>system</code></li></ul>
+        </div>
+        </form>
+
+                    <h2 id="profile-PUTapi-v1-profile-community">Set where a resident reports from: required once after signing up
+with Google, and available later to move to another municipality.</h2>
+
+<p>
+<small class="badge badge-darkred">requires authentication</small>
+</p>
+
+
+
+<span id="example-requests-PUTapi-v1-profile-community">
+<blockquote>Example request:</blockquote>
+
+
+<div class="bash-example">
+    <pre><code class="language-bash">curl --request PUT \
+    "http://localhost:8000/api/v1/profile/community" \
+    --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
+    --header "Content-Type: application/json" \
+    --header "Accept: application/json" \
+    --data "{
+    \"name\": \"b\",
+    \"phone\": \"n\",
+    \"municipality_id\": 16,
+    \"barangay_id\": 16
+}"
+</code></pre></div>
+
+
+<div class="javascript-example">
+    <pre><code class="language-javascript">const url = new URL(
+    "http://localhost:8000/api/v1/profile/community"
+);
+
+const headers = {
+    "X-XSRF-TOKEN": "{XSRF-TOKEN cookie value}",
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+};
+
+let body = {
+    "name": "b",
+    "phone": "n",
+    "municipality_id": 16,
+    "barangay_id": 16
+};
+
+fetch(url, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify(body),
+}).then(response =&gt; response.json());</code></pre></div>
+
+</span>
+
+<span id="example-responses-PUTapi-v1-profile-community">
+</span>
+<span id="execution-results-PUTapi-v1-profile-community" hidden>
+    <blockquote>Received response<span
+                id="execution-response-status-PUTapi-v1-profile-community"></span>:
+    </blockquote>
+    <pre class="json"><code id="execution-response-content-PUTapi-v1-profile-community"
+      data-empty-response-text="<Empty response>" style="max-height: 400px;"></code></pre>
+</span>
+<span id="execution-error-PUTapi-v1-profile-community" hidden>
+    <blockquote>Request failed with error:</blockquote>
+    <pre><code id="execution-error-message-PUTapi-v1-profile-community">
+
+Tip: Check that you&#039;re properly connected to the network.
+If you&#039;re a maintainer of ths API, verify that your API is running and you&#039;ve enabled CORS.
+You can check the Dev Tools console for debugging information.</code></pre>
+</span>
+<form id="form-PUTapi-v1-profile-community" data-method="PUT"
+      data-path="api/v1/profile/community"
+      data-authed="1"
+      data-hasfiles="0"
+      data-isarraybody="0"
+      autocomplete="off"
+      onsubmit="event.preventDefault(); executeTryOut('PUTapi-v1-profile-community', this);">
+    <h3>
+        Request&nbsp;&nbsp;&nbsp;
+                    <button type="button"
+                    style="background-color: #8fbcd4; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-tryout-PUTapi-v1-profile-community"
+                    onclick="tryItOut('PUTapi-v1-profile-community');">Try it out ⚡
+            </button>
+            <button type="button"
+                    style="background-color: #c97a7e; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-canceltryout-PUTapi-v1-profile-community"
+                    onclick="cancelTryOut('PUTapi-v1-profile-community');" hidden>Cancel 🛑
+            </button>&nbsp;&nbsp;
+            <button type="submit"
+                    style="background-color: #6ac174; padding: 5px 10px; border-radius: 5px; border-width: thin;"
+                    id="btn-executetryout-PUTapi-v1-profile-community"
+                    data-initial-text="Send Request 💥"
+                    data-loading-text="⏱ Sending..."
+                    hidden>Send Request 💥
+            </button>
+            </h3>
+            <p>
+            <small class="badge badge-darkblue">PUT</small>
+            <b><code>api/v1/profile/community</code></b>
+        </p>
+                <h4 class="fancy-heading-panel"><b>Headers</b></h4>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>X-XSRF-TOKEN</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="X-XSRF-TOKEN" class="auth-value"               data-endpoint="PUTapi-v1-profile-community"
+               value="{XSRF-TOKEN cookie value}"
+               data-component="header">
+    <br>
+<p>Example: <code>{XSRF-TOKEN cookie value}</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Content-Type</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Content-Type"                data-endpoint="PUTapi-v1-profile-community"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <div style="padding-left: 28px; clear: unset;">
+                <b style="line-height: 2;"><code>Accept</code></b>&nbsp;&nbsp;
+&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="Accept"                data-endpoint="PUTapi-v1-profile-community"
+               value="application/json"
+               data-component="header">
+    <br>
+<p>Example: <code>application/json</code></p>
+            </div>
+                                <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
+        <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>name</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="name"                data-endpoint="PUTapi-v1-profile-community"
+               value="b"
+               data-component="body">
+    <br>
+<p>Must not be greater than 120 characters. Example: <code>b</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>phone</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="phone"                data-endpoint="PUTapi-v1-profile-community"
+               value="n"
+               data-component="body">
+    <br>
+<p>Must match the regex /^[0-9+-\s()]{7,40}$/. Must not be greater than 40 characters. Example: <code>n</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>municipality_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="municipality_id"                data-endpoint="PUTapi-v1-profile-community"
+               value="16"
+               data-component="body">
+    <br>
+<p>Must match an existing stored value. Example: <code>16</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>barangay_id</code></b>&nbsp;&nbsp;
+<small>integer</small>&nbsp;
+<i>optional</i> &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="barangay_id"                data-endpoint="PUTapi-v1-profile-community"
+               value="16"
+               data-component="body">
+    <br>
+<p>Must match an existing stored value. Example: <code>16</code></p>
         </div>
         </form>
 
@@ -17512,10 +19070,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
     --form "location_address=l"\
     --form "latitude=-89"\
     --form "longitude=-179"\
-    --form "location_source=gps"\
+    --form "location_source=manual"\
     --form "location_accuracy_m=0"\
     --form "accuracy_confirmed=1"\
-    --form "photos[]=@C:\Users\Denver\AppData\Local\Temp\php76BB.tmp" </code></pre></div>
+    --form "photos[]=@C:\Users\Denver\AppData\Local\Temp\php5668.tmp" </code></pre></div>
 
 
 <div class="javascript-example">
@@ -17538,7 +19096,7 @@ body.append('location_description', 'd');
 body.append('location_address', 'l');
 body.append('latitude', '-89');
 body.append('longitude', '-179');
-body.append('location_source', 'gps');
+body.append('location_source', 'manual');
 body.append('location_accuracy_m', '0');
 body.append('accuracy_confirmed', '1');
 body.append('photos[]', document.querySelector('input[name="photos[]"]').files[0]);
@@ -17740,10 +19298,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="location_source"                data-endpoint="POSTapi-v1-reports"
-               value="gps"
+               value="manual"
                data-component="body">
     <br>
-<p>Example: <code>gps</code></p>
+<p>Example: <code>manual</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>gps</code></li> <li><code>adjusted</code></li> <li><code>manual</code></li></ul>
         </div>
@@ -17811,7 +19369,7 @@ Must be one of:
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/reports/16" \
+    --get "http://localhost:8000/api/v1/reports/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -17819,7 +19377,7 @@ Must be one of:
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/reports/16"
+    "http://localhost:8000/api/v1/reports/1"
 );
 
 const headers = {
@@ -17929,10 +19487,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="concern_id"                data-endpoint="GETapi-v1-reports--concern_id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the concern. Example: <code>16</code></p>
+<p>The ID of the concern. Example: <code>1</code></p>
             </div>
                     </form>
 
@@ -17950,7 +19508,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost:8000/api/v1/evidence/16" \
+    --get "http://localhost:8000/api/v1/evidence/1" \
     --header "X-XSRF-TOKEN: {XSRF-TOKEN cookie value}" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
@@ -17958,7 +19516,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost:8000/api/v1/evidence/16"
+    "http://localhost:8000/api/v1/evidence/1"
 );
 
 const headers = {
@@ -18068,10 +19626,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="id"                data-endpoint="GETapi-v1-evidence--id-"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the evidence. Example: <code>16</code></p>
+<p>The ID of the evidence. Example: <code>1</code></p>
             </div>
                     </form>
 

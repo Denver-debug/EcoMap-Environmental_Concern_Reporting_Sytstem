@@ -1,10 +1,21 @@
 import clsx from 'clsx'
-import { CircleCheck, Coins } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CircleCheck, Coins, Flame, Sparkles } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { StatusBadge } from '../../components/ui/Badge'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
+import { Skeleton } from '../../components/ui/feedback'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useSettings } from '../../hooks/useSettings'
 import { MARKER_COLORS, statusLabel } from '../../lib/status'
+
+// The live map brings in the map library, so it loads only when opened.
+const loadRiskMap = () => import('./HeroRiskMap')
+const HeroRiskMap = lazy(() => loadRiskMap().then((module) => ({ default: module.HeroRiskMap })))
+
+const VIEWS = [
+  { id: 'illustration', label: 'How it works', icon: Sparkles },
+  { id: 'live', label: 'Live risk map', icon: Flame },
+]
 
 const JOURNEY = ['submitted', 'under_verification', 'verified', 'assigned', 'in_progress', 'resolved']
 
@@ -119,23 +130,98 @@ function Pin({ pin, active, index, onSelect }) {
   )
 }
 
+/** The animated illustration: sample pins and the journey of the selected one. */
+function Illustration({ active, onSelect }) {
+  const pin = PINS[active]
+  const step = JOURNEY.indexOf(pin.status)
+
+  return (
+    <>
+      <div className="relative aspect-[4/3]">
+        <MapArt />
+        <p className="absolute top-3 right-3 rounded-full bg-surface/85 px-2.5 py-1 text-[11px] font-semibold text-ink-soft backdrop-blur">
+          Illustrative preview
+        </p>
+        {PINS.map((item, index) => (
+          <Pin key={item.id} pin={item} index={index} active={index === active} onSelect={() => onSelect(index)} />
+        ))}
+      </div>
+
+      <div className="border-t border-line bg-surface p-4">
+        <div key={pin.id} className="flex animate-slide-up items-start gap-3">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm" style={{ background: pin.color }}>
+            <DynamicIcon name={pin.icon} className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="font-semibold text-ink">{pin.category}</p>
+              <StatusBadge status={{ value: pin.status, label: statusLabel(pin.status) }} />
+            </div>
+            <p className="mt-0.5 truncate text-xs text-muted">
+              {pin.place} · {pin.note}
+            </p>
+            <div className="mt-2.5 flex gap-1" aria-hidden="true">
+              {JOURNEY.map((value, index) => (
+                <span
+                  key={value}
+                  className={clsx('h-1.5 flex-1 rounded-full transition-colors duration-500', index <= step ? 'bg-gradient-to-r from-brand-400 to-lagoon-400' : 'bg-line')}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** Switch between the illustration and the live risk map. */
+function ViewTabs({ value, onChange }) {
+  return (
+    <div role="tablist" aria-label="Map preview" className="flex gap-1 border-b border-line bg-surface p-1.5">
+      {VIEWS.map((view) => (
+        <button
+          key={view.id}
+          id={`hero-tab-${view.id}`}
+          type="button"
+          role="tab"
+          aria-selected={value === view.id}
+          aria-controls="hero-map-panel"
+          onClick={() => onChange(view.id)}
+          // Start downloading the live map as soon as the visitor shows interest.
+          onPointerEnter={view.id === 'live' ? loadRiskMap : undefined}
+          onFocus={view.id === 'live' ? loadRiskMap : undefined}
+          className={clsx(
+            'inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors sm:text-sm',
+            value === view.id ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'text-muted hover:bg-canvas hover:text-ink',
+          )}
+        >
+          <view.icon aria-hidden="true" className="size-4" />
+          {view.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Illustrative map for the landing hero. Pins cycle on their own until the
  * visitor hovers, focuses, or picks one; the card below explains the pin.
+ * A second tab shows the live environmental risk grid when it is enabled.
  */
 export function HeroMap() {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const { features } = useSettings()
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [view, setView] = useState('illustration')
+  const live = view === 'live' && features.public_risk_map
 
   useEffect(() => {
-    if (paused || reducedMotion) return undefined
+    if (paused || reducedMotion || live) return undefined
     const timer = setInterval(() => setActive((current) => (current + 1) % PINS.length), 3200)
     return () => clearInterval(timer)
-  }, [paused, reducedMotion])
-
-  const pin = PINS[active]
-  const step = JOURNEY.indexOf(pin.status)
+  }, [paused, reducedMotion, live])
 
   return (
     <div
@@ -145,9 +231,14 @@ export function HeroMap() {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
+      {/* Decorations for the illustration; the live map needs every pixel. */}
       <div
         aria-hidden="true"
-        className="absolute -top-5 -left-1 z-20 animate-float rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-sun-200 sm:-left-8"
+        className={clsx(
+          'absolute -left-1 z-20 animate-float rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-sun-200 sm:-left-8',
+          features.public_risk_map ? 'top-14' : '-top-5',
+          live && 'hidden',
+        )}
       >
         <span className="flex items-center gap-2 text-sm font-bold text-sun-900">
           <span className="inline-flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-sun-200 to-sun-400">
@@ -160,7 +251,10 @@ export function HeroMap() {
 
       <div
         aria-hidden="true"
-        className="absolute top-[38%] -right-1 z-20 hidden animate-float-slow rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-brand-200 min-[420px]:block sm:-right-8"
+        className={clsx(
+          'absolute top-[38%] -right-1 z-20 hidden animate-float-slow rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-raised)] ring-1 ring-brand-200 sm:-right-8',
+          !live && 'min-[420px]:block',
+        )}
       >
         <span className="flex items-center gap-2 text-sm font-bold text-brand-800">
           <span className="inline-flex size-7 items-center justify-center rounded-full bg-brand-100 text-brand-600">
@@ -172,39 +266,20 @@ export function HeroMap() {
       </div>
 
       <div className="relative overflow-hidden rounded-[1.75rem] bg-surface shadow-[0_30px_60px_-30px_rgb(6_61_51/0.5)] ring-1 ring-line">
-        <div className="relative aspect-[4/3]">
-          <MapArt />
-          <p className="absolute top-3 right-3 rounded-full bg-surface/85 px-2.5 py-1 text-[11px] font-semibold text-ink-soft backdrop-blur">
-            Illustrative preview
-          </p>
-          {PINS.map((item, index) => (
-            <Pin key={item.id} pin={item} index={index} active={index === active} onSelect={() => setActive(index)} />
-          ))}
-        </div>
+        {features.public_risk_map && <ViewTabs value={live ? 'live' : 'illustration'} onChange={setView} />}
 
-        <div className="border-t border-line bg-surface p-4">
-          <div key={pin.id} className="flex animate-slide-up items-start gap-3">
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm" style={{ background: pin.color }}>
-              <DynamicIcon name={pin.icon} className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="font-semibold text-ink">{pin.category}</p>
-                <StatusBadge status={{ value: pin.status, label: statusLabel(pin.status) }} />
-              </div>
-              <p className="mt-0.5 truncate text-xs text-muted">
-                {pin.place} · {pin.note}
-              </p>
-              <div className="mt-2.5 flex gap-1" aria-hidden="true">
-                {JOURNEY.map((value, index) => (
-                  <span
-                    key={value}
-                    className={clsx('h-1.5 flex-1 rounded-full transition-colors duration-500', index <= step ? 'bg-gradient-to-r from-brand-400 to-lagoon-400' : 'bg-line')}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+        <div
+          id="hero-map-panel"
+          role={features.public_risk_map ? 'tabpanel' : undefined}
+          aria-labelledby={features.public_risk_map ? `hero-tab-${live ? 'live' : 'illustration'}` : undefined}
+        >
+          {live ? (
+            <Suspense fallback={<Skeleton className="aspect-[4/3] w-full rounded-none" />}>
+              <HeroRiskMap />
+            </Suspense>
+          ) : (
+            <Illustration active={active} onSelect={setActive} />
+          )}
         </div>
       </div>
     </div>

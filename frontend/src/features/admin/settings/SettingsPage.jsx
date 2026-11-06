@@ -261,7 +261,7 @@ function SettingsForm({ tab, data }) {
               value={draft.pagination.per_page}
               onChange={number('pagination', 'per_page')}
               error={error('pagination', 'per_page')}
-              hint="Concern lists, users, and the audit log (10 to 50)."
+              hint="Concern lists, users, the audit log, and the municipality, catalog, and comparison tables (10 to 50)."
               className="max-w-xs"
             />
           </fieldset>

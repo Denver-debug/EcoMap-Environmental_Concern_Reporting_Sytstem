@@ -17,9 +17,12 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       // Same-origin API in development: cookies and CSRF work without CORS.
+      // /oauth carries the Google sign-in redirects, so the session cookie
+      // they set belongs to this host.
       proxy: {
         '/api': { target: apiTarget, changeOrigin: false },
         '/sanctum': { target: apiTarget, changeOrigin: false },
+        '/oauth': { target: apiTarget, changeOrigin: false },
       },
     },
     preview: {
@@ -27,6 +30,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: apiTarget, changeOrigin: false },
         '/sanctum': { target: apiTarget, changeOrigin: false },
+        '/oauth': { target: apiTarget, changeOrigin: false },
       },
     },
   }

@@ -45,7 +45,6 @@ export function AnalyticsPage() {
   const [range, setRange] = useState(() => rangeFor(180, timeZone))
   const [filters, setFilters] = useState({ category_id: '', barangay_id: '' })
   const [colorBy, setColorBy] = useState('status')
-  const [showAllBarangays, setShowAllBarangays] = useState(false)
 
   const query = useMemo(
     () => ({
@@ -82,8 +81,8 @@ export function AnalyticsPage() {
   const data = analytics.data
   const totals = data.totals
   const accepted = totals.total - totals.rejected - totals.duplicate
-  const barangayRows = data.by_barangay.filter((row) => row.count > 0 || showAllBarangays)
-  const visibleBarangays = showAllBarangays ? barangayRows : barangayRows.slice(0, 10)
+  const reportingBarangays = data.by_barangay.filter((row) => row.count > 0)
+  const quietBarangays = data.by_barangay.length - reportingBarangays.length
 
   return (
     <div className="space-y-5">
@@ -242,15 +241,9 @@ export function AnalyticsPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card
           title="Reports by barangay"
-          actions={
-            data.by_barangay.length > 10 && (
-              <button type="button" onClick={() => setShowAllBarangays((open) => !open)} className="min-h-9 rounded-md px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
-                {showAllBarangays ? 'Show top 10' : 'Show all'}
-              </button>
-            )
-          }
+          description={quietBarangays > 0 ? `${formatNumber(quietBarangays)} ${quietBarangays === 1 ? 'barangay has' : 'barangays have'} no reports in this period` : undefined}
         >
-          <BarList items={visibleBarangays.map((row) => ({ key: row.id ?? 'none', label: row.name, count: row.count }))} label="Reports by barangay" />
+          <BarList items={reportingBarangays.map((row) => ({ key: row.id ?? 'none', label: row.name, count: row.count }))} label="Reports by barangay" />
         </Card>
         <Card title="Frequently reported locations" description="Grouped within about 500 m">
           {data.hotspots.length ? (

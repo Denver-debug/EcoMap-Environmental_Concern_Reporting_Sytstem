@@ -75,7 +75,15 @@ export function AccountPage() {
         <SettingsSection icon={UserRound} title="Profile" description="Your name and contact details as other MENRO personnel see them.">
           <ProfileForm showResidence={false} />
         </SettingsSection>
-        <SettingsSection icon={KeyRound} title="Password" description="Enter your current password, then choose a new one you do not use anywhere else.">
+        <SettingsSection
+          icon={KeyRound}
+          title="Password"
+          description={
+            user?.has_password === false
+              ? 'Choose a password you do not use anywhere else.'
+              : 'Enter your current password, then choose a new one you do not use anywhere else.'
+          }
+        >
           <PasswordForm />
         </SettingsSection>
         <SettingsSection icon={Palette} title="Appearance" description="Light, dark, or matching your device. Saved to your account.">

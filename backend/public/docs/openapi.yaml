@@ -36,7 +36,7 @@ tags:
     description: "\nReport management for MENRO personnel. Administrators see every report\nof their municipality; staff see the reports assigned to them."
   -
     name: Maps
-    description: "\nGIS data. The community map shows public-safe markers only; the MENRO map\nshows every report the user may manage, with exact coordinates."
+    description: "\nEnvironmental risk grid: reports scored per ~250 m cell for a choropleth\nmap. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO\nmarked it high priority, staff view only). Levels: low below 2,\nmoderate from 2, high from 5, severe from 8. Cells are aggregates: they\ncarry counts, never report references, reporters, or descriptions."
   -
     name: Notifications
     description: ''
@@ -234,11 +234,11 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 is_demo:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 office:
                   type: object
                   description: ''
@@ -360,7 +360,7 @@ paths:
                 is_demo:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 office:
                   type: object
                   description: ''
@@ -406,7 +406,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the municipality.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -450,7 +450,7 @@ paths:
                 verified:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
               required:
                 - source
                 - verified
@@ -474,7 +474,7 @@ paths:
         in: path
         name: municipality_id
         description: 'The ID of the municipality.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -530,7 +530,7 @@ paths:
         in: path
         name: municipality_id
         description: 'The ID of the municipality.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -579,7 +579,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 boundary_geojson:
                   type: string
                   description: 'Must not be greater than 2000000 characters.'
@@ -593,7 +593,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the barangay.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -839,7 +839,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the user.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -869,7 +869,7 @@ paths:
                 role:
                   type: string
                   description: ''
-                  example: district_admin
+                  example: menro_admin
                   enum:
                     - system_admin
                     - district_admin
@@ -893,7 +893,7 @@ paths:
         in: path
         name: user_id
         description: 'The ID of the user.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -918,7 +918,7 @@ paths:
         in: path
         name: user_id
         description: 'The ID of the user.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -926,7 +926,7 @@ paths:
         in: path
         name: roleAssignment_id
         description: 'The ID of the roleAssignment.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -994,7 +994,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
               required:
                 - name
                 - sort_order
@@ -1058,7 +1058,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the category.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -1116,7 +1116,7 @@ paths:
                 criteria_type:
                   type: string
                   description: ''
-                  example: challenges_completed
+                  example: manual
                   enum:
                     - verified_reports
                     - resolved_reports
@@ -1176,7 +1176,7 @@ paths:
                 criteria_type:
                   type: string
                   description: ''
-                  example: challenges_completed
+                  example: resolved_reports
                   enum:
                     - verified_reports
                     - resolved_reports
@@ -1202,7 +1202,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the badge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -1252,7 +1252,7 @@ paths:
                 event:
                   type: string
                   description: ''
-                  example: report_resolved
+                  example: report_verified
                   enum:
                     - report_verified
                     - report_resolved
@@ -1270,10 +1270,31 @@ paths:
                 - is_active
   /api/v1/admin/point-adjustments:
     get:
-      summary: "Recent manual adjustments within the user's scope."
-      operationId: recentManualAdjustmentsWithinTheUsersScope
+      summary: "Manual adjustments within the user's scope, newest first."
+      operationId: manualAdjustmentsWithinTheUsersScopeNewestFirst
       description: ''
       parameters:
+        -
+          in: query
+          name: per_page
+          description: 'Adjustments per page, 1 to 50. Defaults to 8.'
+          example: 8
+          required: false
+          schema:
+            type: integer
+            description: 'Adjustments per page, 1 to 50. Defaults to 8.'
+            example: 8
+            nullable: true
+        -
+          in: query
+          name: page
+          description: 'Page of adjustments.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of adjustments.'
+            example: 1
         -
           in: header
           name: X-XSRF-TOKEN
@@ -1363,12 +1384,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-01T16:11:20'
+                  example: '2026-11-05T06:27:25'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-11-24'
+                  example: '2052-11-28'
                   nullable: true
                 per_page:
                   type: integer
@@ -1474,7 +1495,7 @@ paths:
                     default_mode:
                       type: string
                       description: ''
-                      example: system
+                      example: light
                       enum:
                         - light
                         - dark
@@ -1507,11 +1528,11 @@ paths:
                     satellite_enabled:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                     topo_enabled:
                       type: boolean
                       description: ''
-                      example: false
+                      example: true
                     enable_3d:
                       type: boolean
                       description: ''
@@ -1567,6 +1588,10 @@ paths:
                       description: ''
                       example: true
                     gamification:
+                      type: boolean
+                      description: ''
+                      example: false
+                    public_risk_map:
                       type: boolean
                       description: ''
                       example: true
@@ -1704,7 +1729,7 @@ paths:
                 group:
                   type: string
                   description: ''
-                  example: map
+                  example: reports
                   enum:
                     - branding
                     - appearance
@@ -1773,8 +1798,8 @@ paths:
           type: string
   /api/v1/auth/register:
     post:
-      summary: 'Register a community account and sign it in.'
-      operationId: registerACommunityAccountAndSignItIn
+      summary: "Register a community account and sign it in. A link to confirm the\nemail address is sent after the response, so a mail server outage\ncannot fail a registration that was already saved."
+      operationId: registerACommunityAccountAndSignItInALinkToConfirmTheEmailAddressIsSentAfterTheResponseSoAMailServerOutageCannotFailARegistrationThatWasAlreadySaved
       description: ''
       parameters: []
       responses: {}
@@ -1846,7 +1871,7 @@ paths:
                 remember:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
               required:
                 - email
                 - password
@@ -1867,10 +1892,109 @@ paths:
       responses: {}
       tags:
         - Authentication
+  /api/v1/auth/forgot-password:
+    post:
+      summary: "Email a six-digit code for choosing a new password. The answer is the\nsame whether or not an account uses the address, and the email is\nsent after the response, so neither the message nor the timing\nreveals who has an account. Asking again within a minute does not\nsend another code."
+      operationId: emailASixDigitCodeForChoosingANewPasswordTheAnswerIsTheSameWhetherOrNotAnAccountUsesTheAddressAndTheEmailIsSentAfterTheResponseSoNeitherTheMessageNorTheTimingRevealsWhoHasAnAccountAskingAgainWithinAMinuteDoesNotSendAnotherCode
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: gbailey@example.net
+              required:
+                - email
+      security: []
+  /api/v1/auth/reset-password:
+    post:
+      summary: "Choose a new password with the emailed code. A code allows five\nguesses and works for 60 minutes. Every other session of the account\nis signed out; the user then signs in with the new password."
+      operationId: chooseANewPasswordWithTheEmailedCodeACodeAllowsFiveGuessesAndWorksFor60MinutesEveryOtherSessionOfTheAccountIsSignedOutTheUserThenSignsInWithTheNewPassword
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: gbailey@example.net
+                code:
+                  type: string
+                  description: 'The six-digit code from the password reset email. Must be 6 digits.'
+                  example: '482913'
+                password:
+                  type: string
+                  description: ''
+                  example: architecto
+              required:
+                - email
+                - code
+                - password
+      security: []
+  '/api/v1/auth/email/verify/{id}/{hash}':
+    post:
+      summary: "Confirm an email address with the signed link from the verification\nemail. Works without signing in, so the link can be opened on another\ndevice; verifying twice is harmless."
+      operationId: confirmAnEmailAddressWithTheSignedLinkFromTheVerificationEmailWorksWithoutSigningInSoTheLinkCanBeOpenedOnAnotherDeviceVerifyingTwiceIsHarmless
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      security: []
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the verify.'
+        example: '564'
+        required: true
+        schema:
+          type: string
+      -
+        in: path
+        name: hash
+        description: ''
+        example: architecto
+        required: true
+        schema:
+          type: string
   /api/v1/auth/me:
     get:
       summary: ''
       operationId: getApiV1AuthMe
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Authentication
+  /api/v1/auth/email/verification-notification:
+    post:
+      summary: 'Email a new verification link to the signed-in user.'
+      operationId: emailANewVerificationLinkToTheSignedInUser
       description: ''
       parameters:
         -
@@ -2017,7 +2141,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: time_bound_mission
+                  example: verified_reporting
                   enum:
                     - verified_reporting
                     - community_participation
@@ -2027,7 +2151,7 @@ paths:
                 scope:
                   type: string
                   description: ''
-                  example: barangay
+                  example: platform
                   enum:
                     - platform
                     - municipality
@@ -2053,19 +2177,19 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-01T16:11:20'
+                  example: '2026-11-05T06:27:26'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>.'
-                  example: '2052-11-25'
+                  example: '2052-11-28'
                 requires_enrollment:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 metric:
                   type: string
                   description: ''
-                  example: verified_reports
+                  example: verified_reports_with_evidence
                   enum:
                     - verified_reports
                     - verified_reports_with_evidence
@@ -2169,7 +2293,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: verified_reporting
+                  example: community_participation
                   enum:
                     - verified_reporting
                     - community_participation
@@ -2179,7 +2303,7 @@ paths:
                 scope:
                   type: string
                   description: ''
-                  example: municipality
+                  example: platform
                   enum:
                     - platform
                     - municipality
@@ -2205,11 +2329,11 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-01T16:11:20'
+                  example: '2026-11-05T06:27:26'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>.'
-                  example: '2052-11-24'
+                  example: '2052-11-28'
                 requires_enrollment:
                   type: boolean
                   description: ''
@@ -2217,7 +2341,7 @@ paths:
                 metric:
                   type: string
                   description: ''
-                  example: verified_reports
+                  example: resolved_reports
                   enum:
                     - verified_reports
                     - verified_reports_with_evidence
@@ -2272,7 +2396,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -2302,7 +2426,7 @@ paths:
                 action:
                   type: string
                   description: ''
-                  example: publish
+                  example: pause
                   enum:
                     - publish
                     - unpublish
@@ -2318,7 +2442,7 @@ paths:
         in: path
         name: challenge_id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -2343,7 +2467,7 @@ paths:
         in: path
         name: challenge_id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -2380,16 +2504,37 @@ paths:
         in: path
         name: challenge_id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
   '/api/v1/manage/challenges/{challenge_id}/revisions':
     get:
-      summary: ''
-      operationId: getApiV1ManageChallengesChallenge_idRevisions
+      summary: 'Revision history, newest first, including the completion snapshot.'
+      operationId: revisionHistoryNewestFirstIncludingTheCompletionSnapshot
       description: ''
       parameters:
+        -
+          in: query
+          name: per_page
+          description: 'Revisions per page, 1 to 50. Defaults to 10.'
+          example: 10
+          required: false
+          schema:
+            type: integer
+            description: 'Revisions per page, 1 to 50. Defaults to 10.'
+            example: 10
+            nullable: true
+        -
+          in: query
+          name: page
+          description: 'Page of revisions.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of revisions.'
+            example: 1
         -
           in: header
           name: X-XSRF-TOKEN
@@ -2405,16 +2550,49 @@ paths:
         in: path
         name: challenge_id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
   '/api/v1/manage/challenges/{challenge_id}/rewards':
     get:
-      summary: ''
-      operationId: getApiV1ManageChallengesChallenge_idRewards
+      summary: "EcoPoints and badges issued by the challenge. The two lists page\nindependently (`points_page`, `badges_page`); the totals cover all of them."
+      operationId: ecoPointsAndBadgesIssuedByTheChallengeTheTwoListsPageIndependentlypointsPagebadgesPageTheTotalsCoverAllOfThem
       description: ''
       parameters:
+        -
+          in: query
+          name: points_page
+          description: 'Page of point rewards.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of point rewards.'
+            example: 1
+            nullable: true
+        -
+          in: query
+          name: badges_page
+          description: 'Page of badge awards.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of badge awards.'
+            example: 1
+            nullable: true
+        -
+          in: query
+          name: per_page
+          description: 'Entries per page for both lists, 1 to 50. Defaults to 10.'
+          example: 10
+          required: false
+          schema:
+            type: integer
+            description: 'Entries per page for both lists, 1 to 50. Defaults to 10.'
+            example: 10
+            nullable: true
         -
           in: header
           name: X-XSRF-TOKEN
@@ -2430,7 +2608,7 @@ paths:
         in: path
         name: challenge_id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -2465,7 +2643,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: verified_reporting
+                  example: time_bound_mission
                   enum:
                     - verified_reporting
                     - community_participation
@@ -2499,7 +2677,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -2539,7 +2717,7 @@ paths:
         in: path
         name: challenge_id
         description: 'The ID of the challenge.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -2568,7 +2746,7 @@ paths:
         in: path
         name: municipality_id
         description: 'The ID of the municipality.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -2637,12 +2815,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-01T16:11:19'
+                  example: '2026-11-05T06:27:25'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-11-24'
+                  example: '2052-11-28'
                   nullable: true
   /api/v1/gamification/summary:
     get:
@@ -2706,10 +2884,65 @@ paths:
         - 'EcoPoints and Badges'
   /api/v1/leaderboard:
     get:
-      summary: 'Individual or barangay leaderboard for one municipality.'
-      operationId: individualOrBarangayLeaderboardForOneMunicipality
+      summary: "Individual or barangay leaderboard for one municipality, one page of\nranks at a time. `data.me` is the viewer's own rank on any page."
+      operationId: individualOrBarangayLeaderboardForOneMunicipalityOnePageOfRanksAtATimedatameIsTheViewersOwnRankOnAnyPage
       description: ''
       parameters:
+        -
+          in: query
+          name: type
+          description: '`individual` or `barangay`. Defaults to individual.'
+          example: barangay
+          required: false
+          schema:
+            type: string
+            description: '`individual` or `barangay`. Defaults to individual.'
+            example: barangay
+            nullable: true
+        -
+          in: query
+          name: period
+          description: '`week`, `month`, `year`, or `all`. Defaults to month.'
+          example: all
+          required: false
+          schema:
+            type: string
+            description: '`week`, `month`, `year`, or `all`. Defaults to month.'
+            example: all
+            nullable: true
+        -
+          in: query
+          name: municipality_id
+          description: "An active municipality. Defaults to the user's own."
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: "An active municipality. Defaults to the user's own."
+            example: 1
+            nullable: true
+        -
+          in: query
+          name: page
+          description: 'Page of ranks.'
+          example: 2
+          required: false
+          schema:
+            type: integer
+            description: 'Page of ranks.'
+            example: 2
+            nullable: true
+        -
+          in: query
+          name: per_page
+          description: 'Ranks per page, 1 to 50. Defaults to 10.'
+          example: 10
+          required: false
+          schema:
+            type: integer
+            description: 'Ranks per page, 1 to 50. Defaults to 10.'
+            example: 10
+            nullable: true
         -
           in: header
           name: X-XSRF-TOKEN
@@ -2720,28 +2953,6 @@ paths:
       responses: {}
       tags:
         - 'EcoPoints and Badges'
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                type:
-                  type: string
-                  description: ''
-                  example: null
-                  nullable: true
-                period:
-                  type: string
-                  description: ''
-                  example: null
-                  nullable: true
-                municipality_id:
-                  type: integer
-                  description: ''
-                  example: 16
-                  nullable: true
   /api/v1/health:
     get:
       summary: ''
@@ -2956,7 +3167,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3004,7 +3215,7 @@ paths:
         in: path
         name: concern_id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3034,7 +3245,7 @@ paths:
                 status:
                   type: string
                   description: ''
-                  example: verified
+                  example: in_progress
                   enum:
                     - under_verification
                     - verified
@@ -3063,7 +3274,7 @@ paths:
         in: path
         name: concern_id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3097,7 +3308,7 @@ paths:
                 target_date:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>today</code>.'
-                  example: '2052-11-24'
+                  example: '2052-11-28'
                   nullable: true
                 note:
                   type: string
@@ -3111,7 +3322,7 @@ paths:
         in: path
         name: concern_id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3145,14 +3356,14 @@ paths:
                 visibility:
                   type: string
                   description: ''
-                  example: public
+                  example: internal
                   enum:
                     - public
                     - internal
                 start_work:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 photos:
                   type: array
                   description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
@@ -3167,7 +3378,7 @@ paths:
         in: path
         name: concern_id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3221,7 +3432,7 @@ paths:
         in: path
         name: concern_id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3259,7 +3470,7 @@ paths:
         in: path
         name: concern_id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3442,12 +3653,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-01T16:11:20'
+                  example: '2026-11-05T06:27:26'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-11-24'
+                  example: '2052-11-28'
                   nullable: true
                 category_id:
                   type: integer
@@ -3475,6 +3686,25 @@ paths:
       responses: {}
       tags:
         - MENRO
+  '/api/v1/municipalities/{municipality}/risk-grid':
+    get:
+      summary: "Public risk grid for the landing page: reports MENRO verified in the\nlast 12 months, with coordinates rounded as on the public map."
+      operationId: publicRiskGridForTheLandingPageReportsMENROVerifiedInTheLast12MonthsWithCoordinatesRoundedAsOnThePublicMap
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Maps
+      security: []
+    parameters:
+      -
+        in: path
+        name: municipality
+        description: 'The municipality.'
+        example: 1
+        required: true
+        schema:
+          type: integer
   '/api/v1/map/municipalities/{municipality_id}':
     get:
       summary: "Map configuration: center, zoom, boundary, and barangays. Boundaries are\nflagged when they are illustrative rather than verified."
@@ -3496,7 +3726,7 @@ paths:
         in: path
         name: municipality_id
         description: 'The ID of the municipality.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -3526,7 +3756,105 @@ paths:
                 mine:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
+                  nullable: true
+  /api/v1/map/risk-grid:
+    get:
+      summary: "Community risk grid: reports MENRO verified in the resident's\nmunicipality. The resident's own unverified reports are not counted."
+      operationId: communityRiskGridReportsMENROVerifiedInTheResidentsMunicipalityTheResidentsOwnUnverifiedReportsAreNotCounted
+      description: ''
+      parameters:
+        -
+          in: query
+          name: municipality_id
+          description: "Defaults to the resident's municipality."
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: "Defaults to the resident's municipality."
+            example: 1
+        -
+          in: query
+          name: category_id
+          description: 'Only one concern category.'
+          example: 2
+          required: false
+          schema:
+            type: integer
+            description: 'Only one concern category.'
+            example: 2
+        -
+          in: query
+          name: barangay_id
+          description: 'Only one barangay.'
+          example: 5
+          required: false
+          schema:
+            type: integer
+            description: 'Only one barangay.'
+            example: 5
+        -
+          in: query
+          name: from
+          description: 'date Reports submitted on or after this day.'
+          example: '2026-01-01'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or after this day.'
+            example: '2026-01-01'
+        -
+          in: query
+          name: to
+          description: 'date Reports submitted on or before this day.'
+          example: '2026-10-31'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or before this day.'
+            example: '2026-10-31'
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                category_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                from:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-05T06:27:25'
+                  nullable: true
+                to:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
+                  example: '2052-11-28'
                   nullable: true
   /api/v1/geocode/reverse:
     get:
@@ -3568,6 +3896,72 @@ paths:
       operationId: mENROMapEveryReportTheUserMayOpenInTheMunicipality
       description: ''
       parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+  /api/v1/menro/map/risk-grid:
+    get:
+      summary: "MENRO risk grid: every report the user may open in the municipality,\nat exact positions, except rejected and duplicate reports."
+      operationId: mENRORiskGridEveryReportTheUserMayOpenInTheMunicipalityAtExactPositionsExceptRejectedAndDuplicateReports
+      description: ''
+      parameters:
+        -
+          in: query
+          name: municipality_id
+          description: "A municipality in the user's jurisdiction."
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: "A municipality in the user's jurisdiction."
+            example: 1
+        -
+          in: query
+          name: status
+          description: 'Report statuses, comma-separated.'
+          example: 'verified,assigned'
+          required: false
+          schema:
+            type: string
+            description: 'Report statuses, comma-separated.'
+            example: 'verified,assigned'
+        -
+          in: query
+          name: category_id
+          description: 'Only one concern category.'
+          example: 2
+          required: false
+          schema:
+            type: integer
+            description: 'Only one concern category.'
+            example: 2
+        -
+          in: query
+          name: from
+          description: 'date Reports submitted on or after this day.'
+          example: '2026-01-01'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or after this day.'
+            example: '2026-01-01'
+        -
+          in: query
+          name: to
+          description: 'date Reports submitted on or before this day.'
+          example: '2026-10-31'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or before this day.'
+            example: '2026-10-31'
         -
           in: header
           name: X-XSRF-TOKEN
@@ -3670,8 +4064,8 @@ paths:
           type: string
   /api/v1/profile:
     patch:
-      summary: ''
-      operationId: patchApiV1Profile
+      summary: 'Changing the email address asks the user to confirm the new one.'
+      operationId: changingTheEmailAddressAsksTheUserToConfirmTheNewOne
       description: ''
       parameters:
         -
@@ -3719,8 +4113,8 @@ paths:
                 - email
   /api/v1/profile/password:
     put:
-      summary: ''
-      operationId: putApiV1ProfilePassword
+      summary: "Change the password, or set a first one for an account that signs in\nwith Google (current_password is then not required)."
+      operationId: changeThePasswordOrSetAFirstOneForAnAccountThatSignsInWithGooglecurrentPasswordIsThenNotRequired
       description: ''
       parameters:
         -
@@ -3744,12 +4138,12 @@ paths:
                   type: string
                   description: ''
                   example: architecto
+                  nullable: true
                 password:
                   type: string
                   description: ''
                   example: architecto
               required:
-                - current_password
                 - password
   /api/v1/profile/appearance:
     patch:
@@ -3783,6 +4177,49 @@ paths:
                     - dark
                     - system
                   nullable: true
+  /api/v1/profile/community:
+    put:
+      summary: "Set where a resident reports from: required once after signing up\nwith Google, and available later to move to another municipality."
+      operationId: setWhereAResidentReportsFromRequiredOnceAfterSigningUpWithGoogleAndAvailableLaterToMoveToAnotherMunicipality
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: b
+                phone:
+                  type: string
+                  description: 'Must match the regex /^[0-9+\-\s()]{7,40}$/. Must not be greater than 40 characters.'
+                  example: 'n'
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+              required:
+                - municipality_id
   /api/v1/reports:
     get:
       summary: ''
@@ -3979,7 +4416,7 @@ paths:
                 location_source:
                   type: string
                   description: ''
-                  example: gps
+                  example: manual
                   enum:
                     - gps
                     - adjusted
@@ -4044,7 +4481,7 @@ paths:
         in: path
         name: concern_id
         description: 'The ID of the concern.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer
@@ -4069,7 +4506,7 @@ paths:
         in: path
         name: id
         description: 'The ID of the evidence.'
-        example: 16
+        example: 1
         required: true
         schema:
           type: integer

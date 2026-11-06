@@ -1,12 +1,13 @@
 import { lazy } from 'react'
-import { createBrowserRouter, matchRoutes } from 'react-router'
+import { createBrowserRouter, matchRoutes, Navigate } from 'react-router'
 import { CommunityLayout } from '../components/layout/CommunityLayout'
 import { StaffLayout } from '../components/layout/StaffLayout'
 import { AuthLayout } from '../features/auth/AuthLayout'
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { RouteError } from './RouteError'
-import { GuestOnly, HomeRoute, RequireAbility, RequireAuth } from './guards'
+import { GuestOnly, HomeRoute, RequireAbility, RequireAuth, RequireCompleteProfile } from './guards'
 
 /**
  * Lazy-load a named page export so each area ships as its own chunk.
@@ -30,6 +31,8 @@ const ChallengeDetailPage = page(() => import('../features/gamification/Challeng
 const ProfilePage = page(() => import('../features/gamification/ProfilePage'), 'ProfilePage')
 const NotificationsPage = page(() => import('../features/notifications/NotificationsPage'), 'NotificationsPage')
 const AccountPage = page(() => import('../features/auth/AccountPage'), 'AccountPage')
+const VerifyEmailPage = page(() => import('../features/auth/VerifyEmailPage'), 'VerifyEmailPage')
+const CompleteProfilePage = page(() => import('../features/auth/CompleteProfilePage'), 'CompleteProfilePage')
 
 const MenroOverviewPage = page(() => import('../features/menro/MenroOverviewPage'), 'MenroOverviewPage')
 const NavigationPage = page(() => import('../features/menro/NavigationPage'), 'NavigationPage')
@@ -74,26 +77,45 @@ const routes = [
             children: [
               { path: 'login', element: <LoginPage /> },
               { path: 'register', element: <RegisterPage /> },
+              { path: 'forgot-password', element: <ForgotPasswordPage /> },
             ],
           },
+        ],
+      },
+      // Emailed links: they work whether or not this browser is signed in.
+      {
+        element: <AuthLayout />,
+        children: [
+          // Resets now use an emailed code, entered on the forgot password page.
+          { path: 'reset-password', element: <Navigate to="/forgot-password" replace /> },
+          { path: 'verify-email/:id/:hash', element: <VerifyEmailPage /> },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
           {
+            element: <AuthLayout />,
+            children: [{ path: 'welcome', element: <CompleteProfilePage /> }],
+          },
+          {
             path: 'app',
-            element: <CommunityLayout />,
+            element: <RequireCompleteProfile />,
             children: [
-              { index: true, element: <CommunityDashboard /> },
-              { path: 'map', element: <CommunityMapPage /> },
-              { path: 'report', element: <ReportFormPage /> },
-              { path: 'reports', element: <MyReportsPage /> },
-              { path: 'reports/:id', element: <ReportDetailPage /> },
-              { path: 'missions', element: <MissionsPage /> },
-              { path: 'missions/:id', element: <ChallengeDetailPage /> },
-              { path: 'profile', element: <ProfilePage /> },
-              { path: 'notifications', element: <NotificationsPage /> },
+              {
+                element: <CommunityLayout />,
+                children: [
+                  { index: true, element: <CommunityDashboard /> },
+                  { path: 'map', element: <CommunityMapPage /> },
+                  { path: 'report', element: <ReportFormPage /> },
+                  { path: 'reports', element: <MyReportsPage /> },
+                  { path: 'reports/:id', element: <ReportDetailPage /> },
+                  { path: 'missions', element: <MissionsPage /> },
+                  { path: 'missions/:id', element: <ChallengeDetailPage /> },
+                  { path: 'profile', element: <ProfilePage /> },
+                  { path: 'notifications', element: <NotificationsPage /> },
+                ],
+              },
             ],
           },
           {

@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import { api } from './api'
 
 /** Shared query definitions so cache keys stay consistent across screens. */
@@ -42,4 +43,16 @@ export const staffQuery = (municipalityId) => ({
   queryKey: ['menro', 'staff', Number(municipalityId)],
   queryFn: () => api.get('/menro/staff', { municipality_id: municipalityId }).then((response) => response.data),
   enabled: Boolean(municipalityId),
+})
+
+/**
+ * Environmental risk grid for a whole municipality. `path` is the
+ * community, MENRO, or public endpoint; the response keeps its meta.
+ */
+export const riskGridQuery = (path, params, options = {}) => ({
+  queryKey: ['risk-grid', path, params],
+  queryFn: ({ signal }) => api.get(path, params, { signal }),
+  staleTime: 60_000,
+  placeholderData: keepPreviousData,
+  ...options,
 })

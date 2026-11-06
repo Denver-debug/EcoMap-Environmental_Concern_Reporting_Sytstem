@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ArrowLeft, ArrowRight, Check, CircleCheck, EyeOff, Landmark, Mail, MapPin, MapPinned, Phone, RefreshCw, Send, ShieldCheck, UserRound } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, CircleCheck, EyeOff, Mail, MapPin, MapPinned, Phone, Send, ShieldCheck, UserRound } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
-import { Notice, Skeleton } from '../../components/ui/feedback'
-import { PasswordField, SelectField, TextField } from '../../components/ui/inputs'
+import { Notice } from '../../components/ui/feedback'
+import { PasswordField, TextField } from '../../components/ui/inputs'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { useSettings } from '../../hooks/useSettings'
 import { barangaysQuery, municipalitiesQuery } from '../../lib/queries'
+import { BarangaySelect, MunicipalityPicker } from './CommunityFields'
+import { GoogleButton } from './GoogleButton'
+import { PasswordStrength } from './PasswordStrength'
 
 const STEPS = [
   {
@@ -37,24 +39,6 @@ const STEPS = [
 ]
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** Municipalities are shown as cards up to this many, then as a dropdown. */
-const PICKER_LIMIT = 6
-
-const PASSWORD_RULES = [
-  { label: '8+ characters', test: (value) => value.length >= 8 },
-  { label: 'Mixed case', test: (value) => /[a-z]/.test(value) && /[A-Z]/.test(value) },
-  { label: 'A number', test: (value) => /\d/.test(value) },
-  { label: 'A symbol', test: (value) => /[^A-Za-z0-9]/.test(value) },
-]
-
-const STRENGTH = [
-  { label: 'Too short', bar: 'bg-danger-solid', text: 'text-danger-700' },
-  { label: 'Weak', bar: 'bg-coral-500', text: 'text-danger-600' },
-  { label: 'Fair', bar: 'bg-sun-500', text: 'text-sun-800' },
-  { label: 'Good', bar: 'bg-lagoon-500', text: 'text-lagoon-700' },
-  { label: 'Strong', bar: 'bg-brand-500', text: 'text-brand-700' },
-]
 
 /** Quick checks before moving on; the API stays the final word. */
 function checkStep(step, values) {
@@ -134,161 +118,6 @@ function Stepper({ step, onSelect }) {
         )
       })}
     </ol>
-  )
-}
-
-/** Municipality choice as cards while the list is short; a dropdown beyond that. */
-function MunicipalityPicker({ query, value, onChange, error }) {
-  const { branding } = useSettings()
-  const id = useId()
-  const municipalities = query.data ?? []
-
-  if (query.isLoading) {
-    return (
-      <div role="status" aria-label="Loading municipalities" className="space-y-2">
-        <Skeleton className="h-4 w-28" />
-        <Skeleton className="h-16 w-full" />
-      </div>
-    )
-  }
-
-  if (query.isError) {
-    return (
-      <div role="alert">
-        <Notice tone="danger" title="Municipalities could not be loaded">
-          <p>{query.error?.message}</p>
-          <Button variant="secondary" size="sm" icon={RefreshCw} className="mt-2" loading={query.isFetching} onClick={() => query.refetch()}>
-            Try again
-          </Button>
-        </Notice>
-      </div>
-    )
-  }
-
-  if (!municipalities.length) {
-    return (
-      <Notice tone="attention" title="No municipalities yet">
-        {branding.name} is set up one municipality at a time. Ask your local environment office about joining.
-      </Notice>
-    )
-  }
-
-  if (municipalities.length > PICKER_LIMIT) {
-    return (
-      <SelectField
-        label="Municipality"
-        icon={Landmark}
-        required
-        placeholder="Select municipality"
-        options={municipalities.map((item) => ({ value: item.id, label: item.name }))}
-        value={value}
-        onChange={onChange}
-        error={error}
-      />
-    )
-  }
-
-  return (
-    <fieldset aria-describedby={error ? `${id}-error` : undefined} className="min-w-0">
-      <legend className="text-sm font-medium text-ink">
-        Municipality
-        <span className="text-danger-600" aria-hidden="true">
-          {' '}
-          *
-        </span>
-      </legend>
-      <div className="mt-1.5 grid grid-cols-1 gap-2">
-        {municipalities.map((municipality) => {
-          const checked = String(municipality.id) === String(value)
-
-          return (
-            <label
-              key={municipality.id}
-              className={clsx(
-                'flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-[transform,border-color,background-color,box-shadow] duration-200 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-brand-300',
-                checked && 'border-brand-500 bg-brand-50/60 shadow-[var(--shadow-card)]',
-                !checked && (error ? 'border-danger-600' : 'border-line-strong hover:-translate-y-px hover:border-brand-300 hover:shadow-sm'),
-              )}
-            >
-              <input
-                type="radio"
-                name="municipality_id"
-                value={municipality.id}
-                checked={checked}
-                onChange={onChange}
-                aria-invalid={error ? true : undefined}
-                className="sr-only"
-              />
-              <span
-                className={clsx(
-                  'inline-flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors',
-                  checked ? 'bg-primary text-on-primary' : 'bg-lagoon-50 text-lagoon-700',
-                )}
-              >
-                <Landmark aria-hidden="true" className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink">{municipality.name}</span>
-                <span className="block truncate text-xs text-muted">{[municipality.office?.name, municipality.province?.name].filter(Boolean).join(' · ')}</span>
-              </span>
-              <span
-                aria-hidden="true"
-                className={clsx(
-                  'inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
-                  checked ? 'border-primary bg-primary text-on-primary' : 'border-line-strong',
-                )}
-              >
-                {checked && <Check className="size-3 animate-pop-in" strokeWidth={3} />}
-              </span>
-            </label>
-          )
-        })}
-      </div>
-      {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-xs leading-5 font-medium text-danger-700">
-          {error}
-        </p>
-      )}
-    </fieldset>
-  )
-}
-
-function PasswordStrength({ value }) {
-  const passed = PASSWORD_RULES.map((rule) => rule.test(value))
-  const level = value.length < 8 ? 0 : Math.min(4, passed.filter(Boolean).length + (value.length >= 12 ? 1 : 0))
-  const strength = STRENGTH[level]
-
-  return (
-    <div className="space-y-2.5 rounded-xl bg-canvas-raised p-3 ring-1 ring-line">
-      <div className="flex items-center gap-3">
-        <div aria-hidden="true" className="grid flex-1 grid-cols-4 gap-1.5">
-          {[1, 2, 3, 4].map((bar) => (
-            <span key={bar} className={clsx('h-1.5 rounded-full transition-colors duration-300', value && bar <= Math.max(level, 1) ? strength.bar : 'bg-line')} />
-          ))}
-        </div>
-        <p aria-live="polite" className={clsx('w-16 text-right text-xs font-semibold', value ? strength.text : 'text-faint')}>
-          <span className="sr-only">Password strength: </span>
-          {value ? strength.label : 'Strength'}
-        </p>
-      </div>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
-        {PASSWORD_RULES.map((rule, index) => (
-          <li key={rule.label} className={clsx('flex items-center gap-1.5 text-xs transition-colors', passed[index] ? 'text-brand-700' : 'text-muted')}>
-            <span
-              aria-hidden="true"
-              className={clsx(
-                'inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-300',
-                passed[index] ? 'scale-100 bg-brand-500 text-white' : 'scale-90 bg-line text-transparent',
-              )}
-            >
-              <Check className="size-3" strokeWidth={3} />
-            </span>
-            <span className="sr-only">{passed[index] ? 'Done: ' : 'Not yet: '}</span>
-            {rule.label}
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 
@@ -474,25 +303,9 @@ export function RegisterPage() {
               {index === 1 && (
                 <>
                   <MunicipalityPicker query={municipalities} value={values.municipality_id} onChange={chooseMunicipality} error={problems.municipality_id} />
-                  <SelectField
-                    label="Barangay"
-                    icon={MapPin}
-                    hint={
-                      barangays.isError ? (
-                        <span className="text-danger-700">
-                          Barangays could not be loaded. You can continue without one or{' '}
-                          <button type="button" onClick={() => barangays.refetch()} className="font-semibold underline underline-offset-2">
-                            try again
-                          </button>
-                          .
-                        </span>
-                      ) : values.municipality_id ? (
-                        'Optional. Helps MENRO spot recurring concerns.'
-                      ) : undefined
-                    }
-                    placeholder={values.municipality_id ? (barangays.isLoading ? 'Loading…' : barangays.isError ? 'Barangays unavailable' : 'Select barangay') : 'Choose a municipality first'}
-                    disabled={!values.municipality_id}
-                    options={(barangays.data ?? []).map((barangay) => ({ value: barangay.id, label: barangay.name }))}
+                  <BarangaySelect
+                    query={barangays}
+                    municipalityId={values.municipality_id}
                     value={values.barangay_id}
                     onChange={set('barangay_id')}
                     error={problems.barangay_id}
@@ -568,6 +381,8 @@ export function RegisterPage() {
           </Button>
         </div>
       </form>
+
+      {step === 0 && <GoogleButton label="Sign up with Google" className="mt-5" />}
     </div>
   )
 }

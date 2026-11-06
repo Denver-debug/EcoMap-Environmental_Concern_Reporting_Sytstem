@@ -27,6 +27,19 @@ export function RequireAbility({ ability }) {
   return <Outlet />
 }
 
+/** Residents who signed up with Google choose their municipality before using the app. */
+export function RequireCompleteProfile() {
+  const { user } = useAuth()
+  const location = useLocation()
+
+  if (user?.profile_complete === false) {
+    const redirect = encodeURIComponent(location.pathname + location.search)
+    return <Navigate to={`/welcome?redirect=${redirect}`} replace />
+  }
+
+  return <Outlet />
+}
+
 export function GuestOnly() {
   const { user, isLoading } = useAuth()
 

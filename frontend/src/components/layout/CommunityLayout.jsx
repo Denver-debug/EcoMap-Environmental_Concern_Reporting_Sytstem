@@ -11,6 +11,7 @@ import { AppearanceMenu } from './AppearanceMenu'
 import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
+import { VerifyEmailBanner } from './VerifyEmailBanner'
 
 const NAV = [
   { to: '/app', label: 'Home', icon: House, end: true },
@@ -88,6 +89,7 @@ export function CommunityLayout() {
       </header>
 
       <AnnouncementBanner />
+      <VerifyEmailBanner />
 
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:pb-12">
         <Suspense fallback={<PageLoader />}>

@@ -59,6 +59,8 @@ function CategoryPicker({ categories, value, onChange, error }) {
 export function ReportFormPage() {
   useDocumentTitle('Report a concern')
   const { user } = useAuth()
+  // The API refuses reports until the email is verified.
+  const unverified = user?.email_verified === false
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -126,6 +128,12 @@ export function ReportFormPage() {
       <Notice tone="attention" icon={TriangleAlert}>
         For environmental concerns, not emergencies. For fires, injuries, or immediate danger, contact local emergency hotlines.
       </Notice>
+
+      {unverified && (
+        <Notice tone="info" title="Verify your email to submit">
+          Confirm your email address with the link we sent you. You can fill in the report now; the banner above can send a new link.
+        </Notice>
+      )}
 
       <form
         noValidate
@@ -244,7 +252,7 @@ export function ReportFormPage() {
                 No points for submission.{' '}
                 {config.data?.verification_points > 0 ? `+${config.data.verification_points} EcoPoints only after verification.` : 'Rewards follow verification.'}
               </p>
-              <Button type="submit" size="lg" loading={submit.isPending} iconRight={ArrowRight} className="w-full sm:w-auto">
+              <Button type="submit" size="lg" loading={submit.isPending} disabled={unverified} iconRight={ArrowRight} className="w-full sm:w-auto">
                 Submit concern
               </Button>
             </div>

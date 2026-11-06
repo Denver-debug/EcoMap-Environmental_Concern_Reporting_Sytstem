@@ -31,7 +31,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         if (event.target === ref.current) onClose()
       }}
       className={clsx(
-        'fixed inset-x-0 bottom-0 m-0 mt-auto w-full max-w-none animate-slide-up rounded-t-2xl bg-surface p-0 text-ink shadow-[var(--shadow-raised)] sm:inset-auto sm:m-auto sm:rounded-2xl',
+        'fixed inset-x-0 bottom-0 m-0 mt-auto w-full max-w-none animate-slide-up rounded-t-2xl bg-surface p-0 text-ink shadow-[var(--shadow-raised)] sm:inset-0 sm:m-auto sm:rounded-2xl',
         size === 'sm' && 'sm:max-w-md',
         size === 'md' && 'sm:max-w-lg',
         size === 'lg' && 'sm:max-w-2xl',

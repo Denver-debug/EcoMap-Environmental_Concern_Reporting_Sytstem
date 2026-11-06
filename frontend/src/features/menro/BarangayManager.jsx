@@ -7,7 +7,8 @@ import { Card } from '../../components/ui/Card'
 import { SkeletonList } from '../../components/ui/feedback'
 import { Checkbox, TextareaField, TextField } from '../../components/ui/inputs'
 import { Modal } from '../../components/ui/Modal'
-import { SearchInput } from '../../components/ui/navigation'
+import { Pagination, SearchInput } from '../../components/ui/navigation'
+import { usePagedList } from '../../hooks/usePagedList'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatNumber } from '../../lib/format'
@@ -116,6 +117,8 @@ export function BarangayManager({ municipalityId }) {
   })
 
   const list = (barangays.data ?? []).filter((item) => item.name.toLowerCase().includes(search.toLowerCase()))
+  // Twelve fills the one-, two-, and three-column grids evenly.
+  const paged = usePagedList(list, 12)
 
   return (
     <Card
@@ -127,27 +130,38 @@ export function BarangayManager({ municipalityId }) {
         </Button>
       }
     >
-      <SearchInput label="Filter barangays" value={search} onChange={setSearch} className="mb-3 max-w-sm" />
+      <SearchInput
+        label="Filter barangays"
+        value={search}
+        onChange={(value) => {
+          setSearch(value)
+          paged.setPage(1)
+        }}
+        className="mb-3 max-w-sm"
+      />
       {barangays.isLoading ? (
         <SkeletonList rows={4} />
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((barangay) => (
-            <li key={barangay.id} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">{barangay.name}</span>
-                <span className="block text-xs text-muted">
-                  {formatNumber(barangay.concerns_count ?? 0)} reports
-                  {barangay.has_boundary ? ' · boundary set' : ''}
+        <>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {paged.items.map((barangay) => (
+              <li key={barangay.id} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-ink">{barangay.name}</span>
+                  <span className="block text-xs text-muted">
+                    {formatNumber(barangay.concerns_count ?? 0)} reports
+                    {barangay.has_boundary ? ' · boundary set' : ''}
+                  </span>
                 </span>
-              </span>
-              {!barangay.is_active && <Badge>Inactive</Badge>}
-              <button type="button" onClick={() => setEditing(barangay)} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-ink" aria-label={`Edit ${barangay.name}`}>
-                <Pencil aria-hidden="true" className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
+                {!barangay.is_active && <Badge>Inactive</Badge>}
+                <button type="button" onClick={() => setEditing(barangay)} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-ink" aria-label={`Edit ${barangay.name}`}>
+                  <Pencil aria-hidden="true" className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Pagination meta={paged.meta} onPageChange={paged.setPage} />
+        </>
       )}
 
       <Modal

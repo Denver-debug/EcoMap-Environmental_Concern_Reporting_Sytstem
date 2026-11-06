@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Enums\Appearance;
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
 use App\Models\Concerns\Filterable;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,7 +28,9 @@ use Illuminate\Support\Str;
  * @property int|null $municipality_id
  * @property int|null $barangay_id
  * @property CarbonImmutable|null $email_verified_at
- * @property string $password
+ * @property string|null $password null for accounts that only sign in with Google
+ * @property string|null $google_id
+ * @property string|null $avatar_url
  * @property UserStatus $status
  * @property Appearance|null $appearance
  * @property bool $is_demo
@@ -41,8 +43,8 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, RoleAssignment> $roleAssignments
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'municipality_id', 'barangay_id', 'appearance'])]
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+#[Hidden(['password', 'remember_token', 'google_id'])]
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use Filterable, HasFactory, Notifiable;
@@ -140,6 +142,20 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === UserStatus::Active;
+    }
+
+    public function hasPassword(): bool
+    {
+        return $this->password !== null;
+    }
+
+    /**
+     * Community members choose their municipality when they register; an
+     * account created through Google sign-in has to finish this step first.
+     */
+    public function hasCompleteProfile(): bool
+    {
+        return $this->municipality_id !== null || $this->isStaffMember();
     }
 
     /**

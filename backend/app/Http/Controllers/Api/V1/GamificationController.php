@@ -75,14 +75,24 @@ class GamificationController extends ApiController
     }
 
     /**
-     * Individual or barangay leaderboard for one municipality.
+     * Individual or barangay leaderboard for one municipality, one page of
+     * ranks at a time. `data.me` is the viewer's own rank on any page.
+     *
+     * @queryParam type string `individual` or `barangay`. Defaults to individual. Example: barangay
+     * @queryParam period string `week`, `month`, `year`, or `all`. Defaults to month. Example: all
+     * @queryParam municipality_id integer An active municipality. Defaults to the user's own. Example: 1
+     * @queryParam page integer Page of ranks. Example: 2
+     * @queryParam per_page integer Ranks per page, 1 to 50. Defaults to 10. Example: 10
      */
     public function leaderboard(Request $request, Leaderboard $leaderboard): JsonResponse
     {
+        // Query parameters (Scribe documents these rules as query, not body, fields).
         $validated = $request->validate([
             'type' => ['nullable', Rule::in(['individual', 'barangay'])],
             'period' => ['nullable', Rule::in(Leaderboard::PERIODS)],
             'municipality_id' => ['nullable', 'integer', Rule::exists('municipalities', 'id')->where('is_active', true)],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
         /** @var User $user */
@@ -97,15 +107,23 @@ class GamificationController extends ApiController
         $type = $validated['type'] ?? 'individual';
         $period = $validated['period'] ?? 'month';
         $from = $leaderboard->periodStart($period);
+        $page = $request->integer('page', 1);
+        $perPage = $request->integer('per_page', 10);
 
-        return response()->json(['data' => [
-            'type' => $type,
-            'period' => $period,
-            'from' => $from?->toIso8601String(),
-            'municipality' => ['id' => $municipality->id, 'name' => $municipality->name],
-            ...($type === 'barangay'
-                ? ['entries' => $leaderboard->barangays($municipality->id, $from)]
-                : $leaderboard->individual($municipality->id, $from, $user)),
-        ]]);
+        $ranking = $type === 'barangay'
+            ? ['entries' => $leaderboard->barangays($municipality->id, $from, $page, $perPage)]
+            : $leaderboard->individual($municipality->id, $from, $user, $page, $perPage);
+
+        return response()->json([
+            'data' => [
+                'type' => $type,
+                'period' => $period,
+                'from' => $from?->toIso8601String(),
+                'municipality' => ['id' => $municipality->id, 'name' => $municipality->name],
+                ...$ranking,
+                'entries' => $ranking['entries']->items(),
+            ],
+            'meta' => $this->paginationMeta($ranking['entries']),
+        ]);
     }
 }

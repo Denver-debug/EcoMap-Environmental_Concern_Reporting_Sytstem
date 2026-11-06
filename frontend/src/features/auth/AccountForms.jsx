@@ -95,16 +95,23 @@ export function ProfileForm({ showResidence = true }) {
   )
 }
 
-/** Password change as a bare form; the page decides how to frame it. */
+/**
+ * Password change as a bare form; the page decides how to frame it. An
+ * account that so far signs in only with Google sets a first password,
+ * with no current one to confirm.
+ */
 export function PasswordForm() {
   const toast = useToast()
+  const { user, refreshUser } = useAuth()
+  const firstPassword = user?.has_password === false
   const [values, setValues] = useState({ current_password: '', password: '', password_confirmation: '' })
 
   const save = useMutation({
-    mutationFn: () => api.put('/profile/password', values),
+    mutationFn: () => api.put('/profile/password', firstPassword ? { ...values, current_password: undefined } : values),
     onSuccess: () => {
       setValues({ current_password: '', password: '', password_confirmation: '' })
-      toast.success('Password changed.')
+      toast.success(firstPassword ? 'Password set. You can now also sign in with your email.' : 'Password changed.')
+      if (firstPassword) refreshUser()
     },
   })
 
@@ -119,22 +126,25 @@ export function PasswordForm() {
         save.mutate()
       }}
     >
+      {firstPassword && <p className="text-sm text-muted">You sign in with Google. Set a password to also sign in with your email address.</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <PasswordField
-          label="Current password"
-          autoComplete="current-password"
-          required
-          value={values.current_password}
-          onChange={set('current_password')}
-          error={fieldError('current_password')}
-          className="sm:col-span-2"
-        />
+        {!firstPassword && (
+          <PasswordField
+            label="Current password"
+            autoComplete="current-password"
+            required
+            value={values.current_password}
+            onChange={set('current_password')}
+            error={fieldError('current_password')}
+            className="sm:col-span-2"
+          />
+        )}
         <PasswordField label="New password" autoComplete="new-password" required value={values.password} onChange={set('password')} error={fieldError('password')} />
         <PasswordField label="Confirm new password" autoComplete="new-password" required value={values.password_confirmation} onChange={set('password_confirmation')} />
       </div>
       <div className="flex justify-end border-t border-line pt-4">
         <Button type="submit" variant="secondary" loading={save.isPending}>
-          Change password
+          {firstPassword ? 'Set password' : 'Change password'}
         </Button>
       </div>
     </form>

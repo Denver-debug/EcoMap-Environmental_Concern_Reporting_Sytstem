@@ -66,6 +66,69 @@ class GeoLocator
         return false;
     }
 
+    /**
+     * [south, west, north, east] around every polygon, or null when the
+     * GeoJSON has none.
+     *
+     * @param  array<string, mixed>  $geojson
+     * @return array{0: float, 1: float, 2: float, 3: float}|null
+     */
+    public function bounds(array $geojson): ?array
+    {
+        $bounds = null;
+
+        foreach ($this->polygons($geojson) as $polygon) {
+            foreach ($polygon as $ring) {
+                foreach ($ring as [$lng, $lat]) {
+                    $bounds = $bounds === null
+                        ? [$lat, $lng, $lat, $lng]
+                        : [min($bounds[0], $lat), min($bounds[1], $lng), max($bounds[2], $lat), max($bounds[3], $lng)];
+                }
+            }
+        }
+
+        return $bounds;
+    }
+
+    /**
+     * The longitude intervals inside the shape along one line of latitude,
+     * west to east. Holes split intervals (even-odd rule). One pass over the
+     * edges replaces a point-in-polygon test for every grid cell in a row.
+     *
+     * @param  array<string, mixed>  $geojson
+     * @return list<array{0: float, 1: float}>
+     */
+    public function scanline(array $geojson, float $latitude): array
+    {
+        $crossings = [];
+
+        foreach ($this->polygons($geojson) as $polygon) {
+            foreach ($polygon as $ring) {
+                $count = count($ring);
+
+                for ($i = 0, $j = $count - 1; $i < $count; $j = $i++) {
+                    [$xi, $yi] = $ring[$i];
+                    [$xj, $yj] = $ring[$j];
+
+                    // Same half-open rule as ringContains(), so a vertex is counted once.
+                    if (($yi > $latitude) !== ($yj > $latitude)) {
+                        $crossings[] = ($xj - $xi) * ($latitude - $yi) / ($yj - $yi) + $xi;
+                    }
+                }
+            }
+        }
+
+        sort($crossings);
+
+        $intervals = [];
+
+        for ($k = 0; $k + 1 < count($crossings); $k += 2) {
+            $intervals[] = [$crossings[$k], $crossings[$k + 1]];
+        }
+
+        return $intervals;
+    }
+
     public function distanceKm(float $fromLat, float $fromLng, float $toLat, float $toLng): float
     {
         $latDelta = deg2rad($toLat - $fromLat);

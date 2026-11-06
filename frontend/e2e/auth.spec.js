@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ACCOUNTS, authFile, horizontalOverflow, settle, viewportFor } from './support'
+import { ACCOUNTS, authFile, horizontalOverflow, overrideSettings, settle, viewportFor } from './support'
 
 /**
  * Sign-in and account creation through the real UI and API, plus the
@@ -98,6 +98,8 @@ test.describe('registration', () => {
     expect(payload.municipality_id).toBe(gloria.id)
     expect(typeof payload.barangay_id).toBe('number')
     await page.waitForURL('**/app')
+    // A new account can browse, but must confirm its email before reporting.
+    await expect(page.getByRole('region', { name: 'Verify your email' })).toContainText(email)
 
     await signOut(page)
     await page.locator('input[name=email]').fill(email)
@@ -186,5 +188,97 @@ test.describe('administrator account creation', () => {
     expect(created.municipality.name).toBe('Gloria')
     expect(created.barangay.name).toBe('Maligaya')
     expect(created.roles.map((role) => role.slug)).toEqual(['community'])
+  })
+})
+
+test.describe('password reset', () => {
+  test('a reset code is requested without revealing whether the account exists', async ({ page }) => {
+    await page.goto('/login')
+    await page.locator('input[name=email]').fill('nobody@example.com')
+    await page.getByRole('link', { name: 'Forgot password?' }).click()
+
+    await expect(page.locator('input[name=email]')).toHaveValue('nobody@example.com')
+    await page.getByRole('button', { name: 'Send reset code' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Choose a new password' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText(/If an account uses nobody@example\.com/)).toBeVisible()
+    await expect(dialog.locator('input[name=code]')).toBeFocused()
+
+    await dialog.getByRole('button', { name: 'Close dialog' }).click()
+    await expect(dialog).toBeHidden()
+  })
+
+  test('the emailed code and a new password lead back to sign-in', async ({ page }) => {
+    let sent
+    await page.route('**/api/auth/reset-password', async (route) => {
+      sent = route.request().postDataJSON()
+      await route.fulfill({ json: { data: null, message: 'Your password has been reset.', status: 200 } })
+    })
+
+    await page.goto('/forgot-password?email=ana%40example.com')
+    await page.getByRole('button', { name: 'Already have a code?' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Choose a new password' })
+    await dialog.locator('input[name=code]').fill('482 913')
+    await expect(dialog.locator('input[name=code]')).toHaveValue('482913')
+    await dialog.locator('input[name=password]').fill(NEW_PASSWORD)
+    await dialog.locator('input[name=password_confirmation]').fill(NEW_PASSWORD)
+    await dialog.getByRole('button', { name: 'Save new password' }).click()
+
+    await page.waitForURL('**/login?reset=1')
+    await expect(page.getByText('Your password has been reset. Sign in with your new password.')).toBeVisible()
+    expect(sent).toMatchObject({ code: '482913', email: 'ana@example.com', password: NEW_PASSWORD })
+  })
+})
+
+test.describe('email verification', () => {
+  test('the emailed link confirms the address, or explains an expired one', async ({ page }) => {
+    await page.route('**/api/auth/email/verify/**', (route) =>
+      route.request().url().includes('signature=good')
+        ? route.fulfill({ json: { data: { email_verified: true }, message: 'Verified.', status: 200 } })
+        : route.fulfill({ status: 403, json: { message: 'Invalid signature.' } }),
+    )
+
+    await page.goto('/verify-email/1/abc?expires=1&signature=good')
+    await expect(page.getByRole('heading', { name: 'Email verified' })).toBeVisible()
+
+    await page.goto('/verify-email/1/abc?expires=1&signature=bad')
+    await expect(page.getByRole('heading', { name: 'This link did not work' })).toBeVisible()
+  })
+})
+
+test.describe('Google sign-in', () => {
+  test('the button appears once Google is configured and keeps the return path', async ({ page }) => {
+    await overrideSettings(page, { auth: { google: true } })
+    await page.goto('/login?redirect=%2Fapp%2Fmap')
+
+    await expect(page.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', '/oauth/google/redirect?redirect=%2Fapp%2Fmap')
+  })
+
+  test('in development, an unconfigured Google button says what to set up', async ({ page }) => {
+    await page.goto('/login')
+
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeDisabled()
+    await expect(page.getByText(/Google sign-in is not set up yet/)).toBeVisible()
+  })
+
+  test('a refused Google sign-in comes back as a message', async ({ page }) => {
+    await page.goto('/login?error=account_suspended')
+    await expect(page.getByText('This account is suspended. Contact your MENRO office.')).toBeVisible()
+  })
+
+  test('a resident without a municipality is asked to choose one first', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: authFile('community') })
+    const page = await context.newPage()
+    await page.route('**/api/auth/me', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      await route.fulfill({ response, json: { data: { ...body.data, municipality: null, profile_complete: false } } })
+    })
+
+    await page.goto('/app/map')
+    await page.waitForURL(/\/welcome\?redirect=%2Fapp%2Fmap/)
+    await expect(page.getByRole('heading', { name: 'Choose your community' })).toBeVisible()
+
+    await context.close()
   })
 })

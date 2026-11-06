@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EnvironmentalConcern;
 use App\Traits\ApiResponses;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 /**
@@ -39,5 +40,22 @@ abstract class ApiController extends Controller
     protected function ensureVisible(EnvironmentalConcern $concern): void
     {
         abort_unless($this->isAble('view', $concern), 404);
+    }
+
+    /**
+     * The `meta` block the SPA's pagination control reads, for endpoints
+     * that return a custom body instead of a resource collection.
+     *
+     * @param  LengthAwarePaginator<array-key, mixed>  $paginator
+     * @return array{current_page: int, last_page: int, per_page: int, total: int}
+     */
+    protected function paginationMeta(LengthAwarePaginator $paginator): array
+    {
+        return [
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'per_page' => $paginator->perPage(),
+            'total' => $paginator->total(),
+        ];
     }
 }

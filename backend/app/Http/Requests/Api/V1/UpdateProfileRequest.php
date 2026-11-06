@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Http\Requests\Api\V1\Concerns\ValidatesCommunityLocation;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
 class UpdateProfileRequest extends ApiRequest
 {
+    use ValidatesCommunityLocation;
+
     /**
      * Any signed-in user may send it, for their own account.
      */
@@ -28,14 +31,7 @@ class UpdateProfileRequest extends ApiRequest
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user instanceof User ? $user->id : null)],
             'phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+\-\s()]{7,40}$/'],
-            'municipality_id' => ['nullable', 'integer', Rule::exists('municipalities', 'id')->where('is_active', true)],
-            'barangay_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('barangays', 'id')
-                    ->where('municipality_id', $this->integer('municipality_id'))
-                    ->where('is_active', true),
-            ],
+            ...$this->communityLocationRules(municipalityRequired: false),
         ];
     }
 
@@ -45,7 +41,7 @@ class UpdateProfileRequest extends ApiRequest
     public function messages(): array
     {
         return [
-            'barangay_id.exists' => 'Choose a barangay within the selected municipality.',
+            ...$this->communityLocationMessages(),
             'phone.regex' => 'Enter a valid contact number.',
         ];
     }

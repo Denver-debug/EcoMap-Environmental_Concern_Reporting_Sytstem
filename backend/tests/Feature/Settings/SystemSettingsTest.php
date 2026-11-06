@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ActivityLog;
+use App\Models\Municipality;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\SystemSettings;
@@ -49,6 +50,13 @@ describe('public settings', function () {
         $layers = collect($this->getJson(route('api.settings.public'))->json('data.map.layers'))->pluck('id');
 
         expect($layers->all())->toBe(['street', 'topo']);
+    });
+
+    it('names the default municipality the landing map opens on', function () {
+        $gloria = Municipality::factory()->create(['slug' => config('ecomap.default_municipality_slug')]);
+        Municipality::factory()->create(['name' => 'Aaa Demo Town', 'slug' => 'demo-town']);
+
+        $this->getJson(route('api.settings.public'))->assertJsonPath('data.map.default_municipality_id', $gloria->id);
     });
 
     it('reports routing as unavailable when the driver is none', function () {

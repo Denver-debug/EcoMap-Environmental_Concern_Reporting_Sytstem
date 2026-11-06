@@ -156,7 +156,7 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 | GET | `/gamification/summary` | Balance, verified, resolved, and challenge counts, badges with progress and `earned_at`, and the five latest ledger entries |
 | GET | `/gamification/transactions` | Paginated ledger history |
 | GET | `/badges` | Active badges |
-| GET | `/leaderboard` | Query: `type` (`individual` or `barangay`), `period` (`week`, `month`, `year`, `all`), `municipality_id`. Individual entries use public display names only |
+| GET | `/leaderboard` | Query: `type` (`individual` or `barangay`), `period` (`week`, `month`, `year`, `all`), `municipality_id`, `page`, `per_page` (default 10, max 50). Ranks cover the whole period; `meta` pages them. `data.me` is the viewer's own rank on every page. Individual entries use public display names only |
 
 ## Challenges (community)
 
@@ -180,8 +180,8 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 | POST | `/manage/challenges/{id}/transitions` | Body: `action` (`publish`, `unpublish`, `start`, `pause`, `resume`, `complete`, `archive`) |
 | POST | `/manage/challenges/{id}/duplicate` | Copy into a new draft |
 | GET | `/manage/challenges/{id}/participants` | Paginated participants with progress, rank, and reward time |
-| GET | `/manage/challenges/{id}/revisions` | Revision history, including the completion snapshot |
-| GET | `/manage/challenges/{id}/rewards` | Points and badges issued |
+| GET | `/manage/challenges/{id}/revisions` | Paginated revision history (newest first, `per_page` default 10), including the completion snapshot |
+| GET | `/manage/challenges/{id}/rewards` | Points and badges issued, paged independently with `points_page` and `badges_page` (`per_page` default 10); `meta.points` and `meta.badges` carry each list's pagination, and `data.points_total` sums every reward |
 
 `POST /manage/challenges` fields:
 - **Text:** `title`, `description`, `instructions`.
@@ -219,7 +219,7 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 | GET / POST / PUT | `/admin/categories[/{id}]` | System admin | Concern categories |
 | GET / POST / PUT | `/admin/badges[/{id}]` | System admin (MENRO admins can list) | Badges |
 | GET / PUT | `/admin/point-rules` | System admin (platform); MENRO admin (own municipality) | Rules per event with effective values; upsert by `municipality_id` and `event` |
-| GET / POST | `/admin/point-adjustments` | Administrators (own residents) | Signed adjustment with a mandatory `reason` |
+| GET / POST | `/admin/point-adjustments` | Administrators (own residents) | GET: paginated adjustments, newest first (`per_page` default 8). POST: signed adjustment with a mandatory `reason` |
 | GET | `/admin/activity-logs` | System admin (all); MENRO admin (own municipality) | Filters: `action` prefix, `municipality_id`, `actor_id`, `from`, `to` |
 | GET | `/admin/settings` | System admin | Every setting (`values`), `defaults`, `theme_defaults`, uploaded `assets`, per-key `changes` (who and when), and which `services` are configured |
 | PUT | `/admin/settings` | System admin | Partial update, nested by group, e.g. `{"branding": {"name": "..."}, "theme": {"primary": "#0a7a55"}}`. Values are validated against the registry; colours must keep text, links, buttons, and navigation at WCAG AA contrast (4.5:1). Unknown or non-editable keys are ignored. Returns the new state and `meta.changed` |

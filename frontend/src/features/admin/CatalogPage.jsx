@@ -8,9 +8,11 @@ import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { ErrorState, SkeletonList } from '../../components/ui/feedback'
 import { Checkbox, ColorField, SelectField, TextField } from '../../components/ui/inputs'
 import { Modal } from '../../components/ui/Modal'
-import { PageHeader, Tabs } from '../../components/ui/navigation'
+import { PageHeader, Pagination, Tabs } from '../../components/ui/navigation'
 import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { usePagedList } from '../../hooks/usePagedList'
+import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatNumber } from '../../lib/format'
@@ -104,6 +106,7 @@ function CatalogModal({ kind, item, onClose }) {
 
 export function CatalogPage() {
   useDocumentTitle('Categories & badges')
+  const { pagination } = useSettings()
   const [tab, setTab] = useState('categories')
   const [modal, setModal] = useState(null)
 
@@ -111,6 +114,7 @@ export function CatalogPage() {
     queryKey: ['admin', tab],
     queryFn: () => api.get(`/admin/${tab}`).then((response) => response.data),
   })
+  const paged = usePagedList(list.data, pagination.per_page)
 
   const columns =
     tab === 'categories'
@@ -147,10 +151,22 @@ export function CatalogPage() {
           { value: 'badges', label: 'Badges' },
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => {
+          setTab(next)
+          paged.setPage(1)
+        }}
       />
       <Card bodyClassName="p-3 sm:p-4">
-        {list.isLoading ? <SkeletonList rows={5} /> : list.isError ? <ErrorState error={list.error} onRetry={list.refetch} /> : <ResponsiveTable caption={tab} rows={list.data} columns={columns} />}
+        {list.isLoading ? (
+          <SkeletonList rows={5} />
+        ) : list.isError ? (
+          <ErrorState error={list.error} onRetry={list.refetch} />
+        ) : (
+          <>
+            <ResponsiveTable caption={tab} rows={paged.items} columns={columns} />
+            <Pagination meta={paged.meta} onPageChange={paged.setPage} />
+          </>
+        )}
       </Card>
       {modal && <CatalogModal kind={tab} item={modal.item} onClose={() => setModal(null)} />}
     </div>

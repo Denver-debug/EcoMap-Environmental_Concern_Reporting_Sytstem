@@ -361,7 +361,7 @@ endpoints:
         name: is_active
         description: ''
         required: true
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -372,7 +372,7 @@ endpoints:
         name: is_demo
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -454,8 +454,8 @@ endpoints:
       center_lat: -90
       center_lng: -180
       default_zoom: 5
-      is_active: true
-      is_demo: true
+      is_active: false
+      is_demo: false
       office:
         name: b
         email: zbailey@example.net
@@ -501,14 +501,14 @@ endpoints:
         name: id
         description: 'The ID of the municipality.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -553,14 +553,14 @@ endpoints:
         name: id
         description: 'The ID of the municipality.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -668,7 +668,7 @@ endpoints:
         name: is_demo
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -751,7 +751,7 @@ endpoints:
       center_lng: -180
       default_zoom: 5
       is_active: true
-      is_demo: true
+      is_demo: false
       office:
         name: b
         email: zbailey@example.net
@@ -799,14 +799,14 @@ endpoints:
         name: municipality_id
         description: 'The ID of the municipality.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      municipality_id: 16
+      municipality_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -848,7 +848,7 @@ endpoints:
         name: verified
         description: ''
         required: true
-        example: false
+        example: true
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -857,7 +857,7 @@ endpoints:
     cleanBodyParameters:
       geojson: b
       source: 'n'
-      verified: false
+      verified: true
     fileParameters:
       file: null
     responses: []
@@ -897,14 +897,14 @@ endpoints:
         name: municipality_id
         description: 'The ID of the municipality.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      municipality_id: 16
+      municipality_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -948,14 +948,14 @@ endpoints:
         name: municipality_id
         description: 'The ID of the municipality.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      municipality_id: 16
+      municipality_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -999,14 +999,14 @@ endpoints:
         name: municipality_id
         description: 'The ID of the municipality.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      municipality_id: 16
+      municipality_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -1064,14 +1064,14 @@ endpoints:
         name: id
         description: 'The ID of the barangay.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -1124,7 +1124,7 @@ endpoints:
         name: is_active
         description: ''
         required: true
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -1146,7 +1146,7 @@ endpoints:
       psgc_code: ngzmiyvdljnikhwa
       centroid_lat: -90
       centroid_lng: -180
-      is_active: true
+      is_active: false
       boundary_geojson: c
     fileParameters: []
     responses: []
@@ -1459,14 +1459,14 @@ endpoints:
         name: id
         description: 'The ID of the user.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -1509,14 +1509,14 @@ endpoints:
         name: id
         description: 'The ID of the user.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -1645,14 +1645,14 @@ endpoints:
         name: user_id
         description: 'The ID of the user.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      user_id: 16
+      user_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -1661,7 +1661,7 @@ endpoints:
         name: role
         description: ''
         required: true
-        example: district_admin
+        example: menro_admin
         type: string
         enumValues:
           - system_admin
@@ -1695,7 +1695,7 @@ endpoints:
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      role: district_admin
+      role: menro_admin
       menro_office_id: 16
       district_id: 16
     fileParameters: []
@@ -1736,7 +1736,7 @@ endpoints:
         name: user_id
         description: 'The ID of the user.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
@@ -1747,15 +1747,15 @@ endpoints:
         name: roleAssignment_id
         description: 'The ID of the roleAssignment.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      user_id: 16
-      roleAssignment_id: 16
+      user_id: 1
+      roleAssignment_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -1895,7 +1895,7 @@ endpoints:
         name: is_active
         description: ''
         required: true
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -1907,7 +1907,7 @@ endpoints:
       icon: d
       color: '#FeeEdB'
       sort_order: 5
-      is_active: true
+      is_active: false
     fileParameters: []
     responses: []
     responseFields: []
@@ -1946,14 +1946,14 @@ endpoints:
         name: id
         description: 'The ID of the category.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -2141,7 +2141,7 @@ endpoints:
         name: criteria_type
         description: ''
         required: true
-        example: challenges_completed
+        example: manual
         type: string
         enumValues:
           - verified_reports
@@ -2178,7 +2178,7 @@ endpoints:
       name: b
       description: 'Et animi quos velit et fugiat.'
       icon: d
-      criteria_type: challenges_completed
+      criteria_type: manual
       threshold: 5
       is_active: false
     fileParameters: []
@@ -2218,14 +2218,14 @@ endpoints:
         name: id
         description: 'The ID of the badge.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -2267,7 +2267,7 @@ endpoints:
         name: criteria_type
         description: ''
         required: true
-        example: challenges_completed
+        example: resolved_reports
         type: string
         enumValues:
           - verified_reports
@@ -2304,7 +2304,7 @@ endpoints:
       name: b
       description: 'Et animi quos velit et fugiat.'
       icon: d
-      criteria_type: challenges_completed
+      criteria_type: resolved_reports
       threshold: 5
       is_active: true
     fileParameters: []
@@ -2398,7 +2398,7 @@ endpoints:
         name: event
         description: ''
         required: true
-        example: report_resolved
+        example: report_verified
         type: string
         enumValues:
           - report_verified
@@ -2430,7 +2430,7 @@ endpoints:
         deprecated: false
     cleanBodyParameters:
       municipality_id: 16
-      event: report_resolved
+      event: report_verified
       points: 22
       is_active: false
     fileParameters: []
@@ -2457,7 +2457,7 @@ endpoints:
         rule affects future events only; past ledger entries never change.
       subgroup: ''
       subgroupDescription: ''
-      title: "Recent manual adjustments within the user's scope."
+      title: "Manual adjustments within the user's scope, newest first."
       description: ''
       authenticated: true
       deprecated: false
@@ -2467,8 +2467,32 @@ endpoints:
       Accept: application/json
     urlParameters: []
     cleanUrlParameters: []
-    queryParameters: []
-    cleanQueryParameters: []
+    queryParameters:
+      per_page:
+        custom: []
+        name: per_page
+        description: 'Adjustments per page, 1 to 50. Defaults to 8.'
+        required: false
+        example: 8
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+      page:
+        custom: []
+        name: page
+        description: 'Page of adjustments.'
+        required: false
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      per_page: 8
+      page: 1
     bodyParameters: []
     cleanBodyParameters: []
     fileParameters: []
@@ -2620,7 +2644,7 @@ endpoints:
         name: from
         description: 'Must be a valid date.'
         required: false
-        example: '2026-11-01T16:11:20'
+        example: '2026-11-05T06:27:25'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -2631,7 +2655,7 @@ endpoints:
         name: to
         description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
         required: false
-        example: '2052-11-24'
+        example: '2052-11-28'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -2652,8 +2676,8 @@ endpoints:
       action: b
       municipality_id: 16
       actor_id: 16
-      from: '2026-11-01T16:11:20'
-      to: '2052-11-24'
+      from: '2026-11-05T06:27:25'
+      to: '2052-11-28'
       per_page: 22
     fileParameters: []
     responses: []
@@ -2867,7 +2891,7 @@ endpoints:
         name: appearance.default_mode
         description: ''
         required: false
-        example: system
+        example: light
         type: string
         enumValues:
           - light
@@ -2939,7 +2963,7 @@ endpoints:
         name: map.satellite_enabled
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -2950,7 +2974,7 @@ endpoints:
         name: map.topo_enabled
         description: ''
         required: false
-        example: false
+        example: true
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -3093,6 +3117,17 @@ endpoints:
       features.gamification:
         custom: []
         name: features.gamification
+        description: ''
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      features.public_risk_map:
+        custom: []
+        name: features.public_risk_map
         description: ''
         required: false
         example: true
@@ -3358,14 +3393,14 @@ endpoints:
         contact_phone: 1-05051s8795157s0701490032946
         welcome_message: g
       appearance:
-        default_mode: system
+        default_mode: light
       map:
         default_center_lat: -89
         default_center_lng: -179
         default_zoom: 4
         default_layer: topo
-        satellite_enabled: true
-        topo_enabled: false
+        satellite_enabled: false
+        topo_enabled: true
         enable_3d: true
       navigation:
         routing_enabled: false
@@ -3378,7 +3413,8 @@ endpoints:
         min_description_length: 10
       features:
         challenges: true
-        gamification: true
+        gamification: false
+        public_risk_map: true
       announcement:
         enabled: true
         message: s
@@ -3443,7 +3479,7 @@ endpoints:
         name: group
         description: ''
         required: true
-        example: map
+        example: reports
         type: string
         enumValues:
           - branding
@@ -3460,7 +3496,7 @@ endpoints:
         nullable: false
         deprecated: false
     cleanBodyParameters:
-      group: map
+      group: reports
     fileParameters: []
     responses: []
     responseFields: []

@@ -5,8 +5,10 @@ import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DemoBanner, ErrorState, Notice, PageLoader } from '../../components/ui/feedback'
+import { Pagination } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { usePagedList } from '../../hooks/usePagedList'
 import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
@@ -17,6 +19,8 @@ export function ChallengeDetailPage() {
   const { branding } = useSettings()
   const { id } = useParams()
   const { user } = useAuth()
+  // The API refuses joining and leaving until the email is verified.
+  const unverified = user?.email_verified === false
   const toast = useToast()
   const queryClient = useQueryClient()
   const timeZone = user?.municipality?.timezone
@@ -26,6 +30,8 @@ export function ChallengeDetailPage() {
     queryFn: () => api.get(`/challenges/${id}`).then((response) => response.data),
   })
   useDocumentTitle(challenge.data?.title ?? 'Challenge')
+  const standings = usePagedList(challenge.data?.barangay_standings)
+  const contributions = usePagedList(challenge.data?.my_contributions, 5)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['challenges'] })
   const enroll = useMutation({
@@ -127,14 +133,15 @@ export function ChallengeDetailPage() {
           {data.barangay_standings?.length > 0 && (
             <Card title="Barangay standings">
               <ol className="divide-y divide-line">
-                {data.barangay_standings.map((row, index) => (
+                {standings.items.map((row, index) => (
                   <li key={row.barangay_id} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="tabular w-6 font-bold text-muted">{index + 1}</span>
+                    <span className="tabular w-6 font-bold text-muted">{(standings.meta.current_page - 1) * standings.meta.per_page + index + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-semibold">{row.name}</span>
                     <span className="tabular text-muted">{formatNumber(row.total)} verified</span>
                   </li>
                 ))}
               </ol>
+              <Pagination meta={standings.meta} onPageChange={standings.setPage} />
             </Card>
           )}
         </div>
@@ -153,7 +160,7 @@ export function ChallengeDetailPage() {
                   <div>
                     <p className="text-xs font-semibold tracking-wide text-faint uppercase">Counted reports</p>
                     <ul className="mt-1 space-y-1 text-sm">
-                      {data.my_contributions.map((item) => (
+                      {contributions.items.map((item) => (
                         <li key={item.concern_id}>
                           <Link to={`/app/reports/${item.concern_id}`} className="font-mono text-brand-700 hover:underline">
                             {item.reference}
@@ -162,10 +169,11 @@ export function ChallengeDetailPage() {
                         </li>
                       ))}
                     </ul>
+                    <Pagination meta={contributions.meta} onPageChange={contributions.setPage} />
                   </div>
                 )}
                 {canEnroll && mine.progress === 0 && (
-                  <Button variant="ghost" size="sm" onClick={() => withdraw.mutate()} loading={withdraw.isPending}>
+                  <Button variant="ghost" size="sm" onClick={() => withdraw.mutate()} loading={withdraw.isPending} disabled={unverified}>
                     Leave challenge
                   </Button>
                 )}
@@ -177,7 +185,8 @@ export function ChallengeDetailPage() {
                     ? 'Join to start counting your verified reports.'
                     : 'Your verified reports count automatically. Joining lets you track progress here.'}
                 </p>
-                <Button icon={UserPlus} onClick={() => enroll.mutate()} loading={enroll.isPending} className="w-full">
+                {unverified && <p className="text-sm font-medium text-attention-700">Verify your email address to join missions.</p>}
+                <Button icon={UserPlus} onClick={() => enroll.mutate()} loading={enroll.isPending} disabled={unverified} className="w-full">
                   Join challenge
                 </Button>
               </div>

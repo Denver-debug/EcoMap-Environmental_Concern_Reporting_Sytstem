@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Municipality;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\SettingsRegistry;
@@ -118,9 +119,14 @@ class SystemSettings
                 'terrain_attribution' => $threeD['terrain_attribution'] ?? null,
             ] : null,
             'geocoding_available' => $this->geocodingAvailable(),
+            // The initial deployment office: the landing page's live map opens on it.
+            'default_municipality_id' => Municipality::query()->active()->where('slug', config('ecomap.default_municipality_slug'))->value('id'),
         ];
 
         $public['navigation']['routing_available'] = $this->routingAvailable();
+
+        // Sign-in options that depend on server credentials.
+        $public['auth'] = ['google' => GoogleAccounts::configured()];
 
         return $public;
     }

@@ -34,6 +34,7 @@ import { AppearanceMenu } from './AppearanceMenu'
 import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
+import { VerifyEmailBanner } from './VerifyEmailBanner'
 
 const NAVIGATION = {
   menro: [
@@ -255,6 +256,7 @@ function StaffShell({ area }) {
       </header>
 
       <AnnouncementBanner />
+      <VerifyEmailBanner />
 
       <main id="main" className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <Suspense fallback={<PageLoader />}>

@@ -32,10 +32,12 @@ export const DEFAULT_SETTINGS = {
     enable_3d: false,
     three_d: null,
     geocoding_available: false,
+    default_municipality_id: null,
   },
   navigation: { routing_enabled: true, routing_available: false, live_enabled: true, default_profile: 'driving' },
   reports: { require_photo: false, max_photos: 5, max_photo_mb: 5, min_description_length: 15 },
-  features: { challenges: true, gamification: true },
+  features: { challenges: true, gamification: true, public_risk_map: true },
+  auth: { google: false },
   announcement: { enabled: false, message: null, tone: 'info' },
   pagination: { per_page: 15 },
 }

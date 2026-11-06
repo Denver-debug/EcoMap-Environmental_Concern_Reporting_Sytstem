@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ApiExceptionHandler;
+use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
@@ -34,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
             'feature' => EnsureFeatureEnabled::class,
+            // Replaces Laravel's version, which redirects to a server page.
+            'verified' => EnsureEmailIsVerified::class,
         ]);
 
         // API guests always receive a JSON 401; there is no server login page.

@@ -1,13 +1,15 @@
 import clsx from 'clsx'
 import { ArrowRight, Check, ChevronDown, FlaskConical, HardHat, Landmark, Mail, Moon, Settings, ShieldCheck, Sun, Sunrise, Users } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Notice } from '../../components/ui/feedback'
 import { Checkbox, PasswordField, TextField } from '../../components/ui/inputs'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { homePath } from '../../lib/routes'
+import { authErrorMessage } from '../../lib/authMessages'
+import { homePath, isLocalPath } from '../../lib/routes'
+import { GoogleButton } from './GoogleButton'
 
 const DEMO_ACCOUNTS = [
   { role: 'Community', email: 'ana.reyes@ecomap.test', icon: Users, tone: 'bg-brand-100 text-brand-700' },
@@ -35,6 +37,7 @@ export function LoginPage() {
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [shaking, setShaking] = useState(false)
+  const returnedWith = authErrorMessage(searchParams.get('error'))
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -44,7 +47,7 @@ export function LoginPage() {
     try {
       const user = await login(values)
       const redirect = searchParams.get('redirect')
-      navigate(redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : homePath(user), { replace: true })
+      navigate(isLocalPath(redirect) && user.profile_complete !== false ? redirect : homePath(user), { replace: true })
     } catch (caught) {
       setError(caught)
       setShaking(true)
@@ -61,6 +64,12 @@ export function LoginPage() {
       </p>
       <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">Welcome back</h1>
       <p className="mt-1 text-sm text-muted">Sign in to report concerns and follow your MENRO office&apos;s response.</p>
+
+      <div className="mt-5 space-y-3 empty:hidden">
+        {searchParams.get('reset') === '1' && <Notice tone="success">Your password has been reset. Sign in with your new password.</Notice>}
+        {searchParams.get('verified') === '1' && <Notice tone="success">Your email address is verified. Sign in to continue.</Notice>}
+        {returnedWith && <Notice tone="danger">{returnedWith}</Notice>}
+      </div>
 
       <form
         onSubmit={handleSubmit}
@@ -91,11 +100,18 @@ export function LoginPage() {
           onChange={(event) => setValues({ ...values, password: event.target.value })}
           error={error?.field?.('password')}
         />
-        <Checkbox label="Keep me signed in on this device" checked={values.remember} onChange={(event) => setValues({ ...values, remember: event.target.checked })} />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <Checkbox label="Keep me signed in on this device" checked={values.remember} onChange={(event) => setValues({ ...values, remember: event.target.checked })} />
+          <Link to={{ pathname: '/forgot-password', search: values.email ? `?email=${encodeURIComponent(values.email)}` : '' }} className="text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <Button type="submit" size="lg" className="shine w-full" loading={submitting} iconRight={ArrowRight}>
           Sign in
         </Button>
       </form>
+
+      <GoogleButton className="mt-5" />
 
       {import.meta.env.DEV && (
         <details className="accordion group/demo mt-5 rounded-2xl border border-dashed border-line-strong bg-canvas-raised text-sm">

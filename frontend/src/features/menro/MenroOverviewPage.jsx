@@ -1,10 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowRight, BadgeCheck, ChartColumn, CircleCheck, ClipboardCheck, ClipboardList, Download, Hourglass, TriangleAlert, UserCheck, Wrench } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { BarList } from '../../components/charts/BarList'
 import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
+import { RiskGridLayer } from '../../components/map/RiskGridLayer'
+import { RiskHotspots } from '../../components/map/RiskHotspots'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card, CardLink, StatCard } from '../../components/ui/Card'
@@ -13,12 +15,14 @@ import { PageHeader } from '../../components/ui/navigation'
 import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useMapMode, useRiskStyle } from '../../hooks/useMapMode'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
 import { useViewportBbox } from '../../hooks/useViewportBbox'
 import { api, apiUrl } from '../../lib/api'
 import { formatDateTime, formatNumber, formatPercent } from '../../lib/format'
 import { coverageLabel } from '../../lib/map'
-import { mapConfigQuery } from '../../lib/queries'
+import { mapConfigQuery, riskGridQuery } from '../../lib/queries'
+import { gridExtent } from '../../lib/riskGrid'
 
 export function MenroOverviewPage() {
   const { user, can } = useAuth()
@@ -34,12 +38,18 @@ export function MenroOverviewPage() {
   const config = useQuery(mapConfigQuery(municipalityId))
   const viewport = useViewportBbox()
   const [colorBy, setColorBy] = useState('status')
+  const [mapMode, setMapMode] = useMapMode('ecomap.mapMode.menro')
+  const showRisk = mapMode === 'risk'
+  const [riskStyle, setRiskStyle] = useRiskStyle()
+  const [riskFocus, setRiskFocus] = useState(null)
   const markers = useQuery({
     queryKey: ['menro', 'map', municipalityId, { bbox: viewport.bbox }],
     queryFn: ({ signal }) => api.get('/menro/map', { municipality_id: municipalityId, bbox: viewport.bbox ?? undefined }, { signal }),
-    enabled: Boolean(municipalityId) && viewport.ready,
+    enabled: Boolean(municipalityId) && viewport.ready && !showRisk,
     placeholderData: keepPreviousData,
   })
+  const risk = useQuery(riskGridQuery('/menro/map/risk-grid', { municipality_id: municipalityId }, { enabled: Boolean(municipalityId) && showRisk }))
+  const riskExtent = useMemo(() => gridExtent(risk.data?.data) ?? [], [risk.data])
   const markerList = markers.data?.data ?? []
 
   if (!municipality) {
@@ -110,7 +120,9 @@ export function MenroOverviewPage() {
         <Card title={`${municipality.name} environmental concern map`} className="xl:col-span-1" actions={<CardLink to="/menro/analytics">GIS & analytics</CardLink>}>
           <MunicipalityMap
             config={config.data}
-            markers={markerList}
+            markers={showRisk ? [] : markerList}
+            fitPoints={showRisk ? riskExtent : undefined}
+            fitLabel={showRisk ? 'Fit the risk grid' : undefined}
             cluster
             colorBy={colorBy}
             onViewportChange={viewport.onViewportChange}
@@ -127,9 +139,26 @@ export function MenroOverviewPage() {
                 </Link>
               </div>
             )}
+          >
+            {showRisk && risk.data?.data && <RiskGridLayer grid={risk.data.data} variant={riskStyle} focus={riskFocus} />}
+          </MunicipalityMap>
+          <MapLegend
+            config={config.data}
+            approximate={false}
+            showClosed
+            demo={Boolean(data?.contains_demo_data)}
+            colorBy={colorBy}
+            onColorByChange={setColorBy}
+            markers={markerList}
+            mode={mapMode}
+            onModeChange={setMapMode}
+            risk={risk.data}
+            riskVariant={riskStyle}
+            onRiskVariantChange={setRiskStyle}
           />
-          <MapLegend config={config.data} approximate={false} showClosed demo={Boolean(data?.contains_demo_data)} colorBy={colorBy} onColorByChange={setColorBy} markers={markerList} />
-          {markers.data?.meta?.truncated && (
+          {showRisk && <RiskHotspots grid={risk.data?.data} onShow={setRiskFocus} limit={3} />}
+          {showRisk && risk.isError && <p className="mt-1 text-[11px] text-danger-700">{risk.error.message}</p>}
+          {!showRisk && markers.data?.meta?.truncated && (
             <p className="mt-1 text-[11px] text-muted">Showing the {formatNumber(markers.data.meta.limit)} most recent reports in view. Zoom in to see the rest.</p>
           )}
         </Card>

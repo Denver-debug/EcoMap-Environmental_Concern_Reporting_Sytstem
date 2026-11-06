@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
+import { RiskGridLayer } from '../../components/map/RiskGridLayer'
+import { RiskHotspots } from '../../components/map/RiskHotspots'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { DemoBanner, ErrorState, Notice, Skeleton } from '../../components/ui/feedback'
@@ -11,11 +13,13 @@ import { Checkbox, FilterSelect } from '../../components/ui/inputs'
 import { PageHeader } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useMapMode, useRiskStyle } from '../../hooks/useMapMode'
 import { useViewportBbox } from '../../hooks/useViewportBbox'
 import { api } from '../../lib/api'
 import { formatDate, formatNumber, toDateInput } from '../../lib/format'
-import { barangaysQuery, categoriesQuery, mapConfigQuery, municipalitiesQuery } from '../../lib/queries'
+import { barangaysQuery, categoriesQuery, mapConfigQuery, municipalitiesQuery, riskGridQuery } from '../../lib/queries'
 import { coverageLabel } from '../../lib/map'
+import { gridExtent } from '../../lib/riskGrid'
 
 const PERIODS = [
   { value: '', label: 'Any time' },
@@ -46,6 +50,10 @@ export function CommunityMapPage() {
   })
   const [showFilters, setShowFilters] = useState(false)
   const [colorBy, setColorBy] = useState('status')
+  const [mode, setMode] = useMapMode('ecomap.mapMode.community')
+  const [riskStyle, setRiskStyle] = useRiskStyle()
+  const [riskFocus, setRiskFocus] = useState(null)
+  const showRisk = mode === 'risk'
   const viewport = useViewportBbox()
 
   const municipalities = useQuery(municipalitiesQuery())
@@ -71,20 +79,35 @@ export function CommunityMapPage() {
     queryKey: ['map', 'community', municipalityId, params],
     queryFn: ({ signal }) => api.get('/map/concerns', params, { signal }),
     // Wait for the map to report its area so the first request is the right one.
-    enabled: Boolean(municipalityId) && viewport.ready,
+    enabled: Boolean(municipalityId) && viewport.ready && !showRisk,
     placeholderData: keepPreviousData,
   })
+
+  // The risk grid covers the whole municipality, so it ignores the viewport.
+  const riskParams = useMemo(
+    () => ({
+      municipality_id: municipalityId,
+      category_id: filters.category_id || undefined,
+      barangay_id: filters.barangay_id || undefined,
+      from: filters.from || undefined,
+    }),
+    [filters, municipalityId],
+  )
+  const risk = useQuery(riskGridQuery('/map/risk-grid', riskParams, { enabled: Boolean(municipalityId) && showRisk }))
+  const riskExtent = useMemo(() => gridExtent(risk.data?.data) ?? [], [risk.data])
 
   const set = (field) => (event) => setFilters((current) => ({ ...current, [field]: event.target.value }))
   const list = markers.data?.data ?? []
   const timeZone = config.data?.timezone
+  const active = showRisk ? risk : markers
+  const containsDemoData = active.data?.meta?.contains_demo_data
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Concern map"
-        subtitle="Reports verified by MENRO, plus your own submissions"
-        eyebrow={<DemoBanner show={markers.data?.meta?.contains_demo_data} />}
+        subtitle={showRisk ? 'Where verified reports concentrate and remain open' : 'Reports verified by MENRO, plus your own submissions'}
+        eyebrow={<DemoBanner show={containsDemoData} />}
         actions={
           <button
             type="button"
@@ -113,7 +136,7 @@ export function CommunityMapPage() {
               onChange={set('category_id')}
               options={[{ value: '', label: 'All categories' }, ...(categories.data ?? []).map((item) => ({ value: item.id, label: item.name }))]}
             />
-            <FilterSelect label="Status" value={filters.status} onChange={set('status')} options={STATUS_OPTIONS} />
+            {!showRisk && <FilterSelect label="Status" value={filters.status} onChange={set('status')} options={STATUS_OPTIONS} />}
             <FilterSelect
               label="Barangay"
               value={filters.barangay_id}
@@ -130,27 +153,35 @@ export function CommunityMapPage() {
               }}
               options={PERIODS}
             />
-            <Checkbox label="Only my reports" checked={filters.mine} onChange={(event) => setFilters((current) => ({ ...current, mine: event.target.checked }))} />
+            {!showRisk && (
+              <Checkbox label="Only my reports" checked={filters.mine} onChange={(event) => setFilters((current) => ({ ...current, mine: event.target.checked }))} />
+            )}
             <p className="tabular border-t border-line pt-3 text-sm text-muted" aria-live="polite">
-              {markers.isFetching ? 'Updating…' : `${formatNumber(list.length)} reports ${viewport.bbox ? 'in this area' : 'shown'}`}
+              {active.isFetching
+                ? 'Updating…'
+                : showRisk
+                  ? `${formatNumber(risk.data?.data?.cells?.length ?? 0)} areas with verified reports`
+                  : `${formatNumber(list.length)} reports ${viewport.bbox ? 'in this area' : 'shown'}`}
             </p>
           </Card>
         </aside>
 
         <Card bodyClassName="p-3 sm:p-4">
-          {markers.data?.meta?.truncated && (
+          {!showRisk && markers.data?.meta?.truncated && (
             <Notice tone="info" className="mb-3">
               Showing the {formatNumber(markers.data.meta.limit)} most recent reports here. Zoom in or use the filters to see the rest.
             </Notice>
           )}
           {config.isLoading ? (
             <Skeleton className="h-[60dvh] w-full" />
-          ) : markers.isError ? (
-            <ErrorState error={markers.error} onRetry={markers.refetch} />
+          ) : active.isError ? (
+            <ErrorState error={active.error} onRetry={active.refetch} />
           ) : (
             <MunicipalityMap
               config={config.data}
-              markers={list}
+              markers={showRisk ? [] : list}
+              fitPoints={showRisk ? riskExtent : undefined}
+              fitLabel={showRisk ? 'Fit the risk grid' : undefined}
               cluster
               colorBy={colorBy}
               scrollWheelZoom
@@ -175,9 +206,23 @@ export function CommunityMapPage() {
                   )}
                 </div>
               )}
-            />
+            >
+              {showRisk && risk.data?.data && <RiskGridLayer grid={risk.data.data} variant={riskStyle} focus={riskFocus} />}
+            </MunicipalityMap>
           )}
-          <MapLegend config={config.data} demo={markers.data?.meta?.contains_demo_data} colorBy={colorBy} onColorByChange={setColorBy} markers={list} />
+          <MapLegend
+            config={config.data}
+            demo={containsDemoData}
+            colorBy={colorBy}
+            onColorByChange={setColorBy}
+            markers={list}
+            mode={mode}
+            onModeChange={setMode}
+            risk={risk.data}
+            riskVariant={riskStyle}
+            onRiskVariantChange={setRiskStyle}
+          />
+          {showRisk && <RiskHotspots grid={risk.data?.data} onShow={setRiskFocus} />}
         </Card>
       </div>
     </div>

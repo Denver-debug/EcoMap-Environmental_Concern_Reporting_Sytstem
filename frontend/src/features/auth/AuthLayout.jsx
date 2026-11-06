@@ -1,9 +1,11 @@
 import clsx from 'clsx'
 import { ArrowLeft, ArrowRight, BadgeCheck, EyeOff, LogIn, MapPin, ShieldCheck, Sprout, UserPlus } from 'lucide-react'
+import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { AppearanceMenu } from '../../components/layout/AppearanceMenu'
 import { BrandDetails, Logo } from '../../components/ui/brand'
+import { Spinner } from '../../components/ui/feedback'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useSettings } from '../../hooks/useSettings'
 
@@ -24,6 +26,15 @@ const PANEL = {
     accent: 'Visible progress.',
     text: 'Sign in to follow how your MENRO office responds to your reports and see which missions are open near you.',
     action: { to: '/login', label: 'Sign in' },
+  },
+  // Password recovery, email verification, and finishing a Google sign-up.
+  account: {
+    icon: ShieldCheck,
+    eyebrow: 'Your {name} account',
+    lead: 'Your reports,',
+    accent: 'safely yours.',
+    text: 'Only you and authorized MENRO personnel can see who reported a concern. Public maps never show it.',
+    action: null,
   },
 }
 
@@ -165,11 +176,13 @@ function SlidePanel({ mode, search }) {
             <p className="mt-3 max-w-xs text-sm leading-6 text-white/90">{copy.text}</p>
           </div>
           {/* Not keyed, so keyboard focus stays on it after switching. */}
-          <Button to={{ pathname: copy.action.to, search }} variant="white" size="lg" iconRight={ArrowRight} className="mt-7">
-            <span key={mode} className="animate-swap-in">
-              {copy.action.label}
-            </span>
-          </Button>
+          {copy.action && (
+            <Button to={{ pathname: copy.action.to, search }} variant="white" size="lg" iconRight={ArrowRight} className="mt-7">
+              <span key={mode} className="animate-swap-in">
+                {copy.action.label}
+              </span>
+            </Button>
+          )}
         </div>
 
         <ul className="mt-8 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-white/90">
@@ -188,12 +201,14 @@ function SlidePanel({ mode, search }) {
 /**
  * Sign-in and registration in one card. On desktop the form and a coloured
  * panel trade places when switching between the two; phones and tablets
- * show the form alone under a tab switch.
+ * show the form alone under a tab switch. Other account pages (password
+ * recovery, email verification, finishing sign-up) use the same card
+ * without the switch.
  */
 export function AuthLayout() {
   const { pathname, search } = useLocation()
   const { branding } = useSettings()
-  const mode = pathname.startsWith('/register') ? 'register' : 'login'
+  const mode = pathname.startsWith('/register') ? 'register' : pathname.startsWith('/login') ? 'login' : 'account'
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
   const scene = trackPointer(
@@ -247,9 +262,12 @@ export function AuthLayout() {
           >
             <div className="palette-theme grid overflow-hidden rounded-[calc(2rem-1px)] bg-surface text-ink lg:min-h-[35rem] lg:grid-cols-2">
               <main className={clsx('min-w-0 p-5 sm:p-8 lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-10', SLIDE, mode === 'register' && 'lg:translate-x-full')}>
-                <AuthTabs mode={mode} search={search} className="mb-6 lg:hidden" />
+                {mode !== 'account' && <AuthTabs mode={mode} search={search} className="mb-6 lg:hidden" />}
                 <div key={mode} className={clsx(mode === 'register' ? 'animate-step-forward' : 'animate-step-back', 'lg:animate-swap-in')}>
-                  <Outlet />
+                  {/* Account pages other than sign-in and registration load on demand. */}
+                  <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
+                    <Outlet />
+                  </Suspense>
                 </div>
               </main>
               <SlidePanel mode={mode} search={search} />

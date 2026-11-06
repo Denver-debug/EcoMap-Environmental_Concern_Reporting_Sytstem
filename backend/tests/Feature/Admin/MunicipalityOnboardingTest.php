@@ -57,6 +57,8 @@ it('lets residents report in a newly onboarded municipality without code changes
     ])->assertCreated();
 
     $resident = User::query()->where('email', 'resident@example.org')->sole();
+    // New residents confirm their email address before reporting.
+    $resident->markEmailAsVerified();
 
     $this->actingAs($resident)->postJson(route('api.reports.store'), [
         'municipality_id' => $municipality->id,

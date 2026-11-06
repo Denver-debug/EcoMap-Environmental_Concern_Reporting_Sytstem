@@ -146,6 +146,28 @@ return [
         // Most markers one map response carries; beyond it, users zoom or filter.
         'marker_limit' => 1000,
 
+        // Environmental risk grid: reports scored per square cell and shown
+        // as a choropleth. Each report adds report + unresolved (when not yet
+        // resolved) + high_priority (staff view only, unless published).
+        'risk' => [
+            'cell_size_m' => (int) env('ECOMAP_RISK_CELL_METRES', 250),
+            'weights' => ['report' => 1.0, 'unresolved' => 1.0, 'high_priority' => 0.5],
+            // Priority is an internal triage flag; keep it out of public scores.
+            'include_priority_publicly' => false,
+            // Lower bound of each level; scores below "moderate" are "low".
+            // Fixed, so colours mean the same in every municipality and filter.
+            'levels' => ['moderate' => 2.0, 'high' => 5.0, 'severe' => 8.0],
+            // Most scored cells one response carries (highest scores first).
+            'cell_limit' => 5000,
+            // Empty cells inside a municipality boundary are drawn as "low";
+            // skipped above this many (a very large or detailed boundary).
+            'baseline_cell_limit' => 20000,
+            'baseline_cache_days' => 30,
+            // The landing page grid: cached, and limited to recent reports.
+            'public_cache_seconds' => 300,
+            'public_period_months' => 12,
+        ],
+
         'layers' => [
             'street' => [
                 'label' => 'Street',

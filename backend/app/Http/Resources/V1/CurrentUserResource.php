@@ -44,6 +44,14 @@ class CurrentUserResource extends JsonResource
             'phone' => $this->phone,
             'status' => $this->status->value,
             'is_demo' => $this->is_demo,
+            // Unverified residents can browse but not report or join challenges.
+            'email_verified' => $this->hasVerifiedEmail(),
+            // false for accounts that so far sign in only with Google.
+            'has_password' => $this->hasPassword(),
+            'google_linked' => $this->google_id !== null,
+            'avatar_url' => $this->avatar_url,
+            // false until a resident who signed up with Google picks a municipality.
+            'profile_complete' => $this->hasCompleteProfile(),
             // null: follow the platform default appearance.
             'appearance' => $this->appearance?->value,
             'municipality' => $this->municipality ? [

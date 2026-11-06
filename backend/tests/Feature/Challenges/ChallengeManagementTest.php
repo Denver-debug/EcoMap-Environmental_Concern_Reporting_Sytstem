@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\ChallengeStatus;
+use App\Models\Badge;
 use App\Models\Barangay;
 use App\Models\Challenge;
 use App\Models\ChallengeRevision;
+use App\Models\EcoPointTransaction;
 use App\Models\User;
 
 beforeEach(function () {
@@ -129,6 +131,54 @@ describe('list and view', function () {
             ->assertJsonPath('data.permissions.can_manage', false);
         $this->actingAs($this->menroAdmin)->putJson(route('api.manage.challenges.update', $platform), challengePayload(['scope' => 'platform']))
             ->assertForbidden();
+    });
+
+    it('pages the revision history', function () {
+        $challenge = Challenge::factory()->forMunicipality($this->municipality)->create();
+        foreach (range(1, 3) as $version) {
+            ChallengeRevision::query()->create([
+                'challenge_id' => $challenge->id,
+                'rules_version' => $version,
+                'change_type' => 'updated',
+                'changed_by_id' => $this->menroAdmin->id,
+                'changes' => ['title' => ['from' => 'Old', 'to' => 'New']],
+                'snapshot' => [],
+            ]);
+        }
+
+        $this->actingAs($this->menroAdmin)->getJson(route('api.manage.challenges.revisions', ['challenge' => $challenge, 'per_page' => 2, 'page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.total', 3);
+    });
+
+    it('pages issued rewards while totalling all of them', function () {
+        $challenge = Challenge::factory()->forMunicipality($this->municipality)->create();
+        $badge = Badge::factory()->create();
+        foreach (range(1, 3) as $winner) {
+            $resident = User::factory()->community($this->municipality)->create();
+            EcoPointTransaction::query()->create([
+                'user_id' => $resident->id,
+                'municipality_id' => $this->municipality->id,
+                'challenge_id' => $challenge->id,
+                'points' => 50,
+                'type' => 'challenge_reward',
+                'reason' => 'Challenge goal reached',
+                'idempotency_key' => "test:reward-{$winner}",
+            ]);
+            $resident->badges()->attach($badge, ['earned_at' => now(), 'challenge_id' => $challenge->id]);
+        }
+
+        $this->actingAs($this->menroAdmin)->getJson(route('api.manage.challenges.rewards', ['challenge' => $challenge, 'per_page' => 2, 'badges_page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(2, 'data.points')
+            ->assertJsonCount(1, 'data.badges')
+            ->assertJsonPath('data.points_total', 150)
+            ->assertJsonPath('meta.points.total', 3)
+            ->assertJsonPath('meta.points.last_page', 2)
+            ->assertJsonPath('meta.badges.current_page', 2)
+            ->assertJsonPath('meta.badges.total', 3);
     });
 });
 

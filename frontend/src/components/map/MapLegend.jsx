@@ -1,6 +1,8 @@
 import clsx from 'clsx'
 import { useMemo } from 'react'
 import { categoryColor, STATUS_GLYPHS, STATUS_GROUPS } from '../../lib/markers'
+import { MapModeToggle } from './MapModeToggle'
+import { RiskScale, RiskStyleToggle } from './RiskScale'
 
 /** A legend swatch drawn like the marker itself: colour plus glyph. */
 function Swatch({ color, glyph }) {
@@ -21,11 +23,54 @@ const GROUP_GLYPHS = {
 }
 
 /**
+ * The risk layer's key: the colour scale, how a score is made, and what the
+ * map can and cannot show. Scores show where reports concentrate and stay
+ * open; they are not pollution measurements.
+ */
+function RiskKey({ risk, variant }) {
+  const weights = risk?.data?.weights
+  const meta = risk?.meta
+
+  const scoring = weights
+    ? `Each report adds ${weights.report}, plus ${weights.unresolved} while unresolved${weights.high_priority > 0 ? `, plus ${weights.high_priority} if high priority` : ''}`
+    : null
+  const notes = [
+    risk?.data?.cell_size_m && `Cells about ${risk.data.cell_size_m} m across`,
+    meta && !meta.has_boundary && 'No municipal boundary configured, so only areas with reports are shaded',
+    meta?.baseline_skipped && 'Boundary too detailed to shade every cell',
+    meta?.contains_demo_data && 'Demonstration data',
+  ].filter(Boolean)
+
+  return (
+    <>
+      <RiskScale levels={risk?.data?.levels} variant={variant} className="max-w-md" />
+      {scoring && <p className="text-[11px] leading-4 text-muted">{scoring}. Pulsing rings mark the worst areas. Higher scores mean more reported concerns that are still open, not measured pollution.</p>}
+      {notes.length > 0 && <p className="text-[11px] leading-4 text-muted">{notes.join(' · ')}.</p>}
+    </>
+  )
+}
+
+/**
  * Legend plus the honesty notes the reference design calls for: whether
  * boundaries are verified, whether pins are approximate, and that nobody's
- * live location is shown on the map.
+ * live location is shown on the map. With `onModeChange`, it also switches
+ * between markers and the risk heatmap and explains whichever is shown;
+ * `onRiskVariantChange` adds the heat or grid style switch.
  */
-export function MapLegend({ config, showClosed = false, approximate = true, demo = false, colorBy = 'status', onColorByChange, markers }) {
+export function MapLegend({
+  config,
+  showClosed = false,
+  approximate = true,
+  demo = false,
+  colorBy = 'status',
+  onColorByChange,
+  markers,
+  mode = 'markers',
+  onModeChange,
+  risk,
+  riskVariant = 'heat',
+  onRiskVariantChange,
+}) {
   const boundaryNote = !config?.has_boundary && !config?.boundary
     ? 'No municipal boundary configured'
     : config?.boundary_verified
@@ -44,25 +89,42 @@ export function MapLegend({ config, showClosed = false, approximate = true, demo
 
   const groups = STATUS_GROUPS.filter((group) => showClosed || group.id !== 'closed')
 
+  if (mode === 'risk') {
+    return (
+      <div className="space-y-2 pt-2.5">
+        <div className="flex flex-wrap gap-2">
+          {onModeChange && <MapModeToggle value={mode} onChange={onModeChange} />}
+          {onRiskVariantChange && <RiskStyleToggle value={riskVariant} onChange={onRiskVariantChange} />}
+        </div>
+        <RiskKey risk={risk} variant={riskVariant} />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-2 pt-2.5">
-      {onColorByChange && (
-        <div role="radiogroup" aria-label="Colour markers by" className="inline-flex rounded-lg bg-canvas p-0.5 text-xs font-semibold ring-1 ring-line">
-          {[
-            ['status', 'Status'],
-            ['category', 'Category'],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={colorBy === value}
-              onClick={() => onColorByChange(value)}
-              className={clsx('min-h-8 rounded-md px-3', colorBy === value ? 'bg-surface text-brand-700 shadow-sm' : 'text-muted hover:text-ink')}
-            >
-              {label}
-            </button>
-          ))}
+      {(onModeChange || onColorByChange) && (
+        <div className="flex flex-wrap gap-2">
+          {onModeChange && <MapModeToggle value={mode} onChange={onModeChange} />}
+          {onColorByChange && (
+            <div role="radiogroup" aria-label="Colour markers by" className="inline-flex rounded-lg bg-canvas p-0.5 text-xs font-semibold ring-1 ring-line">
+              {[
+                ['status', 'Status'],
+                ['category', 'Category'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={colorBy === value}
+                  onClick={() => onColorByChange(value)}
+                  className={clsx('min-h-8 rounded-md px-3', colorBy === value ? 'bg-surface text-brand-700 shadow-sm' : 'text-muted hover:text-ink')}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

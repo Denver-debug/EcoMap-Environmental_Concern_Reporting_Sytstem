@@ -228,14 +228,14 @@ endpoints:
         name: id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -278,14 +278,14 @@ endpoints:
         name: id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      id: 16
+      id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -343,14 +343,14 @@ endpoints:
         name: concern_id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      concern_id: 16
+      concern_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -427,14 +427,14 @@ endpoints:
         name: concern_id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      concern_id: 16
+      concern_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -443,7 +443,7 @@ endpoints:
         name: status
         description: ''
         required: true
-        example: verified
+        example: in_progress
         type: string
         enumValues:
           - under_verification
@@ -488,7 +488,7 @@ endpoints:
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      status: verified
+      status: in_progress
       note: b
       internal_note: 'n'
       duplicate_of_id: 16
@@ -527,14 +527,14 @@ endpoints:
         name: concern_id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      concern_id: 16
+      concern_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -554,7 +554,7 @@ endpoints:
         name: target_date
         description: 'Must be a valid date. Must be a date after or equal to <code>today</code>.'
         required: false
-        example: '2052-11-24'
+        example: '2052-11-28'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -573,7 +573,7 @@ endpoints:
         deprecated: false
     cleanBodyParameters:
       assigned_to_id: 16
-      target_date: '2052-11-24'
+      target_date: '2052-11-28'
       note: 'n'
     fileParameters: []
     responses: []
@@ -610,14 +610,14 @@ endpoints:
         name: concern_id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      concern_id: 16
+      concern_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -637,7 +637,7 @@ endpoints:
         name: visibility
         description: ''
         required: true
-        example: public
+        example: internal
         type: string
         enumValues:
           - public
@@ -650,7 +650,7 @@ endpoints:
         name: start_work
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -670,8 +670,8 @@ endpoints:
         deprecated: false
     cleanBodyParameters:
       notes: b
-      visibility: public
-      start_work: true
+      visibility: internal
+      start_work: false
     fileParameters:
       photos:
         - null
@@ -709,14 +709,14 @@ endpoints:
         name: concern_id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      concern_id: 16
+      concern_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -806,14 +806,14 @@ endpoints:
         name: concern_id
         description: 'The ID of the concern.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      concern_id: 16
+      concern_id: 1
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
@@ -1166,7 +1166,7 @@ endpoints:
         name: from
         description: 'Must be a valid date.'
         required: false
-        example: '2026-11-01T16:11:20'
+        example: '2026-11-05T06:27:26'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -1177,7 +1177,7 @@ endpoints:
         name: to
         description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
         required: false
-        example: '2052-11-24'
+        example: '2052-11-28'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -1207,8 +1207,8 @@ endpoints:
         deprecated: false
     cleanBodyParameters:
       municipality_id: 16
-      from: '2026-11-01T16:11:20'
-      to: '2052-11-24'
+      from: '2026-11-05T06:27:26'
+      to: '2052-11-28'
       category_id: 16
       barangay_id: 16
     fileParameters: []

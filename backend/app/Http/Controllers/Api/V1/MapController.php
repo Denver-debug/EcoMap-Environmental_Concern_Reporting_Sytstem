@@ -186,16 +186,4 @@ class MapController extends ApiController
     {
         return max(1, (int) config('ecomap.map.marker_limit', 1000));
     }
-
-    private function resolveCommunityMunicipality(Request $request, User $user): Municipality
-    {
-        $id = $request->filled('municipality_id')
-            ? $request->integer('municipality_id')
-            : ($user->municipality_id ?? Municipality::query()->where('slug', config('ecomap.default_municipality_slug'))->value('id'));
-
-        $municipality = is_numeric($id) ? Municipality::query()->withoutBoundary()->active()->find((int) $id) : null;
-        abort_if($municipality === null, 404, 'This municipality is not available on the map.');
-
-        return $municipality;
-    }
 }

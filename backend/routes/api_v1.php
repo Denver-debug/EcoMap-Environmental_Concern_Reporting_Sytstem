@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\Admin\PointRuleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\Auth\CurrentUserController;
+use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
+use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\BrandingController;
@@ -40,6 +42,7 @@ use App\Http\Controllers\Api\V1\MunicipalityController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\RiskGridController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +59,12 @@ Route::middleware('throttle:api')->group(function () {
     Route::get('/municipalities/{municipality}/barangays', [MunicipalityController::class, 'barangays'])->name('api.municipalities.barangays');
     Route::get('/categories', [ConcernCategoryController::class, 'index'])->name('api.categories.index');
 
+    // Environmental risk grid for the landing page: verified reports only,
+    // aggregated into cells, so no single report can be located.
+    Route::get('/municipalities/{municipality}/risk-grid', [RiskGridController::class, 'public'])
+        ->middleware(['feature:public_risk_map', 'cache.headers:public;max_age=300;etag'])
+        ->name('api.municipalities.risk-grid');
+
     // Branding and feature switches for every page, including sign-in.
     // Browsers revalidate with an ETag so changes appear on the next load.
     Route::get('/settings', SettingsController::class)
@@ -68,6 +77,16 @@ Route::prefix('auth')->name('api.auth.')->group(function () {
     Route::post('/register', RegisterController::class)->middleware('throttle:register')->name('register');
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:login')->name('login');
     Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth:sanctum')->name('logout');
+
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendCode'])->middleware('throttle:password-reset')->name('password.email');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset')->name('password.reset');
+
+    // The emailed link opens the frontend, which posts here. The signature is
+    // relative to the path, so the link works through the frontend proxy.
+    Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->whereNumber('id')
+        ->middleware(['signed:relative', 'throttle:verification-link'])
+        ->name('verification.verify');
 });
 
 /*
@@ -78,15 +97,21 @@ Route::prefix('auth')->name('api.auth.')->group(function () {
 
 Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
     Route::get('/auth/me', [CurrentUserController::class, 'show'])->name('api.auth.me');
+    Route::post('/auth/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:verification')
+        ->name('api.auth.verification.send');
 
     Route::patch('/profile', [ProfileController::class, 'update'])->name('api.profile.update');
     Route::put('/profile/password', [ProfileController::class, 'replacePassword'])->name('api.profile.password');
     Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('api.profile.appearance');
+    Route::put('/profile/community', [ProfileController::class, 'replaceCommunity'])->name('api.profile.community');
 
     // Community reporting: the signed-in user's own reports.
     Route::get('/reports', [ReportController::class, 'index'])->name('api.reports.index');
     Route::get('/reports/summary', [ReportController::class, 'summary'])->name('api.reports.summary');
-    Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:reports')->name('api.reports.store');
+    // Unverified residents can browse but not report; checked first so a
+    // refused attempt does not use up the hourly report allowance.
+    Route::post('/reports', [ReportController::class, 'store'])->middleware(['verified', 'throttle:reports'])->name('api.reports.store');
     Route::get('/reports/{concern}', [ReportController::class, 'show'])->name('api.reports.show');
 
     Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
@@ -107,6 +132,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         ->middleware('cache.headers:private;no_cache;etag')
         ->name('api.map.municipality');
     Route::get('/map/concerns', [MapController::class, 'concerns'])->name('api.map.concerns');
+    Route::get('/map/risk-grid', [RiskGridController::class, 'community'])->name('api.map.risk-grid');
 
     // Readable place name for a report pin (OpenStreetMap Nominatim).
     Route::get('/geocode/reverse', GeocodeController::class)->middleware('throttle:geocode')->name('api.geocode.reverse');
@@ -118,8 +144,8 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::middleware('feature:challenges')->group(function () {
         Route::get('/challenges', [ChallengeController::class, 'index'])->name('api.challenges.index');
         Route::get('/challenges/{challenge}', [ChallengeController::class, 'show'])->name('api.challenges.show');
-        Route::post('/challenges/{challenge}/participation', [ChallengeController::class, 'enroll'])->name('api.challenges.enroll');
-        Route::delete('/challenges/{challenge}/participation', [ChallengeController::class, 'withdraw'])->name('api.challenges.withdraw');
+        Route::post('/challenges/{challenge}/participation', [ChallengeController::class, 'enroll'])->middleware('verified')->name('api.challenges.enroll');
+        Route::delete('/challenges/{challenge}/participation', [ChallengeController::class, 'withdraw'])->middleware('verified')->name('api.challenges.withdraw');
     });
 
     // Administration. Platform-only endpoints check manage-platform; shared
@@ -213,6 +239,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::put('/office', [OfficeController::class, 'replace'])->name('office.update');
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
         Route::get('/map', [MapController::class, 'staffConcerns'])->name('map');
+        Route::get('/map/risk-grid', [RiskGridController::class, 'staff'])->name('map.risk-grid');
         Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
         Route::get('/analytics/export', [AnalyticsController::class, 'export'])->name('analytics.export');
     });

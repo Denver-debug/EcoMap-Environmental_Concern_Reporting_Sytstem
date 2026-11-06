@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Auth\RegisterRequest;
 use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,9 @@ use Illuminate\Support\Facades\DB;
 class RegisterController extends ApiController
 {
     /**
-     * Register a community account and sign it in.
+     * Register a community account and sign it in. A link to confirm the
+     * email address is sent after the response, so a mail server outage
+     * cannot fail a registration that was already saved.
      */
     public function __invoke(RegisterRequest $request, ActivityLogger $activity): JsonResponse
     {
@@ -32,6 +35,8 @@ class RegisterController extends ApiController
 
             return $user;
         });
+
+        defer(fn () => event(new Registered($user)));
 
         Auth::guard('web')->login($user);
 

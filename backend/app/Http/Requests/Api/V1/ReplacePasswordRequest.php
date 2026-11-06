@@ -5,12 +5,14 @@ namespace App\Http\Requests\Api\V1;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\Validator;
 
 /**
  * Validates PUT /profile/password: the signed-in user's new password,
- * confirmed with the current one.
+ * confirmed with the current one. Accounts created through Google sign-in
+ * have no password yet and set their first one without it.
  */
 class ReplacePasswordRequest extends ApiRequest
 {
@@ -28,7 +30,7 @@ class ReplacePasswordRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string'],
+            'current_password' => [Rule::requiredIf(fn () => $this->currentPasswordHash() !== null), 'nullable', 'string'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
@@ -40,14 +42,23 @@ class ReplacePasswordRequest extends ApiRequest
     {
         return [
             function (Validator $validator) {
-                /** @var User $user */
-                $user = $this->user();
+                $hash = $this->currentPasswordHash();
 
                 // Checked only once everything else is valid, so it is reported on its own.
-                if ($validator->errors()->isEmpty() && ! Hash::check($this->string('current_password')->toString(), $user->password)) {
+                if ($hash !== null && $validator->errors()->isEmpty() && ! Hash::check($this->string('current_password')->toString(), $hash)) {
                     $validator->errors()->add('current_password', 'The current password is incorrect.');
                 }
             },
         ];
+    }
+
+    /**
+     * Null-safe so documentation tools can read the rules while no one is signed in.
+     */
+    private function currentPasswordHash(): ?string
+    {
+        $user = $this->user();
+
+        return $user instanceof User ? $user->password : null;
     }
 }

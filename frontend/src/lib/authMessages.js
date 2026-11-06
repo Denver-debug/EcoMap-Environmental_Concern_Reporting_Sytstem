@@ -1,0 +1,17 @@
+/**
+ * Why the server sent the browser back to sign-in (?error=code), in words.
+ * Codes come from the Google sign-in redirect; unknown codes get a generic
+ * message so nothing from the URL is shown as-is.
+ */
+const MESSAGES = {
+  google_cancelled: 'Google sign-in was cancelled. Choose an account to continue, or sign in with your email.',
+  google_failed: 'Google sign-in did not finish. Please try again.',
+  google_unavailable: 'Google sign-in is not available right now. Sign in with your email and password.',
+  google_email_unverified: 'Google has not confirmed that email address yet. Confirm it with Google, or sign in with your password.',
+  account_suspended: 'This account is suspended. Contact your MENRO office.',
+}
+
+export function authErrorMessage(code) {
+  if (!code) return null
+  return MESSAGES[code] ?? 'Sign-in did not finish. Please try again.'
+}

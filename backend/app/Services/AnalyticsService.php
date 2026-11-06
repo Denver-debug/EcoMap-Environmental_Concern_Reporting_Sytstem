@@ -11,6 +11,7 @@ use App\Models\ConcernCategory;
 use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
+use App\Support\GeoGrid;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,10 +28,9 @@ use stdClass;
 class AnalyticsService
 {
     /**
-     * Hotspot grid cell indexes on a ~500 m (0.005°) grid. ROUND() behaves
-     * the same in MySQL and SQLite.
+     * Hotspots group reports on a ~500 m grid.
      */
-    private const HOTSPOT_CELL = 'ROUND(latitude / 0.005) as cell_lat, ROUND(longitude / 0.005) as cell_lng';
+    private const HOTSPOT_STEP_DEGREES = 0.005;
 
     /**
      * @param  Builder<EnvironmentalConcern>  $scope
@@ -216,11 +216,13 @@ class AnalyticsService
      */
     public function hotspots(Builder $scope, int $limit = 8): array
     {
+        $grid = GeoGrid::degrees(self::HOTSPOT_STEP_DEGREES);
+
         // Grid cells are computed and counted in the database, so the cost does
         // not grow with the number of reports loaded into PHP. Ties go to the
         // earliest report.
         $cells = (clone $scope)->toBase()->reorder()
-            ->selectRaw(self::HOTSPOT_CELL.', COUNT(*) as aggregate, AVG(latitude) as lat, AVG(longitude) as lng, MIN(id) as first_id')
+            ->selectRaw($grid->selectSql().', COUNT(*) as aggregate, AVG(latitude) as lat, AVG(longitude) as lng, MIN(id) as first_id')
             ->groupBy('cell_lat', 'cell_lng')
             ->havingRaw('COUNT(*) >= 2')
             ->orderByDesc('aggregate')
@@ -232,44 +234,43 @@ class AnalyticsService
             return [];
         }
 
-        $barangayIds = $this->hotspotLeaders($scope, 'barangay_id');
-        $categoryIds = $this->hotspotLeaders($scope, 'concern_category_id');
-        $barangays = Barangay::query()->whereIn('id', $barangayIds->values())->pluck('name', 'id');
-        $categories = ConcernCategory::query()->whereIn('id', $categoryIds->values())->pluck('name', 'id');
+        $barangays = $this->cellLeaderNames($scope, 'barangay_id', $grid);
+        $categories = $this->cellLeaderNames($scope, 'concern_category_id', $grid);
 
         return array_values($cells->map(fn (stdClass $row) => [
             'lat' => round((float) $row->lat, 4),
             'lng' => round((float) $row->lng, 4),
             'count' => (int) $row->aggregate,
-            'barangay' => $barangays->get($barangayIds->get(self::hotspotCellKey($row))),
-            'top_category' => $categories->get($categoryIds->get(self::hotspotCellKey($row))),
+            'barangay' => $barangays->get($grid->key($row)),
+            'top_category' => $categories->get($grid->key($row)),
         ])->all());
     }
 
     /**
-     * The most reported barangay or category in each hotspot cell, keyed by
-     * cell. Ties go to the earliest report.
+     * The name of the most reported barangay or category in each grid cell,
+     * keyed by cell ("i:j"). Ties go to the earliest report.
      *
      * @param  Builder<EnvironmentalConcern>  $scope
      * @param  'barangay_id'|'concern_category_id'  $column
-     * @return Collection<string, int>
+     * @return Collection<string, string>
      */
-    private function hotspotLeaders(Builder $scope, string $column): Collection
+    public function cellLeaderNames(Builder $scope, string $column, GeoGrid $grid): Collection
     {
-        return (clone $scope)->toBase()->reorder()
+        $leaders = (clone $scope)->toBase()->reorder()
             ->whereNotNull($column)
-            ->selectRaw(self::HOTSPOT_CELL.", {$column} as leader_id, COUNT(*) as aggregate, MIN(id) as first_id")
+            ->selectRaw($grid->selectSql().", {$column} as leader_id, COUNT(*) as aggregate, MIN(id) as first_id")
             ->groupBy('cell_lat', 'cell_lng', $column)
             ->orderByDesc('aggregate')
             ->orderBy('first_id')
             ->get()
-            ->unique(fn (stdClass $row) => self::hotspotCellKey($row))
-            ->mapWithKeys(fn (stdClass $row) => [self::hotspotCellKey($row) => (int) $row->leader_id]);
-    }
+            ->unique(fn (stdClass $row) => $grid->key($row))
+            ->mapWithKeys(fn (stdClass $row) => [$grid->key($row) => (int) $row->leader_id]);
 
-    private static function hotspotCellKey(stdClass $row): string
-    {
-        return sprintf('%d:%d', $row->cell_lat, $row->cell_lng);
+        $names = ($column === 'barangay_id' ? Barangay::query() : ConcernCategory::query())
+            ->whereIn('id', $leaders->values())
+            ->pluck('name', 'id');
+
+        return $leaders->map(fn (int $id) => $names->get($id))->filter()->map(fn ($name) => (string) $name);
     }
 
     /**

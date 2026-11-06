@@ -4,6 +4,7 @@ use App\Enums\BadgeCriteria;
 use App\Enums\ConcernStatus;
 use App\Enums\PointEvent;
 use App\Models\Badge;
+use App\Models\Barangay;
 use App\Models\ConcernCategory;
 use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
@@ -179,5 +180,44 @@ describe('endpoints', function () {
             ->assertOk()
             ->assertJsonPath('data.entries.0.barangay_id', $barangay->id)
             ->assertJsonPath('data.entries.0.verified_reports', 2);
+    });
+
+    it('pages through the whole ranking and keeps the viewer\'s own rank', function () {
+        foreach (range(1, 12) as $place) {
+            EcoPointTransaction::query()->create([
+                'user_id' => User::factory()->community($this->municipality)->create()->id,
+                'municipality_id' => $this->municipality->id,
+                'points' => 100 - $place,
+                'type' => 'adjustment',
+                'reason' => 'Leaderboard paging',
+                'idempotency_key' => "test:place-{$place}",
+            ]);
+        }
+        verifyConcern(submitConcern());
+
+        $this->actingAs($this->reporter)->getJson(route('api.leaderboard', ['period' => 'all', 'page' => 2, 'per_page' => 5]))
+            ->assertOk()
+            ->assertJsonCount(5, 'data.entries')
+            ->assertJsonPath('data.entries.0.rank', 6)
+            ->assertJsonPath('data.entries.0.points', 94)
+            ->assertJsonPath('data.me.rank', 13)
+            ->assertJsonPath('data.me.points', 25)
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.last_page', 3)
+            ->assertJsonPath('meta.total', 13);
+    });
+
+    it('pages the barangay ranking', function () {
+        $first = $this->municipality->barangays()->firstOrFail();
+        $second = Barangay::factory()->create(['municipality_id' => $this->municipality->id]);
+        EnvironmentalConcern::factory()->inBarangay($first)->withStatus(ConcernStatus::Verified)->count(2)->create();
+        EnvironmentalConcern::factory()->inBarangay($second)->withStatus(ConcernStatus::Verified)->create();
+
+        $this->actingAs($this->reporter)->getJson(route('api.leaderboard', ['type' => 'barangay', 'period' => 'all', 'page' => 2, 'per_page' => 1]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.entries')
+            ->assertJsonPath('data.entries.0.rank', 2)
+            ->assertJsonPath('data.entries.0.barangay_id', $second->id)
+            ->assertJsonPath('meta.total', 2);
     });
 });

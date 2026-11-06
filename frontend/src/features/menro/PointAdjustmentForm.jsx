@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { TextareaField, TextField } from '../../components/ui/inputs'
 import { ConfirmDialog } from '../../components/ui/Modal'
+import { Pagination } from '../../components/ui/navigation'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
@@ -19,6 +20,7 @@ export function PointAdjustmentForm({ municipalityId }) {
   const [resident, setResident] = useState(null)
   const [values, setValues] = useState({ points: '', reason: '' })
   const [confirming, setConfirming] = useState(false)
+  const [historyPage, setHistoryPage] = useState(1)
   const term = useDebouncedValue(search)
 
   const residents = useQuery({
@@ -27,8 +29,9 @@ export function PointAdjustmentForm({ municipalityId }) {
     enabled: Boolean(municipalityId) && term.length >= 2 && !resident,
   })
   const recent = useQuery({
-    queryKey: ['admin', 'point-adjustments'],
-    queryFn: () => api.get('/admin/point-adjustments').then((response) => response.data),
+    queryKey: ['admin', 'point-adjustments', historyPage],
+    queryFn: () => api.get('/admin/point-adjustments', { page: historyPage }),
+    placeholderData: keepPreviousData,
   })
 
   const adjust = useMutation({
@@ -41,6 +44,7 @@ export function PointAdjustmentForm({ municipalityId }) {
       setResident(null)
       setSearch('')
       setConfirming(false)
+      setHistoryPage(1)
     },
     onError: () => setConfirming(false),
   })
@@ -109,11 +113,11 @@ export function PointAdjustmentForm({ municipalityId }) {
         onConfirm={() => adjust.mutate()}
       />
 
-      {recent.data?.length > 0 && (
+      {recent.data?.data.length > 0 && (
         <div>
           <h3 className="mb-2 text-sm font-semibold text-ink">Recent adjustments</h3>
           <ul className="divide-y divide-line text-sm">
-            {recent.data.slice(0, 8).map((entry) => (
+            {recent.data.data.map((entry) => (
               <li key={entry.id} className="flex items-start justify-between gap-3 py-2">
                 <span className="min-w-0">
                   <span className="block font-medium text-ink">{entry.user}</span>
@@ -128,6 +132,7 @@ export function PointAdjustmentForm({ municipalityId }) {
               </li>
             ))}
           </ul>
+          <Pagination meta={recent.data.meta} onPageChange={setHistoryPage} />
         </div>
       )}
     </div>

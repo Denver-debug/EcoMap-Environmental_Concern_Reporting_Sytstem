@@ -14,3 +14,15 @@ export const MAP_COLORS = {
   routeAlternative: '#5b6b64',
   start: '#063d33',
 }
+
+/**
+ * Environmental risk grid, green to red (ColorBrewer RdYlGn). The order
+ * carries the meaning; each level also has a text label in the legend and
+ * tooltips, so colour is never the only cue.
+ */
+export const RISK_COLORS = {
+  low: '#1a9850',
+  moderate: '#fee08b',
+  high: '#fc8d59',
+  severe: '#d73027',
+}

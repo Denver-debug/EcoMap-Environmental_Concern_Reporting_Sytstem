@@ -50,6 +50,9 @@ export function AuthProvider({ children }) {
 
   const setUser = useCallback((user) => queryClient.setQueryData(['me'], user), [queryClient])
 
+  /** Fetch the account again, e.g. after the email was verified in another tab. */
+  const refreshUser = useCallback(() => queryClient.invalidateQueries({ queryKey: ['me'] }), [queryClient])
+
   const value = useMemo(
     () => ({
       user: me.data ?? null,
@@ -59,9 +62,10 @@ export function AuthProvider({ children }) {
       register,
       logout,
       setUser,
+      refreshUser,
       can: (ability) => Boolean(me.data?.abilities?.[ability]),
     }),
-    [me.data, me.isLoading, me.error, login, register, logout, setUser],
+    [me.data, me.isLoading, me.error, login, register, logout, setUser, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
