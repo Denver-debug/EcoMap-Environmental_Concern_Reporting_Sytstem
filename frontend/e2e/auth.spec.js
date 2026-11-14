@@ -29,7 +29,7 @@ test.describe('sign in', () => {
 
     const login = page.waitForRequest((request) => request.url().endsWith('/api/auth/login'))
     await page.getByRole('button', { name: 'Sign in' }).click()
-    expect((await login).postDataJSON()).toEqual({ email: ACCOUNTS.community, password: 'password', remember: true })
+    expect((await login).postDataJSON()).toEqual({ email: ACCOUNTS.community, password: 'password', remember: false })
 
     await page.waitForURL('**/app')
     await page.reload()
@@ -162,7 +162,7 @@ test.describe('registration', () => {
 test.describe('administrator account creation', () => {
   test.use({ storageState: authFile('systemAdmin') })
 
-  test('a community account gets a municipality chosen from the directory', async ({ page }) => {
+  test('a community account gets a municipality chosen from the directory and an invitation, not a password', async ({ page }) => {
     const email = `e2e.admin-made.${Date.now()}@example.com`
     await page.goto('/admin/users')
     await settle(page)
@@ -171,7 +171,7 @@ test.describe('administrator account creation', () => {
     const dialog = page.getByRole('dialog', { name: 'Create account' })
     await dialog.getByLabel('Full name').fill('E2E Admin-made Resident')
     await dialog.getByLabel('Email').fill(email)
-    await dialog.getByLabel('Temporary password').fill(NEW_PASSWORD)
+    await expect(dialog.getByLabel(/password/i)).toHaveCount(0)
     await dialog.getByLabel('Role').selectOption('community')
 
     const municipality = dialog.getByLabel('Municipality')
@@ -188,6 +188,7 @@ test.describe('administrator account creation', () => {
     expect(created.municipality.name).toBe('Gloria')
     expect(created.barangay.name).toBe('Maligaya')
     expect(created.roles.map((role) => role.slug)).toEqual(['community'])
+    expect(created.invitation_pending).toBe(true)
   })
 })
 

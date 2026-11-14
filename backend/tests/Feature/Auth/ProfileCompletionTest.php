@@ -57,19 +57,19 @@ it('lets a Google-only account set a first password without a current one', func
     $user = googleOnlyResident();
 
     $this->actingAs($user)->putJson(route('api.profile.password'), [
-        'password' => 'first-password',
-        'password_confirmation' => 'first-password',
+        'password' => 'First!Passw0rd-2026',
+        'password_confirmation' => 'First!Passw0rd-2026',
     ])->assertNoContent();
 
-    expect(Hash::check('first-password', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('First!Passw0rd-2026', $user->fresh()->password))->toBeTrue();
 });
 
 it('still requires the current password to change an existing one', function () {
     $user = User::factory()->community($this->municipality)->create();
 
     $this->actingAs($user)->putJson(route('api.profile.password'), [
-        'password' => 'another-password',
-        'password_confirmation' => 'another-password',
+        'password' => 'Another!Passw0rd-2026',
+        'password_confirmation' => 'Another!Passw0rd-2026',
     ])->assertUnprocessable()->assertJsonValidationErrors(['current_password']);
 });
 

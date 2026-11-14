@@ -10,6 +10,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { authErrorMessage } from '../../lib/authMessages'
 import { homePath, isLocalPath } from '../../lib/routes'
 import { GoogleButton } from './GoogleButton'
+import { TurnstileWidget } from './TurnstileWidget'
 
 const DEMO_ACCOUNTS = [
   { role: 'Community', email: 'ana.reyes@ecomap.test', icon: Users, tone: 'bg-brand-100 text-brand-700' },
@@ -33,10 +34,13 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [hello] = useState(() => greeting(new Date().getHours()))
-  const [values, setValues] = useState({ email: '', password: '', remember: true })
+  // Off by default: a shared phone should not stay signed in for a month.
+  const [values, setValues] = useState({ email: '', password: '', remember: false })
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [shaking, setShaking] = useState(false)
+  // After repeated failures the server asks for the Turnstile check.
+  const [captcha, setCaptcha] = useState({ needed: false, token: '', reset: 0 })
   const returnedWith = authErrorMessage(searchParams.get('error'))
 
   async function handleSubmit(event) {
@@ -45,12 +49,20 @@ export function LoginPage() {
     setError(null)
 
     try {
-      const user = await login(values)
+      const user = await login({ ...values, ...(captcha.token ? { captcha_token: captcha.token } : {}) })
       const redirect = searchParams.get('redirect')
+      if (user.twoFactor) {
+        navigate(`/two-factor-challenge${isLocalPath(redirect) ? `?redirect=${encodeURIComponent(redirect)}` : ''}`, { replace: true })
+        return
+      }
       navigate(isLocalPath(redirect) && user.profile_complete !== false ? redirect : homePath(user), { replace: true })
     } catch (caught) {
       setError(caught)
       setShaking(true)
+      // A token works once; ask for a fresh one after every failed attempt.
+      if (captcha.needed || caught.field?.('captcha_token')) {
+        setCaptcha((current) => ({ needed: true, token: '', reset: current.reset + 1 }))
+      }
     } finally {
       setSubmitting(false)
     }
@@ -106,12 +118,13 @@ export function LoginPage() {
             Forgot password?
           </Link>
         </div>
+        {captcha.needed && <TurnstileWidget resetKey={captcha.reset} onToken={(token) => setCaptcha((current) => ({ ...current, token }))} />}
         <Button type="submit" size="lg" className="shine w-full" loading={submitting} iconRight={ArrowRight}>
           Sign in
         </Button>
       </form>
 
-      <GoogleButton className="mt-5" />
+      <GoogleButton className="mt-5" remember={values.remember} />
 
       {import.meta.env.DEV && (
         <details className="accordion group/demo mt-5 rounded-2xl border border-dashed border-line-strong bg-canvas-raised text-sm">

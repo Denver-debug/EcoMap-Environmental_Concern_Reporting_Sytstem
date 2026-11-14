@@ -67,6 +67,7 @@ final class Abilities
             'access_menro' => self::holds($user, self::AccessMenro),
             'manage_office' => self::holds($user, self::ManageOffice),
             'manage_challenges' => self::holds($user, self::ManageOffice),
+            'manage_events' => self::holds($user, self::ManageOffice),
             'view_analytics' => self::holds($user, self::ViewAnalytics),
         ];
     }

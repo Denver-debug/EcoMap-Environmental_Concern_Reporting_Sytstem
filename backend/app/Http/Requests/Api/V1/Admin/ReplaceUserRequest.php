@@ -9,11 +9,10 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 /**
- * Validates PUT /admin/users/{user}. The password is optional: an empty
- * value keeps the current one.
+ * Validates PUT /admin/users/{user}. Administrators never set passwords:
+ * they send a password reset email (POST /admin/users/{user}/password-reset).
  */
 class ReplaceUserRequest extends ApiRequest
 {
@@ -22,6 +21,14 @@ class ReplaceUserRequest extends ApiRequest
         $account = $this->managedUser();
 
         return $account === null ? Response::denyAsNotFound() : Gate::inspect('manage', $account);
+    }
+
+    /**
+     * Accounts, roles, and platform settings: a recent sign-in or password confirmation is needed.
+     */
+    protected function requiresRecentConfirmation(): bool
+    {
+        return true;
     }
 
     /**
@@ -36,7 +43,17 @@ class ReplaceUserRequest extends ApiRequest
             'status' => ['required', Rule::enum(UserStatus::class)],
             'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
             'barangay_id' => ['nullable', 'integer', Rule::exists('barangays', 'id')->where('municipality_id', $this->integer('municipality_id'))],
-            'password' => ['nullable', 'string', Password::defaults()],
+            'password' => ['prohibited'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'password.prohibited' => 'Administrators do not set passwords. Send a password reset email instead.',
         ];
     }
 

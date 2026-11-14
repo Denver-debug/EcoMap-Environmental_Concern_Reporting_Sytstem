@@ -10,6 +10,8 @@ use App\Http\Requests\Api\V1\UpdateProfileRequest;
 use App\Http\Resources\V1\CurrentUserResource;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\SecurityNotices;
+use App\Services\UserSessions;
 use Illuminate\Http\Response;
 
 /**
@@ -18,26 +20,17 @@ use Illuminate\Http\Response;
 class ProfileController extends ApiController
 {
     /**
-     * Changing the email address asks the user to confirm the new one.
+     * Name, phone, and community. The email address is changed through
+     * POST /profile/email, which confirms the new address first.
      */
     public function update(UpdateProfileRequest $request, ActivityLogger $activity): CurrentUserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        $user->fill($request->safe()->only(['name', 'email', 'phone', 'municipality_id', 'barangay_id']));
-        $emailChanged = $user->isDirty('email');
-
-        if ($emailChanged) {
-            $user->email_verified_at = null;
-        }
-
-        $changed = array_values(array_diff(array_keys($user->getDirty()), ['email_verified_at']));
+        $user->fill($request->safe()->only(['name', 'phone', 'municipality_id', 'barangay_id']));
+        $changed = array_keys($user->getDirty());
         $user->save();
-
-        if ($emailChanged) {
-            defer(fn () => $user->sendEmailVerificationNotification());
-        }
 
         if ($changed !== []) {
             $activity->log('user.profile_updated', $user, ['fields' => $changed], $user, $user->municipality_id);
@@ -86,9 +79,10 @@ class ProfileController extends ApiController
 
     /**
      * Change the password, or set a first one for an account that signs in
-     * with Google (current_password is then not required).
+     * with Google (current_password is then not required). Every other
+     * device is signed out; this one stays signed in.
      */
-    public function replacePassword(ReplacePasswordRequest $request, ActivityLogger $activity): Response
+    public function replacePassword(ReplacePasswordRequest $request, ActivityLogger $activity, UserSessions $sessions, SecurityNotices $notices): Response
     {
         $validated = $request->validated();
 
@@ -97,7 +91,9 @@ class ProfileController extends ApiController
         $hadPassword = $user->hasPassword();
 
         $user->forceFill(['password' => $validated['password']])->save();
+        $sessions->endOthers($request, $user);
         $activity->log($hadPassword ? 'user.password_changed' : 'user.password_set', $user, [], $user, $user->municipality_id);
+        $notices->send($user, $hadPassword ? 'password_changed' : 'password_set');
 
         return response()->noContent();
     }

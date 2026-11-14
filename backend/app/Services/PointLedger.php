@@ -84,6 +84,7 @@ class PointLedger
         ?int $municipalityId = null,
         ?int $concernId = null,
         ?int $challengeId = null,
+        ?int $ecoEventId = null,
         ?User $createdBy = null,
         ?CarbonInterface $at = null,
     ): ?EcoPointTransaction {
@@ -101,6 +102,7 @@ class PointLedger
                 'type' => $type,
                 'environmental_concern_id' => $concernId,
                 'challenge_id' => $challengeId,
+                'eco_event_id' => $ecoEventId,
                 'reason' => Str::limit($reason, 250, ''),
                 'idempotency_key' => $idempotencyKey,
                 'created_by_id' => $createdBy?->id,

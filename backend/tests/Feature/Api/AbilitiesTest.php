@@ -51,6 +51,7 @@ it('sends the SPA the same ability flags, keys, and order as before', function (
         'access_menro' => true,
         'manage_office' => true,
         'manage_challenges' => true,
+        'manage_events' => true,
         'view_analytics' => true,
     ]);
 
@@ -62,6 +63,7 @@ it('sends the SPA the same ability flags, keys, and order as before', function (
             'access_menro' => false,
             'manage_office' => false,
             'manage_challenges' => false,
+            'manage_events' => false,
             'view_analytics' => false,
         ]);
 });

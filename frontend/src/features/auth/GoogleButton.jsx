@@ -4,7 +4,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { oauthUrl } from '../../lib/api'
 import { isLocalPath } from '../../lib/routes'
 
-function GoogleMark({ className }) {
+export function GoogleMark({ className }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
       <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z" />
@@ -32,8 +32,9 @@ function Divider() {
  * plain link: the browser leaves for Google and comes back through the
  * API, which signs the user in. Until the server has Google credentials it
  * is hidden; in development it shows, switched off, with what to configure.
+ * `remember` carries the sign-in form's "Keep me signed in" choice.
  */
-export function GoogleButton({ label = 'Continue with Google', className }) {
+export function GoogleButton({ label = 'Continue with Google', className, remember = false }) {
   const { auth } = useSettings()
   const [searchParams] = useSearchParams()
 
@@ -56,12 +57,13 @@ export function GoogleButton({ label = 'Continue with Google', className }) {
   }
 
   const redirect = searchParams.get('redirect')
+  const params = { ...(isLocalPath(redirect) ? { redirect } : {}), ...(remember ? { remember: 1 } : {}) }
 
   return (
     <div className={className}>
       <Divider />
       <a
-        href={oauthUrl('google', isLocalPath(redirect) ? { redirect } : undefined)}
+        href={oauthUrl('google', params)}
         className={clsx(
           BUTTON,
           'transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-px hover:border-brand-300 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-brand-300 focus-visible:outline-none',

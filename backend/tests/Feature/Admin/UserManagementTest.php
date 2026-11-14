@@ -18,7 +18,6 @@ function accountPayload(array $overrides = []): array
     return [
         'name' => 'Joel Mendoza',
         'email' => 'joel@example.org',
-        'password' => 'secret-password',
         'role' => 'menro_staff',
         'menro_office_id' => test()->office->id,
         ...$overrides,

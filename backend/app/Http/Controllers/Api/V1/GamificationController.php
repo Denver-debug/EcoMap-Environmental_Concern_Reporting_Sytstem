@@ -45,9 +45,10 @@ class GamificationController extends ApiController
             'verified_reports' => $metrics[BadgeCriteria::VerifiedReports->value],
             'resolved_reports' => $metrics[BadgeCriteria::ResolvedReports->value],
             'challenges_completed' => $metrics[BadgeCriteria::ChallengesCompleted->value],
+            'events_attended' => $metrics[BadgeCriteria::EventsAttended->value],
             'badges' => $badgeProgress,
             'recent_transactions' => PointTransactionResource::collection(
-                $user->pointTransactions()->with(['concern:id,reference', 'challenge:id,title'])->latest('created_at')->latest('id')->limit(5)->get(),
+                $user->pointTransactions()->with(['concern:id,reference', 'challenge:id,title', 'ecoEvent:id,title'])->latest('created_at')->latest('id')->limit(5)->get(),
             ),
         ]]);
     }
@@ -61,7 +62,7 @@ class GamificationController extends ApiController
 
         return PointTransactionResource::collection(
             $user->pointTransactions()
-                ->with(['concern:id,reference', 'challenge:id,title'])
+                ->with(['concern:id,reference', 'challenge:id,title', 'ecoEvent:id,title'])
                 ->latest('created_at')
                 ->latest('id')
                 ->paginate($request->integer('per_page', 15))

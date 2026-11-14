@@ -125,8 +125,17 @@ class SystemSettings
 
         $public['navigation']['routing_available'] = $this->routingAvailable();
 
-        // Sign-in options that depend on server credentials.
-        $public['auth'] = ['google' => GoogleAccounts::configured()];
+        // Sign-in options that depend on server credentials, and the
+        // password rules, so forms can explain them before submitting.
+        $public['auth'] = [
+            'google' => GoogleAccounts::configured(),
+            // Cloudflare Turnstile site key (public); null while the check is off.
+            'captcha' => Turnstile::siteKey(),
+            'password' => [
+                'min_length' => (int) config('auth.password_policy.min_length'),
+                'max_length' => (int) config('auth.password_policy.max_length'),
+            ],
+        ];
 
         return $public;
     }

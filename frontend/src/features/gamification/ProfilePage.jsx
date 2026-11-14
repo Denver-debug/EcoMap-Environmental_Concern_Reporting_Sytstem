@@ -14,6 +14,7 @@ import { formatDateTime, formatNumber } from '../../lib/format'
 import { gamificationSummaryQuery } from '../../lib/queries'
 import { AppearanceOptions } from '../../components/layout/AppearanceMenu'
 import { PasswordForm, ProfileForm } from '../auth/AccountForms'
+import { EmailChangeForm, LinkedAccounts, SignedInDevices, TwoFactorSettings } from '../auth/SecuritySettings'
 import { BadgeGrid } from './BadgeGrid'
 
 export function PointsHistory({ timeZone }) {
@@ -98,6 +99,18 @@ export function ProfilePage() {
         </Card>
         <Card title="Password">
           <PasswordForm />
+        </Card>
+        <Card title="Email address" description="A new address confirms through a link before it is used.">
+          <EmailChangeForm />
+        </Card>
+        <Card title="Two-factor authentication" description="A code from your phone at every sign-in, so a stolen password alone cannot open your account.">
+          <TwoFactorSettings />
+        </Card>
+        <Card title="Linked accounts" description="Other ways to sign in to this account.">
+          <LinkedAccounts />
+        </Card>
+        <Card title="Signed-in devices" description="Sign out a device you no longer use or do not recognize.">
+          <SignedInDevices />
         </Card>
       </div>
 

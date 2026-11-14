@@ -15,6 +15,7 @@ const ACTION_GROUPS = [
   { value: '', label: 'All actions' },
   { value: 'concern.', label: 'Reports' },
   { value: 'challenge.', label: 'Challenges' },
+  { value: 'event.', label: 'Eco events' },
   { value: 'points.', label: 'EcoPoints' },
   { value: 'badge.', label: 'Badges' },
   { value: 'role.', label: 'Roles' },

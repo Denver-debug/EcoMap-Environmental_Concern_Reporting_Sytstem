@@ -24,6 +24,8 @@ class LoginRequest extends ApiRequest
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
+            // Required only after repeated failures; see SessionController.
+            'captcha_token' => ['nullable', 'string', 'max:2048'],
         ];
     }
 }

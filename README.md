@@ -4,7 +4,7 @@
 
 *Report. Respond. Restore.*
 
-Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin, set from their device's GPS or by hand, and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter, who can tell MENRO when a resolved concern persists. Verified reports earn EcoPoints, badges, and challenge rewards. MENRO staff get road directions to each report, with optional live navigation. Maps offer street, satellite, and terrain layers, clustering, full screen, and an optional 3D view. System administrators set the branding, colours, map defaults, and feature switches from a settings page, and everyone can choose light or dark mode. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
+Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin, set from their device's GPS or by hand, and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter, who can tell MENRO when a resolved concern persists. Verified reports earn EcoPoints, badges, and challenge rewards, and residents can register for MENRO clean-ups and tree planting, earning points when staff scan their ticket QR code at the event. MENRO staff get road directions to each report, with optional live navigation. Maps offer street, satellite, and terrain layers, clustering, full screen, and an optional 3D view. System administrators set the branding, colours, map defaults, and feature switches from a settings page, and everyone can choose light or dark mode. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
 
 > EcoMap is not an emergency dispatch service.
 
@@ -90,7 +90,7 @@ Use three terminals:
 # 1. API (http://localhost:8000)
 cd backend && php artisan serve
 
-# 2. Scheduler: activates and completes challenges on time
+# 2. Scheduler: activates and completes challenges on time, and sends event reminders
 cd backend && php artisan schedule:work
 
 # 3. Web app (http://localhost:5173)
@@ -186,6 +186,21 @@ Backend settings live in `backend/.env` (see `.env.example`) and `backend/config
 | `config/ecomap.php` → `follow_up_days` | Days after a resolution during which the reporter can say the concern persists (14) |
 | `ECOMAP_BRANDING_DISK` | Disk for uploaded logos and the favicon (default `local`, private; served through the API) |
 
+### Account security
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `AUTH_PASSWORD_MIN` | `12` | Minimum password length. Every new password, in every environment, also needs upper- and lowercase letters, a number, and a symbol, and at most 64 characters |
+| `AUTH_PASSWORD_BREACH_CHECK` | `true` | Refuse passwords found in known data breaches ([Have I Been Pwned](https://haveibeenpwned.com/Passwords); only the first 5 characters of a SHA-1 hash leave the server). If the service cannot be reached the check is skipped and the error is logged |
+| `ECOMAP_STAFF_TWO_FACTOR` | `true` | MENRO staff and administrators must set up an authenticator app before using staff tools. Residents can turn it on themselves |
+| `AUTH_PASSWORD_TIMEOUT` | `900` | Seconds a sign-in or "confirm it is you" counts as recent for sensitive actions: changing the email address, two-factor, linked Google sign-in, signed-in devices, accounts, roles, and platform settings |
+| `AUTH_REMEMBER_MINUTES` | `43200` | How long "Keep me signed in" lasts (30 days). The option is off by default |
+| `AUTH_INVITATION_EXPIRE` | `4320` | Minutes an invitation link works (3 days). Administrators create accounts without passwords; the person chooses one from the invitation email |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | (none) | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) "are you human" check on registration, forgot password, and sign-in after 5 failures for one address. Off until both are set |
+| `config/auth.php` → `login_failures` | 5 / 20 / 15 | After 5 failed sign-ins for one address (from any device) Turnstile is required; after 20 that address is locked for 15 minutes |
+
+Locked out of two-factor with no administrator to help (for example the only system administrator lost their phone and recovery codes)? Run `php artisan ecomap:two-factor:reset someone@example.com` on the server.
+
 ### Map services
 
 Every service has a free default suitable for development and light use. Each has its own usage policy; production deployments should self-host or use a commercial plan.
@@ -207,7 +222,7 @@ None of the services is needed for the core workflow. If geocoding fails, coordi
 
 ### System settings
 
-System administrators change the following at **Platform administration → System settings**, without code changes: name, tagline, logos, favicon, contact details, colours (checked against WCAG AA contrast, with a live light and dark preview), map defaults and layers, the 3D view, navigation, report photo and description rules, staff list size, challenge and EcoPoints visibility, notifications, an announcement banner, and the default appearance. Values are stored in the `system_settings` table and every change is written to the audit log. Server secrets, authorization, and rate limits are not editable there.
+System administrators change the following at **Platform administration → System settings**, without code changes: name, tagline, logos, favicon, contact details, colours (checked against WCAG AA contrast, with a live light and dark preview), map defaults and layers, the 3D view, navigation, report photo and description rules, staff list size, challenge, eco event, and EcoPoints visibility, notifications, an announcement banner, and the default appearance. Values are stored in the `system_settings` table and every change is written to the audit log. Server secrets, authorization, and rate limits are not editable there.
 
 Frontend settings live in `frontend/.env`:
 
@@ -223,6 +238,7 @@ PHP must accept uploads of at least 5 MB per photo with up to 5 photos per reque
 - **Same origin (recommended):** run `npm run build` and serve `frontend/dist` as static files from the same domain that proxies `/api` and `/sanctum` to Laravel. Rewrite unknown paths to `index.html` so client-side routes work.
 - **Separate origins:** set `VITE_API_BASE_URL`, and set `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN` and `CORS_ALLOWED_ORIGINS` on the API. Both sites need HTTPS and a shared parent domain for cookies.
 - **Production environment:** set `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, and `SESSION_SECURE_COOKIE=true` (the session cookie is then sent over HTTPS only). Run `php artisan migrate --force` and `php artisan db:seed --force`, which loads reference data only; demo data is refused in production.
+- **Account security:** keep `ECOMAP_STAFF_TWO_FACTOR=true` and the database session driver (it lets people see and sign out their devices). Allow outbound HTTPS to `api.pwnedpasswords.com` and, with Turnstile, `challenges.cloudflare.com`. Keep `APP_KEY` secret and stable: it encrypts two-factor secrets, so changing it turns two-factor off for everyone (reset with `ecomap:two-factor:reset`). Make sure mail works before go-live: invitations, email changes, and security notices are all sent by email. If the SPA's web server sends a `Content-Security-Policy`, allow `https://challenges.cloudflare.com` in `script-src` and `frame-src`.
 - **Security headers:** the API sets `nosniff`, `X-Frame-Options: DENY`, a referrer policy, and HSTS over HTTPS. Have the web server that serves `frontend/dist` send the same for the SPA: `X-Content-Type-Options: nosniff`, `Content-Security-Policy: frame-ancestors 'none'` (or `X-Frame-Options: DENY`), and `Referrer-Policy: strict-origin-when-cross-origin`.
 - **Scheduler:** run `php artisan schedule:run` every minute from cron (or use `schedule:work` under a process manager).
 - **HTTPS:** browsers only offer device location (report GPS, MENRO navigation) on HTTPS pages, or on `localhost` during development. Without HTTPS those buttons explain the limitation and manual pin placement still works.

@@ -284,6 +284,12 @@ function SettingsForm({ tab, data }) {
             onChange={checked('features', 'gamification')}
             description="When off, residents no longer see points or rankings. Points are still recorded, so nothing is lost if you turn this back on."
           />
+          <Checkbox
+            label="Eco events"
+            checked={Boolean(draft.features.events)}
+            onChange={checked('features', 'events')}
+            description="Clean-ups and tree planting residents register for. When off, residents no longer see events; staff can still plan them and check people in."
+          />
         </fieldset>
         <fieldset className="space-y-3 border-t border-line pt-6">
           <legend className="text-base font-bold">Notifications</legend>

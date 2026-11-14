@@ -29,7 +29,8 @@ class UpdateProfileRequest extends ApiRequest
 
         return [
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user instanceof User ? $user->id : null)],
+            // Changed through POST /profile/email, which confirms the new address first.
+            'email' => ['sometimes', 'string', Rule::in(array_filter([$user instanceof User ? $user->email : null]))],
             'phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+\-\s()]{7,40}$/'],
             ...$this->communityLocationRules(municipalityRequired: false),
         ];
@@ -43,6 +44,7 @@ class UpdateProfileRequest extends ApiRequest
         return [
             ...$this->communityLocationMessages(),
             'phone.regex' => 'Enter a valid contact number.',
+            'email.in' => 'Use "Change email" to move your account to another address; the new address confirms it first.',
         ];
     }
 }

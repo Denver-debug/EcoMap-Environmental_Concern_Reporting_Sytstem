@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { PageLoader } from '../components/ui/feedback'
+import { AccountReturnNotice } from '../features/auth/AccountReturnNotice'
 import { useAuth } from '../hooks/useAuth'
 import { homePath } from '../lib/routes'
 
@@ -16,13 +17,35 @@ export function RequireAuth() {
     return <Navigate to={`/login?redirect=${redirect}`} replace />
   }
 
-  return <Outlet />
+  return (
+    <>
+      <AccountReturnNotice />
+      <Outlet />
+    </>
+  )
 }
 
 export function RequireAbility({ ability }) {
   const { user, can } = useAuth()
 
   if (!can(ability)) return <Navigate to={homePath(user)} replace />
+
+  return <Outlet />
+}
+
+/**
+ * Staff tools wait until a staff account has set up two-factor (when the
+ * server requires it). The API refuses them anyway; this sends the user
+ * to the setup page instead of showing errors.
+ */
+export function RequireTwoFactor() {
+  const { user } = useAuth()
+  const location = useLocation()
+
+  if (user?.two_factor_required && !user?.two_factor_enabled) {
+    const redirect = encodeURIComponent(location.pathname + location.search)
+    return <Navigate to={`/setup-two-factor?redirect=${redirect}`} replace />
+  }
 
   return <Outlet />
 }

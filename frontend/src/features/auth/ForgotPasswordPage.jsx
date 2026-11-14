@@ -7,6 +7,7 @@ import { TextField } from '../../components/ui/inputs'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { api } from '../../lib/api'
 import { ResetPasswordModal } from './ResetPasswordModal'
+import { TurnstileWidget } from './TurnstileWidget'
 
 /**
  * Request a password reset code, then enter it with a new password in a
@@ -21,6 +22,7 @@ export function ForgotPasswordPage() {
   const [missingEmail, setMissingEmail] = useState(false)
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [captcha, setCaptcha] = useState({ token: '', reset: 0 })
 
   function changeEmail(event) {
     setEmail(event.target.value)
@@ -33,12 +35,14 @@ export function ForgotPasswordPage() {
     setError(null)
 
     try {
-      await api.post('/auth/forgot-password', { email: email.trim() })
+      await api.post('/auth/forgot-password', { email: email.trim(), ...(captcha.token ? { captcha_token: captcha.token } : {}) })
       setReset({ email: email.trim(), sent: true })
     } catch (caught) {
       setError(caught)
     } finally {
       setSubmitting(false)
+      // A Turnstile token works once.
+      setCaptcha((current) => ({ token: '', reset: current.reset + 1 }))
     }
   }
 
@@ -58,7 +62,7 @@ export function ForgotPasswordPage() {
       <p className="mt-1 text-sm text-muted">Enter the email you use for your account and we will send you a 6-digit code to choose a new password.</p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
-        {error && !error.field?.('email') && <Notice tone="danger">{error.message}</Notice>}
+        {error && !error.field?.('email') && <Notice tone="danger">{error.field?.('captcha_token') ?? error.message}</Notice>}
         <TextField
           label="Email"
           type="email"
@@ -72,6 +76,7 @@ export function ForgotPasswordPage() {
           onChange={changeEmail}
           error={missingEmail ? 'Enter the email the code was sent to.' : error?.field?.('email')}
         />
+        <TurnstileWidget resetKey={captcha.reset} onToken={(token) => setCaptcha((current) => ({ ...current, token }))} />
         <Button type="submit" size="lg" className="shine w-full" loading={submitting} iconRight={Send}>
           Send reset code
         </Button>

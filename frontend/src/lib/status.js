@@ -31,6 +31,8 @@ const STATUS_TONES = {
   paused: 'attention',
   completed: 'brand',
   archived: 'neutral',
+  published: 'success',
+  cancelled: 'danger',
 }
 
 export function statusTone(value) {
@@ -83,6 +85,15 @@ export const SCORING_METHODS = [
   { value: 'goal_completion', label: 'Reward everyone who reaches the target' },
   { value: 'ranked_individual', label: 'Reward the top participants at the end' },
   { value: 'ranked_barangay', label: 'Reward contributors from the leading barangay' },
+]
+
+export const EVENT_TYPES = [
+  { value: 'clean_up', label: 'Clean-up drive' },
+  { value: 'coastal_clean_up', label: 'Coastal clean-up' },
+  { value: 'tree_planting', label: 'Tree planting' },
+  { value: 'mangrove_planting', label: 'Mangrove planting' },
+  { value: 'seminar', label: 'Environmental seminar' },
+  { value: 'other', label: 'Community activity' },
 ]
 
 export const CHALLENGE_DEFAULTS = {

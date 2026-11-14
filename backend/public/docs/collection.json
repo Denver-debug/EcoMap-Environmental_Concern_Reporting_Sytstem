@@ -10,7 +10,7 @@
     ],
     "info": {
         "name": "EcoMap API Documentation",
-        "_postman_id": "9c3d731d-706e-45fd-baa2-d457fcf176d8",
+        "_postman_id": "8b7c4b7e-8978-47ca-a157-228cf814e3fd",
         "description": "Environmental concern reporting, MENRO response workflow, GIS, EcoPoints, and challenges.",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
@@ -241,7 +241,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":true,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
+                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":false,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
                         },
                         "description": ""
                     },
@@ -514,7 +514,7 @@
                     "response": []
                 },
                 {
-                    "name": "POST api\/v1\/admin\/users",
+                    "name": "Create an account and email the person an invitation to choose their\nown password. Administrators never see or set passwords.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -535,7 +535,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"password\":\"|]|{+-\",\"municipality_id\":16,\"barangay_id\":16,\"role\":\"system_admin\",\"menro_office_id\":16,\"district_id\":16}"
+                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"municipality_id\":16,\"barangay_id\":16,\"role\":\"system_admin\",\"menro_office_id\":16,\"district_id\":16}"
                         },
                         "description": ""
                     },
@@ -575,7 +575,7 @@
                     "response": []
                 },
                 {
-                    "name": "PUT api\/v1\/admin\/users\/{id}",
+                    "name": "Change account details and status. A new email address must be\nconfirmed by its owner, and the previous address is told.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -604,8 +604,107 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"status\":\"active\",\"municipality_id\":16,\"barangay_id\":16,\"password\":\"|]|{+-\"}"
+                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"status\":\"suspended\",\"municipality_id\":16,\"barangay_id\":16}"
                         },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Email the invitation again (for example after it expired). Only for\naccounts whose person has not chosen a password yet.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/admin\/users\/:user_id\/invitation",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/admin\/users\/:user_id\/invitation",
+                            "variable": [
+                                {
+                                    "id": "user_id",
+                                    "key": "user_id",
+                                    "value": 1,
+                                    "description": "The ID of the user."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Email the person a code to choose a new password. The administrator\nnever learns the password, and the person's other devices are signed\nout when they use the code.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/admin\/users\/:user_id\/password-reset",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/admin\/users\/:user_id\/password-reset",
+                            "variable": [
+                                {
+                                    "id": "user_id",
+                                    "key": "user_id",
+                                    "value": 1,
+                                    "description": "The ID of the user."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Turn off two-factor for someone who lost their phone and recovery\ncodes. They are signed out everywhere and set it up again at their\nnext sign-in (staff must). Use account settings for your own account.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/admin\/users\/:user_id\/two-factor\/reset",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/admin\/users\/:user_id\/two-factor\/reset",
+                            "variable": [
+                                {
+                                    "id": "user_id",
+                                    "key": "user_id",
+                                    "value": 1,
+                                    "description": "The ID of the user."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
                         "description": ""
                     },
                     "response": []
@@ -640,7 +739,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"role\":\"district_admin\",\"menro_office_id\":16,\"district_id\":16}"
+                            "raw": "{\"role\":\"community\",\"menro_office_id\":16,\"district_id\":16}"
                         },
                         "description": ""
                     },
@@ -768,7 +867,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":false}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":true}"
                         },
                         "description": ""
                     },
@@ -821,7 +920,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"manual\",\"threshold\":5,\"is_active\":false}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"manual\",\"threshold\":5,\"is_active\":true}"
                         },
                         "description": ""
                     },
@@ -857,7 +956,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"verified_reports\",\"threshold\":5,\"is_active\":false}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"events_attended\",\"threshold\":5,\"is_active\":true}"
                         },
                         "description": ""
                     },
@@ -910,7 +1009,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"event\":\"report_verified\",\"points\":22,\"is_active\":true}"
+                            "raw": "{\"municipality_id\":16,\"event\":\"report_verified\",\"points\":22,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -1004,7 +1103,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-06T16:31:10\",\"to\":\"2052-11-29\",\"per_page\":22}"
+                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-14T09:27:26\",\"to\":\"2052-12-07\",\"per_page\":22}"
                         },
                         "description": ""
                     },
@@ -1057,7 +1156,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"system\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"topo\",\"satellite_enabled\":false,\"topo_enabled\":false,\"enable_3d\":true},\"navigation\":{\"routing_enabled\":false,\"live_enabled\":false,\"default_profile\":\"walking\"},\"reports\":{\"require_photo\":false,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":false,\"gamification\":false,\"public_risk_map\":false},\"announcement\":{\"enabled\":false,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":false,\"notify_reporter_on_status_change\":true}}"
+                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"dark\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"street\",\"satellite_enabled\":false,\"topo_enabled\":true,\"enable_3d\":true},\"navigation\":{\"routing_enabled\":true,\"live_enabled\":true,\"default_profile\":\"walking\"},\"reports\":{\"require_photo\":true,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":false,\"gamification\":false,\"events\":true,\"public_risk_map\":false},\"announcement\":{\"enabled\":false,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":true,\"notify_reporter_on_status_change\":false}}"
                         },
                         "description": ""
                     },
@@ -1085,7 +1184,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"group\":\"map\"}"
+                            "raw": "{\"group\":\"features\"}"
                         },
                         "description": ""
                     },
@@ -1170,7 +1269,7 @@
         },
         {
             "name": "Authentication",
-            "description": "",
+            "description": "\nStep-up confirmation. Sensitive actions (email address, linked Google\naccount, two-factor, signed-in devices, accounts, roles, platform\nsettings) answer 423 unless the user signed in or confirmed within the\nlast auth.password_timeout seconds (15 minutes by default).",
             "item": [
                 {
                     "name": "Register a community account and sign it in. A link to confirm the\nemail address is sent after the response, so a mail server outage\ncannot fail a registration that was already saved.",
@@ -1225,9 +1324,9 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":false}"
+                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":true,\"captcha_token\":\"v\"}"
                         },
-                        "description": "",
+                        "description": "When the account uses two-factor authentication, the answer is\n{\"data\": {\"two_factor\": true}} and nobody is signed in yet: send the\nauthenticator code to POST \/auth\/two-factor-challenge.\n\nAfter 5 failed attempts for one address (from any device) within 15\nminutes, `captcha_token` from Cloudflare Turnstile is required when\nit is configured; after 20, sign-in is refused until the window passes.",
                         "auth": {
                             "type": "noauth"
                         }
@@ -1256,6 +1355,37 @@
                         ],
                         "body": null,
                         "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Finish signing in with a code from the authenticator app, or with a\nrecovery code. Follows a sign-in that answered {\"two_factor\": true};\nthe code screen waits 5 minutes and allows 5 tries.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/two-factor-challenge",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/two-factor-challenge"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"code\":\"123456\",\"recovery_code\":\"abcde-fghij\"}"
+                        },
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
                     },
                     "response": []
                 },
@@ -1364,6 +1494,93 @@
                     "response": []
                 },
                 {
+                    "name": "Who the invitation is for, so the page can greet them.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/invitation\/:id\/:hash",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/invitation\/:id\/:hash",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "564",
+                                    "description": "The ID of the invitation."
+                                },
+                                {
+                                    "id": "hash",
+                                    "key": "hash",
+                                    "value": "architecto",
+                                    "description": ""
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Choose a password, which confirms the address and signs the person in.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/invitation\/:id\/:hash",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/invitation\/:id\/:hash",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "564",
+                                    "description": "The ID of the invitation."
+                                },
+                                {
+                                    "id": "hash",
+                                    "key": "hash",
+                                    "value": "architecto",
+                                    "description": ""
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"password\":\"architecto\"}"
+                        },
+                        "description": "Works once: after a password is set the link stops working.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "GET api\/v1\/auth\/me",
                     "request": {
                         "url": {
@@ -1384,6 +1601,59 @@
                             }
                         ],
                         "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Whether the session is confirmed for sensitive actions: 200 with the\nseconds remaining, or 423 when the user must confirm first.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/confirmation",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/confirmation"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Confirm it is you with your password. Accounts without a password\nconfirm by signing in with Google again (\/oauth\/google\/redirect?intent=confirm).",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/confirmation",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/confirmation"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"password\":\"Valid!Passw0rd-2026\",\"code\":\"123456\"}"
+                        },
                         "description": ""
                     },
                     "response": []
@@ -1515,7 +1785,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"community_participation\",\"scope\":\"platform\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-06T16:31:15\",\"ends_at\":\"2052-11-30\",\"requires_enrollment\":true,\"metric\":\"resolved_reports\",\"target_value\":22,\"scoring_method\":\"ranked_barangay\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"community_participation\",\"scope\":\"barangay\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"requires_enrollment\":false,\"metric\":\"verified_reports_with_evidence\",\"target_value\":22,\"scoring_method\":\"ranked_barangay\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
                         },
                         "description": ""
                     },
@@ -1584,7 +1854,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"verified_reporting\",\"scope\":\"barangay\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-06T16:31:15\",\"ends_at\":\"2052-11-29\",\"requires_enrollment\":false,\"metric\":\"distinct_categories\",\"target_value\":22,\"scoring_method\":\"ranked_individual\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"barangay_eco\",\"scope\":\"municipality\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"requires_enrollment\":false,\"metric\":\"distinct_categories\",\"target_value\":22,\"scoring_method\":\"goal_completion\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
                         },
                         "description": ""
                     },
@@ -1620,7 +1890,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"action\":\"pause\"}"
+                            "raw": "{\"action\":\"archive\"}"
                         },
                         "description": ""
                     },
@@ -1821,7 +2091,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"type\":\"verified_reporting\",\"per_page\":1}"
+                            "raw": "{\"type\":\"custom\",\"per_page\":1}"
                         },
                         "description": ""
                     },
@@ -2116,8 +2386,464 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"from\":\"2026-11-06T16:30:50\",\"to\":\"2052-11-29\"}"
+                            "raw": "{\"from\":\"2026-11-14T09:27:25\",\"to\":\"2052-12-07\"}"
                         },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Eco Event Management",
+            "description": "\nPlanning eco events. MENRO administrators manage their municipality's\nevents and system administrators manage all of them; MENRO staff can\nopen events to check residents in.",
+            "item": [
+                {
+                    "name": "GET api\/v1\/manage\/events",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/events",
+                            "query": [
+                                {
+                                    "key": "status",
+                                    "value": "published",
+                                    "description": "draft, published, or cancelled.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "type",
+                                    "value": "coastal_clean_up",
+                                    "description": "Event type.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "when",
+                                    "value": "upcoming",
+                                    "description": "upcoming or past.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "municipality_id",
+                                    "value": "16",
+                                    "description": "Municipality id.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "architecto",
+                                    "description": "Matches the title or place.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "sort",
+                                    "value": "-startsAt",
+                                    "description": "title, startsAt, createdAt, or updatedAt; prefix with - for descending.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "16",
+                                    "description": "Rows per page, 1 to 100.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1",
+                                    "description": "The page number.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/events?status=published&type=coastal_clean_up&when=upcoming&municipality_id=16&search=architecto&sort=-startsAt&per_page=16&page=1"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "POST api\/v1\/manage\/events",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/events",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/events"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"type\":\"tree_planting\",\"municipality_id\":16,\"barangay_id\":16,\"location_name\":\"n\",\"latitude\":-90,\"longitude\":-179,\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"capacity\":22,\"points\":7,\"what_to_bring\":\"z\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET api\/v1\/manage\/events\/{id}",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/events\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/events\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "PUT api\/v1\/manage\/events\/{id}",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/events\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/events\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"type\":\"clean_up\",\"municipality_id\":16,\"barangay_id\":16,\"location_name\":\"n\",\"latitude\":-90,\"longitude\":-179,\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"capacity\":22,\"points\":7,\"what_to_bring\":\"z\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Publish a draft (every resident of the municipality is told) or\ncancel an event (registrants are told the reason).",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/events\/:event_id\/transitions",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/events\/:event_id\/transitions",
+                            "variable": [
+                                {
+                                    "id": "event_id",
+                                    "key": "event_id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"action\":\"publish\",\"reason\":\"b\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Registered residents, newest check-ins first, then by registration.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/events\/:event_id\/registrations",
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "Santos",
+                                    "description": "Matches the resident's name.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "attended",
+                                    "value": "no",
+                                    "description": "yes or no.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "25",
+                                    "description": "Rows per page, 1 to 100.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1",
+                                    "description": "The page number.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/events\/:event_id\/registrations?search=Santos&attended=no&per_page=25&page=1",
+                            "variable": [
+                                {
+                                    "id": "event_id",
+                                    "key": "event_id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"search\":\"b\",\"per_page\":22}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Check a resident in by their ticket (scanned or typed) or from the\nattendance list. Credits the event's EcoPoints once; repeating a\ncheck-in reports already_checked_in instead.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/events\/:event_id\/check-ins",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/events\/:event_id\/check-ins",
+                            "variable": [
+                                {
+                                    "id": "event_id",
+                                    "key": "event_id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"ticket\":\"b\",\"registration_id\":16}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Eco Events",
+            "description": "\nClean-ups, tree planting, and other activities in the resident's\nmunicipality. Registering gives a ticket; MENRO staff scan it at the\nevent to record attendance and credit EcoPoints.",
+            "item": [
+                {
+                    "name": "Events open to the resident: upcoming (default, soonest first), the\nones they registered for (mine), or past events.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/events",
+                            "query": [
+                                {
+                                    "key": "filter",
+                                    "value": "upcoming",
+                                    "description": "upcoming, mine, or past.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "12",
+                                    "description": "Events per page, 1 to 50.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/events?filter=upcoming&per_page=12"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"per_page\":1}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "One event, with the resident's ticket when they registered and how\nmany neighbours from their barangay are going.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/events\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/events\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Register and receive a ticket. Registering again returns the same ticket.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/events\/:event_id\/registration",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/events\/:event_id\/registration",
+                            "variable": [
+                                {
+                                    "id": "event_id",
+                                    "key": "event_id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Give up a place, before check-in and before the event ends.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/events\/:event_id\/registration",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/events\/:event_id\/registration",
+                            "variable": [
+                                {
+                                    "id": "event_id",
+                                    "key": "event_id",
+                                    "value": 16,
+                                    "description": "The ID of the event."
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
                         "description": ""
                     },
                     "response": []
@@ -2466,7 +3192,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"priority\":\"normal\"}"
+                            "raw": "{\"priority\":\"high\"}"
                         },
                         "description": ""
                     },
@@ -2571,7 +3297,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"status\":\"rejected\",\"note\":\"b\",\"internal_note\":\"n\",\"duplicate_of_id\":16}"
+                            "raw": "{\"status\":\"verified\",\"note\":\"b\",\"internal_note\":\"n\",\"duplicate_of_id\":16}"
                         },
                         "description": ""
                     },
@@ -2607,7 +3333,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-11-29\",\"note\":\"n\"}"
+                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-12-07\",\"note\":\"n\"}"
                         },
                         "description": ""
                     },
@@ -2652,7 +3378,7 @@
                                 },
                                 {
                                     "key": "visibility",
-                                    "value": "public",
+                                    "value": "internal",
                                     "type": "text",
                                     "description": ""
                                 },
@@ -2964,7 +3690,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-06T16:31:23\",\"to\":\"2052-11-29\",\"category_id\":16,\"barangay_id\":16}"
+                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-14T09:27:26\",\"to\":\"2052-12-07\",\"category_id\":16,\"barangay_id\":16}"
                         },
                         "description": ""
                     },
@@ -3092,7 +3818,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"mine\":true}"
+                            "raw": "{\"mine\":false}"
                         },
                         "description": "Reporter identity, descriptions, and evidence are never included."
                     },
@@ -3151,7 +3877,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"category_id\":16,\"barangay_id\":16,\"from\":\"2026-11-06T16:30:49\",\"to\":\"2052-11-29\"}"
+                            "raw": "{\"municipality_id\":16,\"category_id\":16,\"barangay_id\":16,\"from\":\"2026-11-14T09:27:25\",\"to\":\"2052-12-07\"}"
                         },
                         "description": ""
                     },
@@ -3387,10 +4113,52 @@
         },
         {
             "name": "Profile",
-            "description": "",
+            "description": "\nMoving an account to another email address. The new address must\nconfirm through an emailed link before the account uses it, and the old\naddress is told once it has.",
             "item": [
                 {
-                    "name": "Changing the email address asks the user to confirm the new one.",
+                    "name": "Confirm the new address with the signed link from the email. Works\nwithout signing in, so the link can be opened on any device. Other\ndevices are signed out, and the previous address is told.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/email\/change\/:id\/:hash",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/email\/change\/:id\/:hash",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "564",
+                                    "description": "The ID of the change."
+                                },
+                                {
+                                    "id": "hash",
+                                    "key": "hash",
+                                    "value": "architecto",
+                                    "description": ""
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Name, phone, and community. The email address is changed through\nPOST \/profile\/email, which confirms the new address first.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -3411,14 +4179,303 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"municipality_id\":16,\"barangay_id\":16}"
+                            "raw": "{\"name\":\"b\",\"phone\":\"n\",\"municipality_id\":16,\"barangay_id\":16}"
                         },
                         "description": ""
                     },
                     "response": []
                 },
                 {
-                    "name": "Change the password, or set a first one for an account that signs in\nwith Google (current_password is then not required).",
+                    "name": "Ask to change the email address. A link is sent to the new address;\nuntil it is opened the account keeps signing in with the current one.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/email",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/email"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\":\"ana.reyes@example.com\"}"
+                        },
+                        "description": "Asking again replaces the earlier request."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Cancel a pending email change; the link already sent stops working.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/email",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/email"
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Stop signing in with Google. Needs a recent confirmation, and a\npassword, so the account can still be opened afterwards.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/google",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/google"
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Whether two-factor is on, required, and how many recovery codes are left.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/two-factor",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/two-factor"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Start setting up: a new secret, as a QR code and as text for manual\nentry. Two-factor stays off until a code is confirmed.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/two-factor",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/two-factor"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Finish setting up with a code from the app. The recovery codes in\nthe answer are shown only this once.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/two-factor\/confirm",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/two-factor\/confirm"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"code\":\"bngzmi\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Turn two-factor off. Not allowed for staff while it is required.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/two-factor",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/two-factor"
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "New recovery codes; the old ones stop working. Shown only this once.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/two-factor\/recovery-codes",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/two-factor\/recovery-codes"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Signed-in devices, most recently active first. `manageable` is false\nwhen the server keeps sessions where they cannot be listed.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/sessions",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/sessions"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Sign out every other device.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/sessions",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/sessions"
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Sign out one other device.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/sessions\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/sessions\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": "architecto",
+                                    "description": "The ID of the session."
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Change the password, or set a first one for an account that signs in\nwith Google (current_password is then not required). Every other\ndevice is signed out; this one stays signed in.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -3467,7 +4524,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"appearance\":\"dark\"}"
+                            "raw": "{\"appearance\":\"system\"}"
                         },
                         "description": ""
                     },

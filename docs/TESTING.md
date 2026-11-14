@@ -2,7 +2,39 @@
 
 This page records what is tested and the results of the latest full run. Re-run the commands below after changes; do not rely on this page as proof that the current code passes.
 
-## Latest results (7 Nov 2026)
+## Latest results: account security (14 Nov 2026)
+
+Run after the account security work: password policy everywhere, step-up confirmation, confirmed email changes, invitations, signed-in devices, Turnstile, and two-factor authentication.
+
+| Check | Command | Result |
+|---|---|---|
+| Backend feature tests, SQLite (in memory) | `php artisan test --compact` | **617 passed**, 2519 assertions (84 new) |
+| Static analysis, new and changed files | `vendor/bin/phpstan analyse <auth controllers, requests, services, notifications>` (Larastan, level 7) | **0 errors** |
+| Code style, new and changed files | `vendor/bin/pint --test <files>` | **passed** |
+| Frontend lint | `npm run lint` | **0 problems** |
+| Frontend unit tests | `npm test` | **68 passed** (11 new: `lib/passwordPolicy.test.js`, `lib/devices.test.js`, `lib/authMessages.test.js`) |
+| Frontend production build | `npm run build` | **succeeded** |
+| Manual browser check | Playwright script against a scratch SQLite copy (`vite preview` + PHP's built-in server), Turnstile test keys, `AUTH_PASSWORD_TIMEOUT=8` | **13 of 13 steps passed**: weak password refused with the meter's reasons; registration through Turnstile; email change kept the old address until the link was opened, after the "Confirm your identity" prompt; a second device listed and signed out; staff sign-in sent to required two-factor setup, wrong code refused, recovery codes shown; administrator invited staff with no password field; the invitation set a password once and led to setup; staff API answered `two_factor_required`; signing in again asked for the code; account page sections; Turnstile required after 5 failures. Found and fixed: the setup page navigated away before the recovery codes could be saved, and recovery codes wrapped mid-code on narrow screens |
+
+Not run for this change: the MySQL suite and the Playwright specs in `e2e/` (MySQL was not running). Run them before release; `e2e/auth.spec.js` was updated for invitations and for "Keep me signed in" being off by default.
+
+## Earlier results: eco events (7 Nov 2026)
+
+Run after adding eco events (registration tickets, QR check-in, attendance points and badges, reminders).
+
+| Check | Command | Result |
+|---|---|---|
+| Backend feature tests, SQLite (in memory) | `php artisan test --compact` | **533 passed**, 2086 assertions (38 new event tests; the least-privilege sweep now covers the seven event management routes) |
+| Static analysis, new and changed files | `vendor/bin/phpstan analyse <event files, ledger, badges, seeder>` (Larastan, level 7) | **0 errors** |
+| Code style | `vendor/bin/pint --test` | **passed** |
+| Frontend lint | `npm run lint` | **0 problems** |
+| Frontend unit tests | `npm test` | **57 passed** (7 new in `lib/events.test.js`) |
+| Frontend production build | `npm run build` | **succeeded** |
+| Manual browser check | Playwright script against a scratch SQLite copy (`vite preview` + `php artisan serve`) | Resident: dashboard card, list, register, ticket QR, attended state. Staff: typed check-in (new, repeat, non-ticket QR), attendance list, and **camera scanning** with Chromium's fake camera fed a QR video, which checked the resident in once. Administrator: list, form, publish. Found and fixed: a doubled count ("4 4 residents") and repeated "already checked in" entries while a ticket stayed in front of the camera |
+
+Not run for this change: the MySQL suite and the Playwright specs in `e2e/` (MySQL was not running). Run them before release.
+
+## Earlier results (7 Nov 2026, before eco events)
 
 Run after adding independent review, verified-only recurring locations, the photo pixel limit, security headers, possible duplicates and the reporter record, report drafts, follow-ups after resolution, and the printable analytics report.
 
@@ -42,6 +74,7 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Area | File | What it proves |
 |---|---|---|
 | Schema integrity | `SchemaIntegrityTest` | The database rejects:<br>• a barangay from another municipality (on reports and on residents)<br>• a second office for a municipality<br>• duplicate barangay names<br>• duplicate role assignments and point rules<br>• a second ledger entry for the same event<br>Ledger entries cannot be modified. |
+| Account security | `Auth/AccountSecurityTest`, `Auth/RecentAuthenticationTest`, `Auth/EmailChangeTest`, `Auth/TwoFactorTest`, `Auth/SessionDevicesTest`, `Auth/TurnstileTest`, `Admin/InvitationTest` | Malformed input answers 422, not 500. The password policy applies outside production and the breach check is called when on. Remember-me lasts 30 days. A password change rotates the remember token and ends other sessions but keeps this one; suspension ends every session. Failed sign-ins are audited for existing accounts only. Sensitive routes answer 423 until confirmed, still 403 for people without access, and never confirm without a session; Google confirmation only accepts the linked Google account; linking needs a recent confirmation and refuses a Google account used elsewhere. **Regression:** an account cannot be parked on someone else's address (the confirmed-takeover scenario from the audit). Email change links: newest only, cancellable, tamper-proof, sign out other devices, retire reset codes, tell the old address. Invitations: no admin-chosen passwords, single use, expiry, address correction, resend, reset email, MENRO scope. Two-factor: setup, encrypted secret, codes once only, recovery codes once only, 5-try and 5-minute limits, Google path, code confirmation, staff enforcement, admin and console reset. Devices: listing without session ids, signing out one or all, no reach into other accounts. Turnstile: site key only, required on register and forgot password, fails closed, after 5 failures on sign-in, 15-minute lock after 20. |
 | Authentication | `Auth/AuthenticationTest` | Registration (role fields ignored, barangay and municipality consistency, inactive and nonexistent municipalities refused, duplicate email refused, password stored hashed, new account signs in again), login (missing fields, wrong password, unknown email answered the same way), suspended accounts at login and mid-session, the session cookie staying signed in until logout invalidates it, 401 when signed out on protected endpoints, role context in `/auth/me`. |
 | Authorization matrix | `Policies/EnvironmentalConcernPolicyTest` | View, internal-view, contact, manage, and respond abilities for:<br>• the reporter and other residents<br>• the MENRO administrator of the same and of another municipality<br>• assigned, unassigned, and previously assigned staff<br>• district and system administrators<br>The query scope matches the policy. |
 | Directory | `Api/DirectoryTest` | Only active municipalities and barangays, an empty list when none is onboarded, id and name without boundary payloads or internal columns, category ordering. |
@@ -57,6 +90,9 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Challenge management | `Challenges/ChallengeManagementTest` | Scope permissions (MENRO admins: own municipality only, no platform scope), barangay ownership, schedule and limit validation, ranked-barangay restrictions, visibility lists, read-only platform challenges for MENRO admins, draft edits with revisions, rule versioning, rule lock when live, end-date extension only, completed challenges read-only, duplication. |
 | Challenge lifecycle | `Challenges/ChallengeLifecycleTest` | Publish to scheduled or active, refusal after the end date, pause, resume, complete, archive, invalid transitions, explicit early start, cross-municipality 403, scheduler activation and completion, idempotent scheduler (no duplicate rewards or revisions), snapshot kept after archiving. |
 | Challenge progress | `Challenges/ChallengeProgressTest` | Only verified reports count, municipality and platform scope, barangay and category filters, enrollment timing, evidence metric, distinct categories, daily cap, no double counting, paused challenges ignored, goal rewards (points and badge) issued once, reward limits, ranked individual and barangay rewards at completion. |
+| Community eco events | `Events/CommunityEventTest` | Only published events of the resident's municipality listed, soonest first, including ongoing ones; past and "my events" lists; 404 for drafts and other municipalities; a cancelled event shows its reason; neighbours from the same barangay counted; hidden when the feature is off; one ticket per resident (registering again returns it) and a ticket shown only to its owner; full events refused; walk-in registration during the event but not after; verified email required; leaving only before check-in; client-supplied attendance and ticket codes ignored. |
+| Eco event management | `Events/EventManagementTest` | MENRO administrators create drafts for their own municipality only; MENRO staff and residents cannot create (403); schedule, barangay ownership, pin pair, and points validation; staff see and open their own municipality's events with check-in rights but cannot edit; points locked once published; capacity not below registrations; a time change notifies registrants and re-arms the reminder; finished events read-only; publishing notifies verified residents of the municipality only; cancelling a published event needs a reason and notifies registrants; no cancelling after check-ins. |
+| Eco event check-in | `Events/EventCheckInTest` | A ticket check-in records attendance, credits the event's points once (ledger entry linked to the event), awards the first event badge, and notifies the resident; repeating reports "already checked in" without paying; scanned and typed formats (prefix, lower case, dash) accepted; unknown tickets and another event's tickets refused; check-in only within the window, with clear messages; no self check-in; 403 for other municipalities' staff and for residents; roster check-in; zero-point events still count toward badges; registrants listed attended first, filterable and searchable; reminders sent once per event within the reminder window. |
 | Community challenges | `Challenges/CommunityChallengeTest` | Only eligible published challenges listed, mission filter, 404 for other municipalities and drafts, single enrollment, client progress ignored, no enrollment after completion, leaving only before progress. |
 | Administration | `Admin/MunicipalityOnboardingTest`, `Admin/UserManagementTest`, `Admin/CatalogAdministrationTest` | Covers:<br>• onboarding with office and barangays, then registering and reporting in the new municipality **without code changes**<br>• duplicate and district validation; deactivation keeps reports<br>• boundary import and validation; scoped barangay management<br>• role-escalation prevention, self-suspension and self-demotion refused, scoped user lists<br>• community accounts created by an administrator need an active municipality<br>• categories, badges, point rules, adjustments, residents lookup, audit log scope, platform overview, office settings |
 | Notifications | `NotificationTest` | List, unread count, mark one or all read, 404 for another user's notification. |
@@ -79,6 +115,7 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 - `lib/geo.test.js`: great-circle and point-to-route distances, coordinate parsing, the off-route threshold, rerouting only after consecutive accurate off-route fixes (not on wobble, inaccurate fixes, offline, or within 15 seconds), arrival, distance and duration formatting.
 - `lib/cluster.test.js`: grid clustering, centroids and bounds, coinciding pins as stacks, the clustering threshold and zoom limit.
 - `lib/markers.test.js`: status groups, status and category colours, a glyph on every marker, and no non-hex values in marker styles.
+- `lib/events.test.js`: ticket formatting and QR payloads, reading scanned and typed tickets while ignoring other QR codes, the calendar tile and schedule line in the municipality's time zone, and the map link.
 - `lib/theme.test.js`: colour conversion round trips, WCAG contrast, scales anchored on the chosen colour, readable generated text shades in both modes for several sample colours, dark-mode readability of the built-in palette, the light, dark, and always-light token blocks in `index.css` matching the generator, generated CSS shape, and the readability checks the settings page shares with the API.
 
 ## End-to-end and responsive checks (Playwright)

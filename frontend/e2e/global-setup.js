@@ -33,6 +33,15 @@ function writeE2eEnvironment() {
     MAIL_MAILER: 'log',
     GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
+    // No breach-check or bot-check calls; demo staff sign in without an
+    // authenticator app (specs that cover two-factor mock the API).
+    AUTH_PASSWORD_BREACH_CHECK: 'false',
+    TURNSTILE_SITE_KEY: '',
+    TURNSTILE_SECRET_KEY: '',
+    ECOMAP_STAFF_TWO_FACTOR: 'false',
+    // Saved sign-ins stay confirmed for the whole run, so a long run never
+    // meets the "confirm it is you" prompt at random.
+    AUTH_PASSWORD_TIMEOUT: '86400',
   }
 
   let content = source

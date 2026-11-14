@@ -4,6 +4,7 @@ namespace App\Http\Resources\V1;
 
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Services\Invitations;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,6 +25,10 @@ class AdminUserResource extends JsonResource
             'phone' => $this->phone,
             'status' => $this->status->value,
             'is_demo' => $this->is_demo,
+            'email_verified' => $this->hasVerifiedEmail(),
+            // Created by an administrator; the person has not chosen a password yet.
+            'invitation_pending' => app(Invitations::class)->pending($this->resource),
+            'two_factor_enabled' => $this->hasTwoFactorEnabled(),
             'municipality' => $this->whenLoaded('municipality', fn () => $this->municipality ? ['id' => $this->municipality->id, 'name' => $this->municipality->name] : null),
             'barangay' => $this->whenLoaded('barangay', fn () => $this->barangay ? ['id' => $this->barangay->id, 'name' => $this->barangay->name] : null),
             'roles' => $this->assignments()->map(fn (RoleAssignment $assignment) => [

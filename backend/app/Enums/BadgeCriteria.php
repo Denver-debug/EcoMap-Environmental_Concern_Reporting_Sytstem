@@ -8,6 +8,7 @@ enum BadgeCriteria: string
     case ResolvedReports = 'resolved_reports';
     case PointsEarned = 'points_earned';
     case ChallengesCompleted = 'challenges_completed';
+    case EventsAttended = 'events_attended';
     // Awarded only as a challenge reward, never automatically.
     case Manual = 'manual';
 
@@ -18,6 +19,7 @@ enum BadgeCriteria: string
             self::ResolvedReports => 'Reports that reached resolution',
             self::PointsEarned => 'EcoPoints earned',
             self::ChallengesCompleted => 'Challenges completed',
+            self::EventsAttended => 'Eco events attended',
             self::Manual => 'Challenge reward only',
         };
     }

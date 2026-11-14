@@ -45,8 +45,8 @@ it('emails a frontend verification link when a resident registers', function () 
     $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
         'name' => 'Ana Reyes',
         'email' => 'ana@example.com',
-        'password' => 'secret-password',
-        'password_confirmation' => 'secret-password',
+        'password' => 'Secret!Passw0rd-2026',
+        'password_confirmation' => 'Secret!Passw0rd-2026',
         'municipality_id' => $this->municipality->id,
     ])->assertCreated()->assertJsonPath('data.email_verified', false);
 
@@ -127,16 +127,24 @@ it('resends the link, once a minute, and not to verified accounts', function () 
     Notification::assertNotSentTo($verified, VerifyEmail::class);
 });
 
-it('asks to confirm a changed email address', function () {
+it('does not change the email address through the profile form', function () {
     $user = User::factory()->community($this->municipality)->create();
 
     $this->actingAs($user)->patchJson(route('api.profile.update'), [
         'name' => $user->name,
         'email' => 'new-address@example.com',
         'municipality_id' => $this->municipality->id,
-    ])->assertOk()->assertJsonPath('data.email_verified', false);
+    ])->assertUnprocessable()->assertJsonValidationErrors('email');
 
-    Notification::assertSentTo($user, VerifyEmail::class);
+    // Sending the current address, as older clients do, is still fine.
+    $this->actingAs($user)->patchJson(route('api.profile.update'), [
+        'name' => 'Ana R. Reyes',
+        'email' => $user->email,
+        'municipality_id' => $this->municipality->id,
+    ])->assertOk()->assertJsonPath('data.email_verified', true);
+
+    expect($user->fresh()->email)->not->toBe('new-address@example.com');
+    Notification::assertNothingSent();
 });
 
 it('treats accounts created before verification existed as verified', function () {

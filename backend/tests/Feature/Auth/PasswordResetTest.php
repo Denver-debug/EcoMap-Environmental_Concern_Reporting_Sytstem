@@ -32,8 +32,8 @@ function resetPassword(User $user, string $code, array $overrides = []): TestRes
     return test()->postJson(route('api.auth.password.reset'), [
         'email' => $user->email,
         'code' => $code,
-        'password' => 'brand-new-password',
-        'password_confirmation' => 'brand-new-password',
+        'password' => 'Brand-New!Passw0rd',
+        'password_confirmation' => 'Brand-New!Passw0rd',
         ...$overrides,
     ]);
 }
@@ -104,7 +104,7 @@ it('resets the password with the emailed code, confirms the email, and signs out
     resetPassword($user, passwordResetCodeFor($user), ['email' => strtoupper($user->email)])->assertOk();
 
     $user->refresh();
-    expect(Hash::check('brand-new-password', $user->password))->toBeTrue()
+    expect(Hash::check('Brand-New!Passw0rd', $user->password))->toBeTrue()
         ->and($user->hasVerifiedEmail())->toBeTrue()
         ->and($user->remember_token)->not->toBe('old-token')
         ->and(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse()
@@ -118,10 +118,10 @@ it('accepts each code only once', function () {
     $code = passwordResetCodeFor($user);
 
     resetPassword($user, $code)->assertOk();
-    resetPassword($user, $code, ['password' => 'another-password', 'password_confirmation' => 'another-password'])
+    resetPassword($user, $code, ['password' => 'Another!Passw0rd-2026', 'password_confirmation' => 'Another!Passw0rd-2026'])
         ->assertUnprocessable()->assertJsonValidationErrors(['code']);
 
-    expect(Hash::check('brand-new-password', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('Brand-New!Passw0rd', $user->fresh()->password))->toBeTrue();
 });
 
 it('rejects a wrong code, an unknown address, and an expired code with one generic message', function () {

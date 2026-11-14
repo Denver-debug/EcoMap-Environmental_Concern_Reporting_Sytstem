@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $pending_email a new address waiting for its owner to confirm it
  * @property string|null $phone
  * @property int|null $municipality_id
  * @property int|null $barangay_id
@@ -36,6 +37,10 @@ use Illuminate\Support\Str;
  * @property bool $is_demo
  * @property CarbonImmutable|null $last_login_at
  * @property string|null $remember_token
+ * @property string|null $two_factor_secret authenticator app secret (encrypted)
+ * @property list<string>|null $two_factor_recovery_codes keyed hashes of unused recovery codes (encrypted)
+ * @property CarbonImmutable|null $two_factor_confirmed_at
+ * @property int|null $two_factor_last_step
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Municipality|null $municipality
@@ -43,7 +48,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, RoleAssignment> $roleAssignments
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'municipality_id', 'barangay_id', 'appearance'])]
-#[Hidden(['password', 'remember_token', 'google_id'])]
+#[Hidden(['password', 'remember_token', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_last_step'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -71,6 +76,10 @@ class User extends Authenticatable implements MustVerifyEmail
             'appearance' => Appearance::class,
             'is_demo' => 'boolean',
             'last_login_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_step' => 'integer',
         ];
     }
 
@@ -139,6 +148,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(ChallengeParticipation::class);
     }
 
+    /**
+     * @return HasMany<EcoEventRegistration, $this>
+     */
+    public function eventRegistrations(): HasMany
+    {
+        return $this->hasMany(EcoEventRegistration::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === UserStatus::Active;
@@ -147,6 +164,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasPassword(): bool
     {
         return $this->password !== null;
+    }
+
+    /**
+     * Signing in also needs a code from an authenticator app.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
     }
 
     /**

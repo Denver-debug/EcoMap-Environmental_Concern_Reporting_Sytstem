@@ -7,7 +7,7 @@ import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { RouteError } from './RouteError'
-import { GuestOnly, HomeRoute, RequireAbility, RequireAuth, RequireCompleteProfile } from './guards'
+import { GuestOnly, HomeRoute, RequireAbility, RequireAuth, RequireCompleteProfile, RequireTwoFactor } from './guards'
 
 /**
  * Lazy-load a named page export so each area ships as its own chunk.
@@ -28,11 +28,17 @@ const MyReportsPage = page(() => import('../features/reports/MyReportsPage'), 'M
 const ReportDetailPage = page(() => import('../features/reports/ReportDetailPage'), 'ReportDetailPage')
 const MissionsPage = page(() => import('../features/gamification/MissionsPage'), 'MissionsPage')
 const ChallengeDetailPage = page(() => import('../features/gamification/ChallengeDetailPage'), 'ChallengeDetailPage')
+const EventsPage = page(() => import('../features/events/EventsPage'), 'EventsPage')
+const EventDetailPage = page(() => import('../features/events/EventDetailPage'), 'EventDetailPage')
 const ProfilePage = page(() => import('../features/gamification/ProfilePage'), 'ProfilePage')
 const NotificationsPage = page(() => import('../features/notifications/NotificationsPage'), 'NotificationsPage')
 const AccountPage = page(() => import('../features/auth/AccountPage'), 'AccountPage')
 const VerifyEmailPage = page(() => import('../features/auth/VerifyEmailPage'), 'VerifyEmailPage')
 const CompleteProfilePage = page(() => import('../features/auth/CompleteProfilePage'), 'CompleteProfilePage')
+const TwoFactorChallengePage = page(() => import('../features/auth/TwoFactorChallengePage'), 'TwoFactorChallengePage')
+const TwoFactorSetupPage = page(() => import('../features/auth/TwoFactorSetupPage'), 'TwoFactorSetupPage')
+const AcceptInvitationPage = page(() => import('../features/auth/AcceptInvitationPage'), 'AcceptInvitationPage')
+const ConfirmEmailChangePage = page(() => import('../features/auth/ConfirmEmailChangePage'), 'ConfirmEmailChangePage')
 
 const MenroOverviewPage = page(() => import('../features/menro/MenroOverviewPage'), 'MenroOverviewPage')
 const NavigationPage = page(() => import('../features/menro/NavigationPage'), 'NavigationPage')
@@ -45,6 +51,10 @@ const AnalyticsPage = page(() => import('../features/analytics/AnalyticsPage'), 
 const ChallengeManageListPage = page(() => import('../features/challenges/ChallengeManageListPage'), 'ChallengeManageListPage')
 const ChallengeFormPage = page(() => import('../features/challenges/ChallengeFormPage'), 'ChallengeFormPage')
 const ChallengeManageDetailPage = page(() => import('../features/challenges/ChallengeManageDetailPage'), 'ChallengeManageDetailPage')
+
+const EventManageListPage = page(() => import('../features/events/EventManageListPage'), 'EventManageListPage')
+const EventFormPage = page(() => import('../features/events/EventFormPage'), 'EventFormPage')
+const EventManageDetailPage = page(() => import('../features/events/EventManageDetailPage'), 'EventManageDetailPage')
 
 const AdminOverviewPage = page(() => import('../features/admin/AdminOverviewPage'), 'AdminOverviewPage')
 const MunicipalitiesPage = page(() => import('../features/admin/MunicipalitiesPage'), 'MunicipalitiesPage')
@@ -64,6 +74,22 @@ const challengeRoutes = (basePath) => [
   { path: 'challenges/:id/edit', element: <ChallengeFormPage basePath={basePath} /> },
 ]
 
+/**
+ * Eco event routes, shared by the MENRO and admin areas. MENRO staff open
+ * events to check residents in; planning needs manage_events.
+ */
+const eventRoutes = (basePath) => [
+  { path: 'events', element: <EventManageListPage basePath={basePath} /> },
+  { path: 'events/:id', element: <EventManageDetailPage basePath={basePath} /> },
+  {
+    element: <RequireAbility ability="manage_events" />,
+    children: [
+      { path: 'events/new', element: <EventFormPage basePath={basePath} /> },
+      { path: 'events/:id/edit', element: <EventFormPage basePath={basePath} /> },
+    ],
+  },
+]
+
 const routes = [
   {
     errorElement: <RouteError />,
@@ -78,6 +104,8 @@ const routes = [
               { path: 'login', element: <LoginPage /> },
               { path: 'register', element: <RegisterPage /> },
               { path: 'forgot-password', element: <ForgotPasswordPage /> },
+              // After the password (or Google) when the account uses two-factor.
+              { path: 'two-factor-challenge', element: <TwoFactorChallengePage /> },
             ],
           },
         ],
@@ -89,6 +117,8 @@ const routes = [
           // Resets now use an emailed code, entered on the forgot password page.
           { path: 'reset-password', element: <Navigate to="/forgot-password" replace /> },
           { path: 'verify-email/:id/:hash', element: <VerifyEmailPage /> },
+          { path: 'confirm-email-change/:id/:hash', element: <ConfirmEmailChangePage /> },
+          { path: 'accept-invitation/:id/:hash', element: <AcceptInvitationPage /> },
         ],
       },
       {
@@ -96,7 +126,10 @@ const routes = [
         children: [
           {
             element: <AuthLayout />,
-            children: [{ path: 'welcome', element: <CompleteProfilePage /> }],
+            children: [
+              { path: 'welcome', element: <CompleteProfilePage /> },
+              { path: 'setup-two-factor', element: <TwoFactorSetupPage /> },
+            ],
           },
           {
             path: 'app',
@@ -112,81 +145,91 @@ const routes = [
                   { path: 'reports/:id', element: <ReportDetailPage /> },
                   { path: 'missions', element: <MissionsPage /> },
                   { path: 'missions/:id', element: <ChallengeDetailPage /> },
+                  { path: 'events', element: <EventsPage /> },
+                  { path: 'events/:id', element: <EventDetailPage /> },
                   { path: 'profile', element: <ProfilePage /> },
                   { path: 'notifications', element: <NotificationsPage /> },
                 ],
               },
             ],
           },
+          // Staff areas: two-factor first when the server requires it.
           {
-            path: 'menro',
-            element: <RequireAbility ability="access_menro" />,
+            element: <RequireTwoFactor />,
             children: [
               {
-                element: <StaffLayout area="menro" />,
+                path: 'menro',
+                element: <RequireAbility ability="access_menro" />,
                 children: [
-                  { index: true, element: <MenroOverviewPage /> },
-                  { path: 'concerns', element: <ConcernListPage key="all" preset="all" /> },
-                  { path: 'concerns/:id', element: <ConcernWorkspacePage /> },
-                  { path: 'concerns/:id/navigate', element: <NavigationPage /> },
-                  { path: 'response', element: <ConcernListPage key="response" preset="response" /> },
-                  { path: 'notifications', element: <NotificationsPage /> },
-                  { path: 'account', element: <AccountPage /> },
                   {
-                    element: <RequireAbility ability="view_analytics" />,
-                    children: [{ path: 'analytics', element: <AnalyticsPage /> }],
-                  },
-                  {
-                    element: <RequireAbility ability="manage_office" />,
+                    element: <StaffLayout area="menro" />,
                     children: [
-                      { path: 'verification', element: <ConcernListPage key="verification" preset="verification" /> },
-                      { path: 'municipality', element: <MunicipalityPage /> },
-                      { path: 'participation', element: <ParticipationPage /> },
+                      { index: true, element: <MenroOverviewPage /> },
+                      { path: 'concerns', element: <ConcernListPage key="all" preset="all" /> },
+                      { path: 'concerns/:id', element: <ConcernWorkspacePage /> },
+                      { path: 'concerns/:id/navigate', element: <NavigationPage /> },
+                      { path: 'response', element: <ConcernListPage key="response" preset="response" /> },
+                      { path: 'notifications', element: <NotificationsPage /> },
+                      { path: 'account', element: <AccountPage /> },
+                      ...eventRoutes('/menro/events'),
+                      {
+                        element: <RequireAbility ability="view_analytics" />,
+                        children: [{ path: 'analytics', element: <AnalyticsPage /> }],
+                      },
+                      {
+                        element: <RequireAbility ability="manage_office" />,
+                        children: [
+                          { path: 'verification', element: <ConcernListPage key="verification" preset="verification" /> },
+                          { path: 'municipality', element: <MunicipalityPage /> },
+                          { path: 'participation', element: <ParticipationPage /> },
+                        ],
+                      },
+                      {
+                        element: <RequireAbility ability="manage_challenges" />,
+                        children: challengeRoutes('/menro/challenges'),
+                      },
                     ],
                   },
+                ],
+              },
+              {
+                path: 'admin',
+                element: <RequireAbility ability="manage_platform" />,
+                children: [
                   {
-                    element: <RequireAbility ability="manage_challenges" />,
-                    children: challengeRoutes('/menro/challenges'),
+                    element: <StaffLayout area="admin" />,
+                    children: [
+                      { index: true, element: <AdminOverviewPage /> },
+                      { path: 'municipalities', element: <MunicipalitiesPage /> },
+                      { path: 'municipalities/new', element: <MunicipalityFormPage key="new" /> },
+                      { path: 'municipalities/:id', element: <MunicipalityFormPage key="edit" /> },
+                      { path: 'users', element: <UsersPage /> },
+                      { path: 'catalog', element: <CatalogPage /> },
+                      { path: 'points', element: <PointsPage /> },
+                      { path: 'district', element: <DistrictOverviewPage title="Municipality comparison" /> },
+                      { path: 'audit', element: <AuditLogPage /> },
+                      { path: 'settings', element: <SettingsPage /> },
+                      { path: 'notifications', element: <NotificationsPage /> },
+                      { path: 'account', element: <AccountPage /> },
+                      ...challengeRoutes('/admin/challenges'),
+                      ...eventRoutes('/admin/events'),
+                    ],
                   },
                 ],
               },
-            ],
-          },
-          {
-            path: 'admin',
-            element: <RequireAbility ability="manage_platform" />,
-            children: [
               {
-                element: <StaffLayout area="admin" />,
+                path: 'district',
+                element: <RequireAbility ability="view_district" />,
                 children: [
-                  { index: true, element: <AdminOverviewPage /> },
-                  { path: 'municipalities', element: <MunicipalitiesPage /> },
-                  { path: 'municipalities/new', element: <MunicipalityFormPage key="new" /> },
-                  { path: 'municipalities/:id', element: <MunicipalityFormPage key="edit" /> },
-                  { path: 'users', element: <UsersPage /> },
-                  { path: 'catalog', element: <CatalogPage /> },
-                  { path: 'points', element: <PointsPage /> },
-                  { path: 'district', element: <DistrictOverviewPage title="Municipality comparison" /> },
-                  { path: 'audit', element: <AuditLogPage /> },
-                  { path: 'settings', element: <SettingsPage /> },
-                  { path: 'notifications', element: <NotificationsPage /> },
-                  { path: 'account', element: <AccountPage /> },
-                  ...challengeRoutes('/admin/challenges'),
-                ],
-              },
-            ],
-          },
-          {
-            path: 'district',
-            element: <RequireAbility ability="view_district" />,
-            children: [
-              {
-                element: <StaffLayout area="district" />,
-                children: [
-                  { index: true, element: <DistrictOverviewPage /> },
-                  { path: 'analytics', element: <AnalyticsPage /> },
-                  { path: 'notifications', element: <NotificationsPage /> },
-                  { path: 'account', element: <AccountPage /> },
+                  {
+                    element: <StaffLayout area="district" />,
+                    children: [
+                      { index: true, element: <DistrictOverviewPage /> },
+                      { path: 'analytics', element: <AnalyticsPage /> },
+                      { path: 'notifications', element: <NotificationsPage /> },
+                      { path: 'account', element: <AccountPage /> },
+                    ],
+                  },
                 ],
               },
             ],

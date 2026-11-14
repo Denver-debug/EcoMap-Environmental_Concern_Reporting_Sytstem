@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Notice } from '../../components/ui/feedback'
 import { Modal } from '../../components/ui/Modal'
 import { PasswordField, TextField } from '../../components/ui/inputs'
+import { useCaptchaEnabled } from '../../hooks/useCaptchaEnabled'
 import { api } from '../../lib/api'
 import { PasswordStrength } from './PasswordStrength'
 
@@ -24,6 +25,7 @@ export function ResetPasswordModal({ email, sent, onClose }) {
   const [resent, setResent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [resending, setResending] = useState(false)
+  const captchaEnabled = useCaptchaEnabled()
 
   // The dialog opens after this mounts and would focus its close button.
   useEffect(() => {
@@ -48,6 +50,12 @@ export function ResetPasswordModal({ email, sent, onClose }) {
   }
 
   async function sendNewCode() {
+    // The "are you human" check lives on the page behind this dialog.
+    if (captchaEnabled) {
+      onClose()
+      return
+    }
+
     setResending(true)
     setError(null)
     setResent(false)

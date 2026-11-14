@@ -50,8 +50,8 @@ it('lets residents report in a newly onboarded municipality without code changes
     $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
         'name' => 'New Resident',
         'email' => 'resident@example.org',
-        'password' => 'secret-password',
-        'password_confirmation' => 'secret-password',
+        'password' => 'Secret!Passw0rd-2026',
+        'password_confirmation' => 'Secret!Passw0rd-2026',
         'municipality_id' => $municipality->id,
         'barangay_id' => $barangay->id,
     ])->assertCreated();

@@ -30,6 +30,10 @@ class PointTransactionResource extends JsonResource
                 'id' => $this->challenge->id,
                 'title' => $this->challenge->title,
             ] : null),
+            'event' => $this->whenLoaded('ecoEvent', fn () => $this->ecoEvent ? [
+                'id' => $this->ecoEvent->id,
+                'title' => $this->ecoEvent->title,
+            ] : null),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

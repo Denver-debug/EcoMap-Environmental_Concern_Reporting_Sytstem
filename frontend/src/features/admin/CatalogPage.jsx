@@ -24,6 +24,7 @@ const CRITERIA = [
   { value: 'resolved_reports', label: 'Reports that reached resolution' },
   { value: 'points_earned', label: 'EcoPoints earned' },
   { value: 'challenges_completed', label: 'Challenges completed' },
+  { value: 'events_attended', label: 'Eco events attended' },
   { value: 'manual', label: 'Challenge reward only' },
 ]
 

@@ -9,10 +9,13 @@ import { Notice } from '../../components/ui/feedback'
 import { PasswordField, TextField } from '../../components/ui/inputs'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useSettings } from '../../hooks/useSettings'
+import { passwordProblem } from '../../lib/passwordPolicy'
 import { barangaysQuery, municipalitiesQuery } from '../../lib/queries'
 import { BarangaySelect, MunicipalityPicker } from './CommunityFields'
 import { GoogleButton } from './GoogleButton'
 import { PasswordStrength } from './PasswordStrength'
+import { TurnstileWidget } from './TurnstileWidget'
 
 const STEPS = [
   {
@@ -34,14 +37,14 @@ const STEPS = [
     heading: 'Secure your account',
     description: 'Choose a password you do not use anywhere else.',
     icon: ShieldCheck,
-    fields: ['password', 'password_confirmation'],
+    fields: ['password', 'password_confirmation', 'captcha_token'],
   },
 ]
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Quick checks before moving on; the API stays the final word. */
-function checkStep(step, values) {
+function checkStep(step, values, passwordPolicy) {
   const problems = {}
 
   if (step === 0) {
@@ -50,7 +53,8 @@ function checkStep(step, values) {
   }
   if (step === 1 && !values.municipality_id) problems.municipality_id = 'Choose the municipality you live in.'
   if (step === 2) {
-    if (values.password.length < 8) problems.password = 'Use at least 8 characters.'
+    const passwordIssue = passwordProblem(values.password, passwordPolicy)
+    if (passwordIssue) problems.password = passwordIssue
     else if (values.password !== values.password_confirmation) problems.password_confirmation = 'The passwords do not match.'
   }
 
@@ -124,7 +128,9 @@ function Stepper({ step, onSelect }) {
 export function RegisterPage() {
   useDocumentTitle('Create an account')
   const { register } = useAuth()
+  const settings = useSettings()
   const navigate = useNavigate()
+  const [captcha, setCaptcha] = useState({ token: '', reset: 0 })
   const [values, setValues] = useState({
     name: '',
     email: '',
@@ -176,7 +182,7 @@ export function RegisterPage() {
     event.preventDefault()
     setFailure(null)
 
-    const found = checkStep(step, values)
+    const found = checkStep(step, values, settings.auth?.password)
     if (Object.keys(found).length) {
       flushSync(() => {
         setProblems((current) => ({ ...current, ...found }))
@@ -198,9 +204,12 @@ export function RegisterPage() {
         municipality_id: values.municipality_id ? Number(values.municipality_id) : null,
         barangay_id: values.barangay_id ? Number(values.barangay_id) : null,
         phone: values.phone || null,
+        ...(captcha.token ? { captcha_token: captcha.token } : {}),
       })
       navigate('/app', { replace: true })
     } catch (caught) {
+      // A Turnstile token works once.
+      setCaptcha((current) => ({ token: '', reset: current.reset + 1 }))
       const fields = fieldErrors(caught)
       const target = STEPS.findIndex((item) => item.fields.some((field) => fields[field]))
 
@@ -360,6 +369,12 @@ export function RegisterPage() {
                       ))
                     }
                   />
+                  <TurnstileWidget resetKey={captcha.reset} onToken={(token) => setCaptcha((current) => ({ ...current, token }))} />
+                  {problems.captcha_token && (
+                    <p role="alert" className="text-xs font-medium text-danger-700">
+                      {problems.captcha_token}
+                    </p>
+                  )}
                   <p className="flex gap-2.5 rounded-xl bg-water-50 p-3 text-xs leading-5 text-water-700 ring-1 ring-water-100">
                     <EyeOff aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                     Your name and contact details are visible only to authorized MENRO personnel. Public maps never show who reported a concern.

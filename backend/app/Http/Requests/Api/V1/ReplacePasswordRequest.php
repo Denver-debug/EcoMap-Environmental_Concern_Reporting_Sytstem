@@ -25,6 +25,15 @@ class ReplacePasswordRequest extends ApiRequest
     }
 
     /**
+     * Setting a first password (Google-only accounts) has no current one to
+     * check, so it needs a recent sign-in or confirmation instead.
+     */
+    protected function requiresRecentConfirmation(): bool
+    {
+        return $this->currentPasswordHash() === null;
+    }
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array

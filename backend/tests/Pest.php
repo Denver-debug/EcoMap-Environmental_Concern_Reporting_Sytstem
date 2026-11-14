@@ -60,6 +60,15 @@ function createTenant(): array
 }
 
 /**
+ * A password that meets the policy in config/auth.php (length, mixed case,
+ * a number, and a symbol).
+ */
+function strongPassword(): string
+{
+    return 'Valid!Passw0rd-2026';
+}
+
+/**
  * Headers that make Sanctum treat a test request as coming from the SPA,
  * so the session middleware runs.
  *

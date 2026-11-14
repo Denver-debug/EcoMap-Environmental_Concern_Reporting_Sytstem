@@ -1,4 +1,4 @@
-import { KeyRound, Lock, Palette, ShieldCheck, UserRound } from 'lucide-react'
+import { KeyRound, Link2, Lock, Mail, MonitorSmartphone, Palette, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
 import { useId } from 'react'
 import { AppearanceOptions } from '../../components/layout/AppearanceMenu'
 import { Avatar } from '../../components/ui/brand'
@@ -9,6 +9,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { ROLE_LABELS, roleScope } from '../../lib/status'
 import { PasswordForm, ProfileForm, RoleSummary } from './AccountForms'
+import { EmailChangeForm, LinkedAccounts, SignedInDevices, TwoFactorSettings } from './SecuritySettings'
 
 function IdentityBanner({ user }) {
   const roles = user?.roles ?? []
@@ -69,11 +70,14 @@ export function AccountPage() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <PageHeader title="Account settings" subtitle="Your profile, password, and assigned access" />
+      <PageHeader title="Account settings" subtitle="Your profile, sign-in security, and assigned access" />
       <IdentityBanner user={user} />
       <div className="divide-y divide-line">
         <SettingsSection icon={UserRound} title="Profile" description="Your name and contact details as other MENRO personnel see them.">
           <ProfileForm showResidence={false} />
+        </SettingsSection>
+        <SettingsSection icon={Mail} title="Email address" description="Where sign-in and account notices go. A new address confirms through a link before it is used.">
+          <EmailChangeForm />
         </SettingsSection>
         <SettingsSection
           icon={KeyRound}
@@ -85,6 +89,15 @@ export function AccountPage() {
           }
         >
           <PasswordForm />
+        </SettingsSection>
+        <SettingsSection icon={Smartphone} title="Two-factor authentication" description="A code from your phone at every sign-in, so a stolen password alone cannot open your account.">
+          <TwoFactorSettings />
+        </SettingsSection>
+        <SettingsSection icon={Link2} title="Linked accounts" description="Other ways to sign in to this account.">
+          <LinkedAccounts />
+        </SettingsSection>
+        <SettingsSection icon={MonitorSmartphone} title="Signed-in devices" description="Sign out a device you no longer use or do not recognize.">
+          <SignedInDevices />
         </SettingsSection>
         <SettingsSection icon={Palette} title="Appearance" description="Light, dark, or matching your device. Saved to your account.">
           <AppearanceOptions />

@@ -24,6 +24,7 @@ const NAV = [
 const DESKTOP_NAV = [
   { to: '/app', label: 'Home', end: true },
   { to: '/app/map', label: 'Map' },
+  { to: '/app/events', label: 'Events', events: true },
   { to: '/app/reports', label: 'My reports' },
   { to: '/app/missions', label: 'Missions', missions: true },
   { to: '/app/profile', label: 'Profile' },
@@ -40,7 +41,7 @@ export function CommunityLayout() {
   // Missions holds challenges, the leaderboard, and badges; hidden when all are off.
   const showMissions = features.challenges || features.gamification
   const nav = NAV.filter((item) => !item.missions || showMissions)
-  const desktopNav = DESKTOP_NAV.filter((item) => !item.missions || showMissions)
+  const desktopNav = DESKTOP_NAV.filter((item) => (!item.missions || showMissions) && (!item.events || features.events))
 
   return (
     <div className="flex min-h-dvh flex-col">

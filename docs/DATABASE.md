@@ -40,6 +40,7 @@ erDiagram
     users ||--o{ eco_point_transactions : earns
     environmental_concerns |o--o{ eco_point_transactions : "source"
     challenges |o--o{ eco_point_transactions : "source"
+    eco_events |o--o{ eco_point_transactions : "source"
     municipalities |o--o{ point_rules : overrides
 
     badges ||--o{ user_badges : "earned as"
@@ -56,6 +57,11 @@ erDiagram
     challenge_participations ||--o{ challenge_progress_events : "progress events"
     environmental_concerns ||--o{ challenge_progress_events : "counted report"
     challenges ||--o{ challenge_revisions : revisions
+
+    municipalities ||--o{ eco_events : hosts
+    barangays |o--o{ eco_events : "takes place in"
+    eco_events ||--o{ eco_event_registrations : registrants
+    users ||--o{ eco_event_registrations : registers
 
     users |o--o{ activity_logs : "actor"
     municipalities |o--o{ activity_logs : "scope"
@@ -78,7 +84,7 @@ erDiagram
 
 | Table | Purpose | Key constraints |
 |---|---|---|
-| `users` | Accounts: name, email, bcrypt password, status (`active`/`suspended`), phone, residence, `appearance` (`light`, `dark`, `system`, or null to follow the platform default), `is_demo`, `last_login_at` | `email` unique; composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)` |
+| `users` | Accounts: name, email, `pending_email` (a new address waiting for its confirmation link), bcrypt password (null until an invited person or a Google-only account sets one), `google_id`, status (`active`/`suspended`), phone, residence, `appearance` (`light`, `dark`, `system`, or null to follow the platform default), `is_demo`, `last_login_at`, and two-factor: `two_factor_secret` (encrypted), `two_factor_recovery_codes` (encrypted list of keyed hashes), `two_factor_confirmed_at`, `two_factor_last_step` (so each code works once) | `email` and `google_id` unique; composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)`. Secrets, recovery codes, the remember token, and `google_id` are hidden from every API response |
 | `roles` | Fixed roles: `system_admin`, `district_admin`, `menro_admin`, `menro_staff`, `community` | `slug` unique |
 | `role_assignments` | A user's role, optionally scoped to a MENRO office or a district | unique `(user_id, role_id, office_scope, district_scope)`. The scope columns are generated as `COALESCE(id, 0)`, because unique indexes treat NULLs as distinct |
 | `personal_access_tokens`, `sessions`, `password_reset_tokens`, `cache`, `jobs` | Laravel framework tables | |
@@ -109,7 +115,7 @@ erDiagram
 | Table | Purpose | Key constraints |
 |---|---|---|
 | `point_rules` | Points per event; `municipality_id` NULL means the platform default | unique `(municipality_scope, event)` via a generated column |
-| `eco_point_transactions` | Immutable ledger: signed points, type, source report or challenge, reason, creator for adjustments | **`idempotency_key` unique**; indexes on `(user_id, created_at)` and `(municipality_id, created_at)` |
+| `eco_point_transactions` | Immutable ledger: signed points, type, source report, challenge, or eco event, reason, creator for adjustments | **`idempotency_key` unique**; indexes on `(user_id, created_at)` and `(municipality_id, created_at)` |
 | `badges` | Badge catalog with criteria type and threshold | `name`, `slug` unique |
 | `user_badges` | Earned badges, optionally linked to a challenge | unique `(user_id, badge_id)` |
 
@@ -122,6 +128,13 @@ erDiagram
 | `challenge_participations` | A participant's enrollment, progress, completion, reward time, and final rank | unique `(challenge_id, user_id)` |
 | `challenge_progress_events` | The report behind each unit of progress | **unique `(challenge_id, environmental_concern_id)`**: a report counts once per challenge |
 | `challenge_revisions` | Immutable history: created, updated, status changed, and the completion snapshot (diff plus full rule snapshot as JSON) | append-only |
+
+### Eco events
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `eco_events` | Clean-ups, tree planting, and other activities: municipality, optional barangay, type, place name and optional pin, schedule, capacity, points per attendee, what to bring. Also status (`draft`, `published`, `cancelled`), cancellation reason, `reminded_at`, creator and last editor, `is_demo` | composite FK `(barangay_id, municipality_id)` → `barangays(id, municipality_id)`; indexes on `(municipality_id, status, starts_at)` and `(status, starts_at)` |
+| `eco_event_registrations` | A resident's place: ticket code, barangay at registration, check-in time, who checked them in, and how (`ticket` or `roster`) | **unique `(eco_event_id, user_id)`**; **`ticket_code` unique**; indexes on `(eco_event_id, checked_in_at)` and `(user_id, checked_in_at)` |
 
 ## Migrations added for maps, settings, and appearance
 
@@ -140,6 +153,21 @@ All four are reversible (`php artisan migrate:rollback`).
 |---|---|---|
 | `2026_11_06_100000_create_concern_follow_ups_table` | New `concern_follow_ups` table | None needed; reports resolved before it simply have no follow-ups |
 
+## Migrations added for account security
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_14_100000_add_pending_email_to_users_table` | Nullable `users.pending_email` | None needed |
+| `2026_11_14_110000_add_two_factor_columns_to_users_table` | Nullable two-factor columns on `users` | None needed; two-factor starts off. With `ECOMAP_STAFF_TWO_FACTOR=true`, staff set it up at their next sign-in |
+
+Reversible (`php artisan migrate:rollback`).
+
+## Migrations added for eco events
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_07_100000_create_eco_events_tables` | New `eco_events` and `eco_event_registrations` tables; nullable `eco_point_transactions.eco_event_id` | None needed; existing ledger entries keep a null event. The two event badges are added by `BadgeSeeder` (`php artisan db:seed --class=BadgeSeeder`), which leaves existing badges untouched |
+
 Reversible (`php artisan migrate:rollback`).
 
 ## Delete behaviour
@@ -147,7 +175,7 @@ Reversible (`php artisan migrate:rollback`).
 - **Restrict:**
   - Municipalities, offices, and barangays are deactivated, never deleted (`restrictOnDelete`), so historical reports keep their references.
   - Reporters, ledger users, responders, and resolvers use `restrictOnDelete` as well; accounts are suspended rather than deleted.
-- **Cascade:** child records of a report (history, assignments, responses, resolutions, evidence, follow-ups) and of a challenge (filters, participations, events, revisions) cascade, because they have no meaning without their parent.
+- **Cascade:** child records of a report (history, assignments, responses, resolutions, evidence, follow-ups), of a challenge (filters, participations, events, revisions), and of an eco event (registrations) cascade, because they have no meaning without their parent.
 - **Set null:** optional actor references (`changed_by_id`, `assigned_by_id`, `created_by_id`) use `nullOnDelete`.
 
 ## Normalization and justified denormalization
@@ -171,7 +199,7 @@ EcoPoints balances are **not** stored; they are always `SUM(points)` over the le
 
 ## Demonstration data
 
-`DemoSeeder` flags every record it creates with `is_demo`: users, reports, challenges, and the fictional *Demo Town* municipality. Reference data carries no flag:
+`DemoSeeder` flags every record it creates with `is_demo`: users, reports, challenges, eco events (a finished mangrove planting with attendance, two upcoming events with registrations, and a draft), and the fictional *Demo Town* municipality. Reference data carries no flag:
 - Oriental Mindoro, its 2nd District, and Gloria's barangays (PSGC names).
 - The other district municipalities, marked as not onboarded.
 - Categories, badges, and point rules.

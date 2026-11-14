@@ -22,6 +22,8 @@ export function AuthProvider({ children }) {
     async (credentials) => {
       await ensureCsrfCookie(true)
       const response = await api.post('/auth/login', credentials)
+      // Two-factor accounts are not signed in yet: the code comes next.
+      if (response.data?.two_factor) return { twoFactor: true }
       queryClient.setQueryData(['me'], response.data)
       return response.data
     },

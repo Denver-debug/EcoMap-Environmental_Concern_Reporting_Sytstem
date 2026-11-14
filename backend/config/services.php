@@ -43,4 +43,13 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/').'/oauth/google/callback'),
     ],
 
+    // Cloudflare Turnstile, the "are you human" check on registration,
+    // forgot password, and sign-in after repeated failures. Off until both
+    // keys are set. The site key is public; the secret stays on the server.
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+        'verify_url' => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+    ],
+
 ];

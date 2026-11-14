@@ -6,6 +6,7 @@ use App\Enums\BadgeCriteria;
 use App\Enums\ChallengeStatus;
 use App\Enums\ConcernPriority;
 use App\Enums\ConcernStatus;
+use App\Enums\PointTransactionType;
 use App\Enums\ResponseVisibility;
 use App\Enums\RoleSlug;
 use App\Enums\UserStatus;
@@ -14,6 +15,7 @@ use App\Models\Barangay;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
 use App\Models\ConcernCategory;
+use App\Models\EcoEventRegistration;
 use App\Models\EnvironmentalConcern;
 use App\Models\MenroOffice;
 use App\Models\Municipality;
@@ -22,8 +24,11 @@ use App\Models\User;
 use App\Services\Challenges\ChallengeLifecycleService;
 use App\Services\Challenges\ChallengeService;
 use App\Services\ConcernWorkflowService;
+use App\Services\EcoEventService;
+use App\Services\PointLedger;
 use Carbon\CarbonImmutable;
 use GdImage;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use RuntimeException;
@@ -137,7 +142,7 @@ class DemoSeeder extends Seeder
         'Shoreline cleanup completed with volunteers; collected waste handed to the hauler.',
     ];
 
-    public function run(ConcernWorkflowService $workflow, ChallengeService $challenges, ChallengeLifecycleService $lifecycle): void
+    public function run(ConcernWorkflowService $workflow, ChallengeService $challenges, ChallengeLifecycleService $lifecycle, EcoEventService $events, PointLedger $ledger): void
     {
         if (app()->isProduction()) {
             $this->command?->error('Demonstration data is never seeded in production.');
@@ -296,9 +301,103 @@ class DemoSeeder extends Seeder
         // Complete challenges whose end date has passed (issues rewards).
         $lifecycle->syncDue();
 
+        $this->ecoEvents($events, $ledger, $gloria, $barangays, $maria, $joel, [$ana, ...$residents]);
+
         $this->cleanup();
 
         $this->command?->info('Demonstration data seeded. Development accounts use the password "password".');
+    }
+
+    /**
+     * Eco events for MENRO Gloria: a finished mangrove planting with
+     * attendance and credited points, two upcoming events with
+     * registrations, and a draft.
+     *
+     * @param  Collection<string, Barangay>  $barangays
+     * @param  list<User>  $residents  Ana first
+     */
+    private function ecoEvents(EcoEventService $events, PointLedger $ledger, Municipality $gloria, Collection $barangays, User $maria, User $joel, array $residents): void
+    {
+        $at = fn (int $days, int $hour) => $this->now->setTimezone($gloria->timezone)->addDays($days)->setTime($hour, 0)->utc();
+        $place = fn (string $barangay) => [
+            'barangay_id' => $barangays->get($barangay)?->id,
+            'latitude' => $barangays->get($barangay)?->centroid_lat,
+            'longitude' => $barangays->get($barangay)?->centroid_lng,
+        ];
+
+        $mangroves = $events->create([
+            'municipality_id' => $gloria->id, ...$place('Maligaya'),
+            'title' => 'Mangrove Planting at Maligaya Cove',
+            'description' => 'Plant 500 mangrove propagules with MENRO Gloria to shield the cove from storm surge.',
+            'type' => 'mangrove_planting', 'location_name' => 'Maligaya Cove, beside the fish port',
+            'starts_at' => $at(-12, 7), 'ends_at' => $at(-12, 10), 'capacity' => 40, 'points' => 40,
+            'what_to_bring' => 'Old clothes you can get muddy, a hat, and drinking water.',
+        ], $maria, true);
+        $mangroves->forceFill(['status' => 'published', 'published_at' => $at(-24, 9), 'reminded_at' => $at(-13, 7)])->save();
+
+        foreach (array_slice($residents, 0, 6) as $index => $resident) {
+            $registration = EcoEventRegistration::query()->create([
+                'eco_event_id' => $mangroves->id,
+                'user_id' => $resident->id,
+                'barangay_id' => $resident->barangay_id,
+                'ticket_code' => EcoEventRegistration::newTicketCode(),
+                'registered_at' => $at(-20 + $index, 18),
+            ]);
+
+            // The last registrant did not show up.
+            if ($index === 5) {
+                continue;
+            }
+
+            $checkedInAt = $mangroves->starts_at->addMinutes(10 + $index * 4);
+            $registration->forceFill(['checked_in_at' => $checkedInAt, 'checked_in_by_id' => $joel->id, 'check_in_method' => 'ticket'])->save();
+            $ledger->award(
+                user: $resident,
+                points: $mangroves->points,
+                type: PointTransactionType::EventAttendance,
+                reason: 'Attended · '.$mangroves->title,
+                idempotencyKey: sprintf('event:%d:user:%d', $mangroves->id, $resident->id),
+                municipalityId: $gloria->id,
+                ecoEventId: $mangroves->id,
+                at: $checkedInAt,
+            );
+        }
+
+        $cleanUp = $events->create([
+            'municipality_id' => $gloria->id, ...$place('Malamig'),
+            'title' => 'Coastal Clean-up Day · Malamig Shoreline',
+            'description' => 'Clear plastic and fishing gear from the shoreline before the northeast monsoon brings more ashore. Sacks are provided and the waste is sorted on site.',
+            'type' => 'coastal_clean_up', 'location_name' => 'Malamig shoreline, near the chapel',
+            'starts_at' => $at(6, 6), 'ends_at' => $at(6, 9), 'capacity' => 60, 'points' => 30,
+            'what_to_bring' => 'Gloves, a hat, and a refillable water bottle.',
+        ], $maria, true);
+        $events->apply($cleanUp, 'publish', $maria);
+
+        foreach (array_slice($residents, 0, 4) as $resident) {
+            $events->register($cleanUp, $resident);
+        }
+
+        $treePlanting = $events->create([
+            'municipality_id' => $gloria->id, ...$place('Agos'),
+            'title' => 'Tree Planting at the Agos Watershed',
+            'description' => 'Plant native narra and molave seedlings along the upland watershed that feeds the Agos river.',
+            'type' => 'tree_planting', 'location_name' => 'Agos watershed trailhead',
+            'starts_at' => $at(15, 7), 'ends_at' => $at(15, 11), 'capacity' => null, 'points' => 40,
+            'what_to_bring' => 'Closed shoes, a hat, and a packed snack.',
+        ], $maria, true);
+        $events->apply($treePlanting, 'publish', $maria);
+
+        foreach (array_slice($residents, 3, 2) as $resident) {
+            $events->register($treePlanting, $resident);
+        }
+
+        $events->create([
+            'municipality_id' => $gloria->id, 'barangay_id' => null,
+            'title' => 'Waste Segregation Seminar',
+            'description' => 'Draft: a short session on segregating household waste under RA 9003, with a question-and-answer portion.',
+            'type' => 'seminar', 'location_name' => 'Gloria Municipal Hall, session room',
+            'starts_at' => $at(25, 14), 'ends_at' => $at(25, 16), 'capacity' => 80, 'points' => 15,
+        ], $maria, true);
     }
 
     /**

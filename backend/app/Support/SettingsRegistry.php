@@ -140,6 +140,7 @@ final class SettingsRegistry
 
             'features.challenges' => [true, ['required', 'boolean']],
             'features.gamification' => [true, ['required', 'boolean']],
+            'features.events' => [true, ['required', 'boolean']],
             // The environmental risk grid on the public landing page.
             'features.public_risk_map' => [true, ['required', 'boolean']],
 

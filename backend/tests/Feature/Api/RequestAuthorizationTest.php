@@ -107,11 +107,11 @@ describe('password change', function () {
 
         $this->actingAs($user)->putJson(route('api.profile.password'), [
             'current_password' => 'old-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'New!Passw0rd-2026',
+            'password_confirmation' => 'New!Passw0rd-2026',
         ])->assertNoContent();
 
-        expect(Hash::check('new-password', $user->fresh()->password))->toBeTrue();
+        expect(Hash::check('New!Passw0rd-2026', $user->fresh()->password))->toBeTrue();
     });
 
     it('rejects a wrong current password on its own', function () {
@@ -119,8 +119,8 @@ describe('password change', function () {
 
         $this->actingAs($user)->putJson(route('api.profile.password'), [
             'current_password' => 'wrong-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'New!Passw0rd-2026',
+            'password_confirmation' => 'New!Passw0rd-2026',
         ])->assertUnprocessable()->assertExactJson([
             'message' => 'The current password is incorrect.',
             'errors' => ['current_password' => ['The current password is incorrect.']],
@@ -132,7 +132,7 @@ describe('password change', function () {
 
         $this->actingAs($user)->putJson(route('api.profile.password'), [
             'current_password' => 'wrong-password',
-            'password' => 'new-password',
+            'password' => 'New!Passw0rd-2026',
             'password_confirmation' => 'different',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['password'])

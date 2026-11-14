@@ -49,6 +49,9 @@ The permission matrix is defined in code (`AppServiceProvider` gates and `app/Po
 | CSV export (no reporter identity) | ✓ | – | own office | – | – |
 | Challenges: platform scope | ✓ | – | view only | – | – |
 | Challenges: municipality or barangay scope | ✓ | – | own office | – | – |
+| Eco events: plan, publish, cancel | ✓ | – | own office | – | – |
+| Eco events: registrant list, check residents in | ✓ | – | own office | own office | – |
+| Eco events: register and attend (staff cannot check themselves in) | own municipality | own municipality | own municipality | own municipality | own municipality |
 | Barangays, office details, point rules, point adjustments | ✓ | – | own office | – | – |
 | Municipalities, boundaries, categories, badges | ✓ | – | – | – | – |
 | Create accounts and grant roles | any role | – | MENRO Staff in own office only | – | – |
@@ -127,13 +130,14 @@ Reassignment ends the open assignment and starts a new one; the full history is 
 ## EcoPoints and badges
 
 - **Ledger.** `eco_point_transactions` is an append-only ledger. The model refuses updates and deletes, and a balance is always `SUM(points)`.
-- **Idempotency.** Every entry carries a unique `idempotency_key` derived from its source event, for example `concern:42:report_verified` or `challenge:7:user:15`. A retried request, reopened report, or repeated scheduler run cannot pay twice; the unique index is the final guard.
+- **Idempotency.** Every entry carries a unique `idempotency_key` derived from its source event, for example `concern:42:report_verified`, `challenge:7:user:15`, or `event:3:user:15`. A retried request, reopened report, or repeated scheduler run cannot pay twice; the unique index is the final guard.
 - **What earns points:**
   - **Verification earns points.** The default is +25. A municipality rule in `point_rules` overrides the platform default, and an inactive rule pays nothing.
+  - **Attending an eco event earns the event's points**, once, when MENRO staff check the resident in (see [Eco events](#eco-events)).
   - **Nothing else does:** submission, rejected reports, duplicate reports, and suspended accounts never earn points. Resolution pays only if an administrator configures a resolution rule; the default is 0.
 - **Rule changes.** Changing a rule affects future events only.
 - **Adjustments.** Manual corrections are signed adjustment entries with a mandatory reason, recorded in the activity log.
-- **Badges.** `BadgeEvaluator` awards badges from server-side metrics: verified reports, resolved reports, points earned, challenges completed. A unique index ensures each badge is earned once. "Manual" badges are awarded only as challenge rewards.
+- **Badges.** `BadgeEvaluator` awards badges from server-side metrics: verified reports, resolved reports, points earned, challenges completed, eco events attended. A unique index ensures each badge is earned once. "Manual" badges are awarded only as challenge rewards.
 - **Leaderboards.** Leaderboards show public display names only (first name and last initial).
 
 ## Dynamic challenges
@@ -171,6 +175,20 @@ Draft ──▶ Archived (discard)
 - **Rule lock.** Rules lock once a challenge is live. Only the title, description, instructions, and an end-date extension remain editable; changing the rules requires duplicating the challenge.
 - **History.** Every create, edit, and status change writes an immutable `challenge_revisions` row with a diff and a full rule snapshot. Completion writes a final snapshot of the configuration and standings, so past results stay explainable after settings change.
 
+## Eco events
+
+Every other reward depends on a resident finding a problem. Eco events (clean-ups, coastal clean-ups, tree and mangrove planting, seminars) give residents a positive, social reason to come back, and give MENRO a sign-up and attendance tool for activities it already runs.
+
+- **Lifecycle.** `Draft → Published`, and either one `→ Cancelled`. Whether a published event is upcoming, ongoing, or ended follows from its schedule, so no scheduler is needed for it. Publishing notifies every verified resident of the municipality; cancelling a published event needs a reason, which registrants receive, and is refused once anyone has been checked in.
+- **Registration.** A resident of the event's municipality registers and gets a ticket: an 8-character code from an alphabet without 0/O or 1/I, shown as a QR code (`ecomap:ticket:CODE`) and as text. Registration stays open until the event ends, so walk-ins can sign up on the spot. Capacity is enforced under a row lock.
+- **Check-in is the only way to earn.** MENRO staff of the municipality scan the ticket with the phone camera, type its code, or pick the resident from the attendance list. `EcoEventService::checkIn()`:
+  - accepts check-ins only from an hour before the start to two hours after the end (`ecomap.events`);
+  - refuses another event's ticket, the staff member's own ticket, and suspended accounts;
+  - records who checked the resident in and how, then credits the event's points through the ledger with the key `event:{id}:user:{id}`, so repeating a check-in reports "already checked in" and pays nothing;
+  - re-evaluates badges (`events_attended`), even for events worth 0 points.
+- **Fairness.** Points are locked once an event is published; time and place can change, and registrants are told. Staff see full names when scanning so they can confirm who holds the ticket. Residents see only their own ticket and counts of who is going.
+- **Reminders.** `ecomap:send-event-reminders` runs every 15 minutes and reminds registrants once, `reminder_hours` (24) before the start. Changing the start time re-arms the reminder.
+
 ## Analytics
 
 `AnalyticsService` derives every figure from queries, with fixed counting rules:
@@ -200,7 +218,13 @@ District comparisons are aggregate-only. CSV exports omit reporter identity and 
 
 ## Security and privacy checklist
 
-- Passwords use bcrypt (the `hashed` cast). Login, registration, and report submission are rate-limited.
+- Passwords use bcrypt (the `hashed` cast). Every new password, in every environment, has 12 to 64 characters with upper- and lowercase letters, a number, and a symbol, and is checked against known breaches (Have I Been Pwned, k-anonymity; skipped and logged if the service is unreachable). The sign-up meter reads the same rules from `/settings`.
+- Login, registration, password reset, confirmation, two-factor codes, and report submission are rate-limited. Failed sign-ins are also counted per email address across devices: Cloudflare Turnstile is required after 5 (when configured) and the address is locked for 15 minutes after 20. Registration and forgot password need Turnstile whenever it is configured; it fails closed. Failed sign-ins and lockouts of existing accounts are audited.
+- Staff accounts must use two-factor authentication (TOTP authenticator apps, `ECOMAP_STAFF_TWO_FACTOR`); residents may opt in. It applies after both passwords and Google. Secrets are encrypted with `APP_KEY`, recovery codes are stored as keyed hashes and work once, and each code is accepted once (the time step is recorded). While a code is awaited, the session holds only the account id. Administrators can reset another person's two-factor; `ecomap:two-factor:reset` is the server-side break-glass.
+- Sensitive actions need a sign-in or confirmation within 15 minutes (`RecentAuthentication`, 423 otherwise): changing the email address, two-factor, linked Google sign-in, signing out devices, accounts, roles, and platform settings. It is checked after authorization, so people without access still get 403. Accounts without a password confirm through Google, and only with the Google account already linked.
+- Changing the email address sends a signed link to the new address; nothing changes until it is opened, and the old address is told afterwards. So an account can never be parked on someone else's address. Password, email, Google, and two-factor changes email the owner.
+- Credential changes sign out other devices: stored sessions are deleted and the remember token rotated (the current device keeps a fresh "Keep me signed in" cookie). "Keep me signed in" is off by default and lasts 30 days. Password resets and suspensions sign out every device. People can list and sign out their devices; session ids are shown only as HMACs.
+- Administrators never set or see passwords. New accounts get an invitation link (single use, 3 days) to choose one; administrators can resend it or send a reset code.
 - Sanctum SPA sessions use CSRF protection (the XSRF cookie becomes a header). CORS is limited to configured origins with credentials.
 - Suspended accounts are signed out on their next request.
 - Form Requests or inline validation guard every write. Model `#[Fillable]` lists block mass assignment, and status, roles, points, and progress are never mass-assignable.

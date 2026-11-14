@@ -23,6 +23,14 @@ class StoreBrandingAssetRequest extends ApiRequest
     }
 
     /**
+     * Accounts, roles, and platform settings: a recent sign-in or password confirmation is needed.
+     */
+    protected function requiresRecentConfirmation(): bool
+    {
+        return true;
+    }
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array

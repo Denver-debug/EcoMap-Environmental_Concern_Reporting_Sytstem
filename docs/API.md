@@ -31,8 +31,14 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 
 | Limiter | Limit |
 |---|---|
-| Login | 5 per minute per email and IP |
+| Login | 5 per minute per email and IP, and 20 per minute per IP. Failures per email from any IP: Turnstile required after 5 (when configured), locked for 15 minutes after 20 |
+| Two-factor code | 5 per minute per waiting sign-in; 5 wrong codes end it |
+| Confirm it is you | 5 per minute per user |
 | Registration | 5 per minute per IP |
+| Forgot password | 5 per minute per IP, 5 per hour per email |
+| Reset password | 10 per minute per IP (each code also allows 5 guesses) |
+| Email change request | 3 per minute and 10 per hour per user |
+| Invitation and reset emails sent by administrators | 10 per minute per administrator, 5 per hour per recipient |
 | Report submission | 10 per hour per user |
 | Workflow actions | 60 per minute per user |
 | Road routes | 20 per minute per user |
@@ -47,19 +53,36 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | GET | `/municipalities` | Active municipalities with province, district, office, and map center (no boundary payloads) |
 | GET | `/municipalities/{id}/barangays` | Active barangays of an active municipality (404 if it is not onboarded) |
 | GET | `/categories` | Active concern categories in display order, with display `color` |
-| GET | `/settings` | Public platform settings: `branding` (name, tagline, contact, asset URLs), `theme` colours, `appearance.default_mode`, `map` (default view, available `layers`, `three_d`, `geocoding_available`), `navigation` (`routing_available`, `live_enabled`, `default_profile`), `reports` rules, `features`, `announcement`, `pagination`. Contains no private settings, credentials, or audit data. Sent with an ETag |
+| GET | `/settings` | Public platform settings: `branding` (name, tagline, contact, asset URLs), `theme` colours, `appearance.default_mode`, `map` (default view, available `layers`, `three_d`, `geocoding_available`), `navigation` (`routing_available`, `live_enabled`, `default_profile`), `reports` rules, `features`, `announcement`, `pagination`, and `auth` (`google`, `password.min_length` and `max_length`, `captcha`: the Turnstile site key or null). Contains no private settings, credentials, or audit data. Sent with an ETag |
 | GET | `/branding/{slot}` | An uploaded logo or favicon (`primary_logo`, `secondary_logo`, `login_logo`, `sidebar_logo`, `favicon`). URLs from `/settings` carry `?v=<content hash>` and are cached for a year; served with `nosniff` and `Content-Security-Policy: default-src 'none'` |
 
 ## Authentication and profile
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/auth/register` | Create a community account and sign in. Body: `name`, `email`, `password`, `password_confirmation`, `municipality_id`, optional `barangay_id` (must belong to that municipality) and `phone` |
-| POST | `/auth/login` | Body: `email`, `password`, `remember`. Suspended accounts are refused |
+| POST | `/auth/register` | Create a community account and sign in. Body: `name`, `email`, `password`, `password_confirmation`, `municipality_id`, optional `barangay_id` (must belong to that municipality) and `phone`, and `captcha_token` when Turnstile is configured |
+| POST | `/auth/login` | Body: `email`, `password`, `remember`, and `captcha_token` after repeated failures. Suspended accounts are refused. Accounts with two-factor answer `{"data": {"two_factor": true}}` without signing in |
+| POST | `/auth/two-factor-challenge` | Finish a two-factor sign-in. Body: `code` (authenticator app) or `recovery_code` (each works once). The code step lasts 5 minutes and allows 5 tries |
 | POST | `/auth/logout` | End the session |
-| GET | `/auth/me` | Current user, roles with office and district scope, `abilities` (interface hints), `home` area, `staff_municipalities`, `analytics_municipalities`, `default_municipality_id` |
-| PATCH | `/profile` | Update name, email, phone, and residence |
-| PUT | `/profile/password` | Body: `current_password`, `password`, `password_confirmation` |
+| GET | `/auth/me` | Current user, roles with office and district scope, `abilities` (interface hints), `home` area, `staff_municipalities`, `analytics_municipalities`, `default_municipality_id`, and sign-in state: `email_verified`, `pending_email`, `has_password`, `google_linked`, `two_factor_enabled`, `two_factor_required` |
+| POST | `/auth/forgot-password` | Email a 6-digit reset code. Body: `email`, and `captcha_token` when Turnstile is configured. Same answer whether or not an account uses the address |
+| POST | `/auth/reset-password` | Body: `email`, `code`, `password`, `password_confirmation`. Signs out every device and emails the owner |
+| POST | `/auth/email/verify/{id}/{hash}` | Signed link from the verification email |
+| POST | `/auth/email/verification-notification` | Send a new verification link |
+| GET / POST | `/auth/confirmation` | GET: 200 if the session may do sensitive actions now, 423 if not. POST: confirm with `password` (or `code` from the authenticator app). Confirmation lasts `AUTH_PASSWORD_TIMEOUT` seconds (15 minutes); signing in counts too |
+| GET / POST | `/auth/invitation/{id}/{hash}` | Signed invitation link for an account an administrator created. GET: name, email, and whether it was already accepted. POST: `password`, `password_confirmation`; confirms the address and signs in. Works once |
+| POST | `/auth/email/change/{id}/{hash}` | Signed link sent to a new address. Switches the account to it, signs out other devices, and tells the old address |
+| PATCH | `/profile` | Update name, phone, and residence. `email` may only repeat the current address; use `/profile/email` to change it |
+| POST / DELETE | `/profile/email` | POST `email`: send a confirmation link to the new address; the account keeps its address until the link is opened. DELETE: cancel. Needs a recent confirmation (423 otherwise) |
+| PUT | `/profile/password` | Body: `current_password`, `password`, `password_confirmation`. Accounts without a password (Google only) set a first one without `current_password` but need a recent confirmation. Other devices are signed out, and the owner is emailed |
+| GET | `/profile/two-factor` | `enabled`, `required`, `recovery_codes_remaining` |
+| POST | `/profile/two-factor` | Start setup: `secret`, `otpauth_url`, `qr_svg`. Needs a recent confirmation |
+| POST | `/profile/two-factor/confirm` | Body: `code` from the app. Turns two-factor on and returns `recovery_codes` (shown once) |
+| DELETE | `/profile/two-factor` | Turn it off. Refused for staff while `ECOMAP_STAFF_TWO_FACTOR` is on. Needs a recent confirmation |
+| POST | `/profile/two-factor/recovery-codes` | New recovery codes; the old ones stop working. Needs a recent confirmation |
+| DELETE | `/profile/google` | Remove Google sign-in (only when the account has a password). Needs a recent confirmation. Linking is a browser redirect: `/oauth/google/redirect?intent=link` |
+| GET | `/profile/sessions` | Signed-in devices: opaque `id`, `ip_address`, `user_agent`, `last_active_at`, `current`. `meta.manageable` is false unless sessions use the database driver |
+| DELETE | `/profile/sessions[/{id}]` | Sign out one other device, or every other device. Needs a recent confirmation |
 | PATCH | `/profile/appearance` | Body: `appearance` (`light`, `dark`, `system`, or `null` to follow the platform default). Returns the current user; `appearance` is also in `/auth/me` |
 
 ## Community reporting
@@ -161,7 +184,7 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/gamification/summary` | Balance, verified, resolved, and challenge counts, badges with progress and `earned_at`, and the five latest ledger entries |
+| GET | `/gamification/summary` | Balance, verified, resolved, challenge, and event-attendance counts, badges with progress and `earned_at`, and the five latest ledger entries |
 | GET | `/gamification/transactions` | Paginated ledger history |
 | GET | `/badges` | Active badges |
 | GET | `/leaderboard` | Query: `type` (`individual` or `barangay`), `period` (`week`, `month`, `year`, `all`), `municipality_id`, `page`, `per_page` (default 10, max 50). Ranks cover the whole period; `meta` pages them. `data.me` is the viewer's own rank on every page. Individual entries use public display names only |
@@ -198,6 +221,31 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 - **Rules:** `requires_enrollment`, `metric`, `target_value`, `scoring_method`.
 - **Rewards and limits:** `reward_points`, `reward_badge_id`, `max_rewarded_participants`, `per_user_daily_cap`.
 
+## Eco events (community)
+
+Clean-ups, tree planting, and other activities in the resident's municipality. Registering gives a ticket; attendance (and the event's EcoPoints) is recorded only when MENRO staff check the ticket in at the event.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/events` | Query: `filter` (`upcoming` (default, soonest first), `mine`, `past`). Each event has `phase` (`upcoming`, `ongoing`, `ended`), `registration_open`, `check_in_open`, `registrations_count`, `spots_left`, and `my_registration` |
+| GET | `/events/{id}` | Detail, plus `attended_count` and `neighbors_going` (registrants from the viewer's barangay). `my_registration.ticket_code` is sent only to its owner. 404 for drafts and other municipalities; a cancelled event shows `cancellation_reason` |
+| POST | `/events/{id}/registration` | Register (verified email required). Returns the ticket; registering again returns the same one. Open until the event ends, so walk-ins can register on the spot; refused when full |
+| DELETE | `/events/{id}/registration` | Cancel, allowed only before check-in and before the event ends |
+
+## Eco event management
+
+MENRO administrators plan their municipality's events; system administrators plan any. MENRO staff can list and open their municipality's events, see registrants, and check residents in.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/manage/events` | Filters: `status` (`draft`, `published`, `cancelled`), `type`, `when` (`upcoming`, `past`), `municipality_id`, `search` (title or place), `sort`. Includes `registrations_count` and `attended_count` |
+| POST | `/manage/events` | Create a draft. Fields: `title`, `description`, `type`, `municipality_id`, `barangay_id` (optional, in that municipality), `location_name`, `latitude` and `longitude` (optional, together), `starts_at`, `ends_at`, `capacity` (optional), `points` (0 up to `ecomap.events.max_points`, which is 200), `what_to_bring` |
+| GET | `/manage/events/{id}` | Detail with `permissions` (`can_manage`, `can_edit`, `can_check_in`, `actions`) |
+| PUT | `/manage/events/{id}` | Edit. Once published, `points` and `municipality_id` are locked; changing the time or place notifies registrants and re-arms the reminder. Capacity cannot go below the number registered. Cancelled and finished events are read-only (422) |
+| POST | `/manage/events/{id}/transitions` | Body: `action` (`publish`, `cancel`), `reason`. Publishing notifies every verified resident of the municipality. Cancelling a published event requires a `reason`, which registrants receive; it is refused once anyone has been checked in |
+| GET | `/manage/events/{id}/registrations` | Registrants with full names (so staff can confirm who holds a ticket), checked-in residents first. Query: `search`, `attended` (`yes`, `no`), `per_page` |
+| POST | `/manage/events/{id}/check-ins` | Body: `ticket` (scanned `ecomap:ticket:CODE` or the typed code; case, spaces, and dashes are ignored) or `registration_id` (picked from the list). Returns the registration, `already_checked_in`, and `points_awarded`. Open from an hour before the start to two hours after the end. Refused for another event's ticket, for the staff member's own ticket, and for suspended accounts |
+
 ## Notifications
 
 | Method | Path | Description |
@@ -209,7 +257,7 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 
 ## Administration
 
-`manage-platform` endpoints are for system administrators only. Shared endpoints scope MENRO administrators to their own municipality.
+`manage-platform` endpoints are for system administrators only. Shared endpoints scope MENRO administrators to their own municipality. Creating and editing accounts, granting or revoking roles, the account actions below, and changing settings or branding need a recent sign-in or confirmation (423 otherwise; see `/auth/confirmation`). Staff routes (`/admin`, `/manage`, `/menro`, `/district`) answer 403 with `"code": "two_factor_required"` until a staff account sets up two-factor, while `ECOMAP_STAFF_TWO_FACTOR` is on.
 
 | Method | Path | Who | Description |
 |---|---|---|---|
@@ -221,8 +269,11 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 | POST / DELETE | `/admin/municipalities/{id}/boundary` | System admin | Import (`geojson` text or `file`, `source`, `verified`) or remove a boundary |
 | GET / POST | `/admin/municipalities/{id}/barangays` | System admin, or that municipality's MENRO admin | List, or bulk add (`names[]`; existing names are skipped) |
 | PUT | `/admin/barangays/{id}` | Same | Edit name, PSGC code, centroid, active flag, boundary |
-| GET / POST | `/admin/users` | System admin (all); MENRO admin (own office staff) | List or create accounts with an initial role. MENRO administrators may only create MENRO Staff for their own office |
-| GET / PUT | `/admin/users/{id}` | Same | Edit details, status, or password. Self-suspension is refused |
+| GET / POST | `/admin/users` | System admin (all); MENRO admin (own office staff) | List or create accounts with an initial role. MENRO administrators may only create MENRO Staff for their own office. New accounts have no password: the person gets an invitation email (`password` is refused) |
+| GET / PUT | `/admin/users/{id}` | Same | Edit details and status. Self-suspension is refused. Suspending signs the account out everywhere. A new email address must confirm, and the old one is told. `password` is refused |
+| POST | `/admin/users/{id}/invitation` | Same | Resend the invitation while it is pending |
+| POST | `/admin/users/{id}/password-reset` | Same | Email the person a reset code |
+| POST | `/admin/users/{id}/two-factor/reset` | Same | Turn off two-factor for someone who lost their phone; signs them out everywhere. Not for your own account |
 | POST / DELETE | `/admin/users/{id}/roles[/{assignment}]` | Same | Grant or revoke roles under the escalation rules in [ARCHITECTURE.md](ARCHITECTURE.md) |
 | GET / POST / PUT | `/admin/categories[/{id}]` | System admin | Concern categories |
 | GET / POST / PUT | `/admin/badges[/{id}]` | System admin (MENRO admins can list) | Badges |
@@ -234,4 +285,4 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 | POST | `/admin/settings/reset` | System admin | Body: `group` (`branding`, `theme`, `appearance`, `map`, `navigation`, `reports`, `features`, `notifications`, `announcement`, `pagination`). Uploaded images are kept |
 | POST / DELETE | `/admin/settings/assets/{slot}` | System admin | Upload (`file`: PNG, JPG, or WebP up to 2 MB, 32–4096 px; the favicon must be a square PNG or WebP) or remove a logo or the favicon. SVG is refused. Images are re-encoded and resized on the server |
 
-When challenges or gamification are switched off in the settings, `/challenges*`, `/gamification/*`, `/badges`, and `/leaderboard` answer 404 ("This feature is turned off.") to community members. Staff keep access, and points continue to accrue.
+When challenges, gamification, or eco events are switched off in the settings, `/challenges*`, `/gamification/*`, `/badges`, `/leaderboard`, and `/events*` answer 404 ("This feature is turned off.") to community members. Staff keep access, and points continue to accrue.

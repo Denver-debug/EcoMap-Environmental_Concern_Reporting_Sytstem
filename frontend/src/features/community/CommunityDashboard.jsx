@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Bell, CircleCheck, ClipboardList, Flag, Leaf, MapPin } from 'lucide-react'
+import { ArrowRight, Bell, CalendarDays, CircleCheck, ClipboardList, Flag, Leaf, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card, CardLink, StatCard } from '../../components/ui/Card'
@@ -14,6 +14,7 @@ import { firstName, formatNumber, formatRelative, greeting } from '../../lib/for
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { Scenery } from '../../components/ui/Scenery'
 import { gamificationSummaryQuery, mapConfigQuery, reportSummaryQuery } from '../../lib/queries'
+import { EventCard } from '../events/EventCard'
 import { ChallengeCard } from '../gamification/ChallengeCard'
 import { PointsPanel } from '../gamification/PointsPanel'
 import { ReportListItem } from '../reports/ReportListItem'
@@ -42,6 +43,11 @@ export function CommunityDashboard() {
     queryKey: ['challenges', { filter: 'active', per_page: 2 }],
     queryFn: () => api.get('/challenges', { filter: 'active', per_page: 2 }).then((response) => response.data),
     enabled: features.challenges,
+  })
+  const events = useQuery({
+    queryKey: ['events', { filter: 'upcoming', per_page: 2 }],
+    queryFn: () => api.get('/events', { filter: 'upcoming', per_page: 2 }).then((response) => response.data),
+    enabled: features.events && Boolean(municipality),
   })
   const notifications = useQuery({
     queryKey: ['notifications', 'list', { per_page: 3 }],
@@ -87,6 +93,26 @@ export function CommunityDashboard() {
               </Button>
             </div>
           </section>
+
+          {features.events && municipality && (
+            <Card
+              title="Upcoming eco events"
+              description={features.gamification ? 'Join in and earn EcoPoints when MENRO checks you in' : 'Clean-ups and tree planting near you'}
+              actions={<CardLink to="/app/events">All events</CardLink>}
+            >
+              {events.isLoading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : events.data?.length ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {events.data.map((event) => (
+                    <EventCard key={event.id} event={event} to={`/app/events/${event.id}`} timeZone={timeZone} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState icon={CalendarDays} title="No events planned yet" description="Clean-ups and tree planting from your MENRO office will appear here." className="py-6" />
+              )}
+            </Card>
+          )}
 
           {municipality && (
             <Card
@@ -204,6 +230,10 @@ export function CommunityDashboard() {
                     {notification.kind?.startsWith('concern') ? (
                       <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-water-50 text-water-600">
                         <MapPin aria-hidden="true" className="size-4" />
+                      </span>
+                    ) : notification.kind?.startsWith('event') ? (
+                      <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                        <CalendarDays aria-hidden="true" className="size-4" />
                       </span>
                     ) : (
                       <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-sun-100 text-sun-700">

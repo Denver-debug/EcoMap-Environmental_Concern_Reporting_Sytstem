@@ -8,10 +8,10 @@ use App\Http\Requests\Api\V1\Auth\ResetPasswordRequest;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\PasswordResetCodes;
+use App\Services\SecurityNotices;
 use App\Services\UserSessions;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -48,7 +48,7 @@ class PasswordResetController extends ApiController
      * guesses and works for 60 minutes. Every other session of the account
      * is signed out; the user then signs in with the new password.
      */
-    public function reset(ResetPasswordRequest $request, PasswordResetCodes $codes, ActivityLogger $activity, UserSessions $sessions): JsonResponse
+    public function reset(ResetPasswordRequest $request, PasswordResetCodes $codes, ActivityLogger $activity, UserSessions $sessions, SecurityNotices $notices): JsonResponse
     {
         $user = User::query()->where('email', $request->string('email')->lower()->toString())->first();
 
@@ -61,10 +61,7 @@ class PasswordResetController extends ApiController
 
         $codes->forget($user);
 
-        $user->forceFill([
-            'password' => $request->validated('password'),
-            'remember_token' => Str::random(60),
-        ]);
+        $user->forceFill(['password' => $request->validated('password')]);
 
         // The emailed code proves the user reads this mailbox.
         if (! $user->hasVerifiedEmail()) {
@@ -76,6 +73,7 @@ class PasswordResetController extends ApiController
 
         event(new PasswordReset($user));
         $activity->log('user.password_reset', $user, [], $user, $user->municipality_id);
+        $notices->send($user, 'password_reset');
 
         return $this->ok('Your password has been reset. Sign in with your new password.');
     }

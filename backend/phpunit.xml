@@ -21,6 +21,14 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
+        <!-- No calls to Have I Been Pwned or Cloudflare; tests that need them fake the HTTP response. -->
+        <env name="AUTH_PASSWORD_BREACH_CHECK" value="false"/>
+        <env name="TURNSTILE_SITE_KEY" value=""/>
+        <env name="TURNSTILE_SECRET_KEY" value=""/>
+        <!-- Staff two-factor enrollment is switched on by the tests that cover it. -->
+        <env name="ECOMAP_STAFF_TWO_FACTOR" value="false"/>
+        <!-- Step-up confirmation is switched on by the tests that cover it (RecentAuthenticationTest). -->
+        <env name="AUTH_REQUIRE_CONFIRMATION" value="false"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>

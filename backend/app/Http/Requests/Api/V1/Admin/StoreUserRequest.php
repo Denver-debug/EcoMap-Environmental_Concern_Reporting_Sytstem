@@ -11,7 +11,6 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * Validates POST /admin/users. Whether the actor may grant the requested
@@ -25,6 +24,14 @@ class StoreUserRequest extends ApiRequest
     }
 
     /**
+     * Accounts, roles, and platform settings: a recent sign-in or password confirmation is needed.
+     */
+    protected function requiresRecentConfirmation(): bool
+    {
+        return true;
+    }
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -33,7 +40,8 @@ class StoreUserRequest extends ApiRequest
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
             'phone' => ['nullable', 'string', 'max:40'],
-            'password' => ['required', 'string', Password::defaults()],
+            // The person chooses their own password from the invitation email.
+            'password' => ['prohibited'],
             // Residents report to the MENRO office of their municipality, so it must be one EcoMap serves.
             'municipality_id' => [
                 Rule::requiredIf($this->input('role') === RoleSlug::Community->value),
@@ -60,6 +68,7 @@ class StoreUserRequest extends ApiRequest
     public function messages(): array
     {
         return [
+            'password.prohibited' => 'Administrators do not choose passwords. The person sets their own from the invitation email.',
             'municipality_id.required' => 'Choose the municipality this resident lives in.',
             'municipality_id.exists' => 'Choose a municipality that is currently served by '.app(SystemSettings::class)->get('branding.name').'.',
             'barangay_id.exists' => 'Choose a barangay within the selected municipality.',

@@ -8,6 +8,7 @@ use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
 use App\Services\Jurisdiction;
+use App\Services\TwoFactor;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +42,8 @@ class CurrentUserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            // A new address waiting for its confirmation link; null when none.
+            'pending_email' => $this->pending_email,
             'phone' => $this->phone,
             'status' => $this->status->value,
             'is_demo' => $this->is_demo,
@@ -49,6 +52,9 @@ class CurrentUserResource extends JsonResource
             // false for accounts that so far sign in only with Google.
             'has_password' => $this->hasPassword(),
             'google_linked' => $this->google_id !== null,
+            // Authenticator app codes at sign-in; staff must turn this on when required.
+            'two_factor_enabled' => $this->hasTwoFactorEnabled(),
+            'two_factor_required' => app(TwoFactor::class)->requiredFor($this->resource),
             'avatar_url' => $this->avatar_url,
             // false until a resident who signed up with Google picks a municipality.
             'profile_complete' => $this->hasCompleteProfile(),

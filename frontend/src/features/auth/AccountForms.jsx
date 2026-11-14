@@ -9,6 +9,7 @@ import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { barangaysQuery, municipalitiesQuery } from '../../lib/queries'
 import { ROLE_LABELS, roleScope } from '../../lib/status'
+import { PasswordStrength } from './PasswordStrength'
 
 const ROLE_DETAILS = {
   system_admin: { icon: Settings, tone: 'bg-coral-100 text-coral-600', summary: 'Manages municipalities, offices, accounts, and platform rules.' },
@@ -22,9 +23,9 @@ const ROLE_DETAILS = {
 export function ProfileForm({ showResidence = true }) {
   const { user, setUser } = useAuth()
   const toast = useToast()
+  // The email address changes through EmailChangeForm, which confirms the new one first.
   const [values, setValues] = useState({
     name: user?.name ?? '',
-    email: user?.email ?? '',
     phone: user?.phone ?? '',
     municipality_id: user?.municipality?.id ?? '',
     barangay_id: user?.barangay?.id ?? '',
@@ -60,7 +61,15 @@ export function ProfileForm({ showResidence = true }) {
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField label="Full name" icon={UserRound} required autoComplete="name" value={values.name} onChange={set('name')} error={fieldError('name')} className="sm:col-span-2" />
-        <TextField label="Email" type="email" icon={Mail} required autoComplete="email" value={values.email} onChange={set('email')} error={fieldError('email')} />
+        <TextField
+          label="Email"
+          type="email"
+          icon={Mail}
+          value={user?.email ?? ''}
+          readOnly
+          hint="Change it under Email address below; the new address confirms it first."
+          inputClassName="text-muted"
+        />
         <TextField label="Mobile number" type="tel" icon={Phone} autoComplete="tel" placeholder="0917 123 4567" value={values.phone} onChange={set('phone')} error={fieldError('phone')} />
         {showResidence && (
           <>
@@ -141,6 +150,11 @@ export function PasswordForm() {
         )}
         <PasswordField label="New password" autoComplete="new-password" required value={values.password} onChange={set('password')} error={fieldError('password')} />
         <PasswordField label="Confirm new password" autoComplete="new-password" required value={values.password_confirmation} onChange={set('password_confirmation')} />
+        {values.password && (
+          <div className="sm:col-span-2">
+            <PasswordStrength value={values.password} />
+          </div>
+        )}
       </div>
       <div className="flex justify-end border-t border-line pt-4">
         <Button type="submit" variant="secondary" loading={save.isPending}>

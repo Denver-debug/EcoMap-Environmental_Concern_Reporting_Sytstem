@@ -165,6 +165,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Eco events
+    |--------------------------------------------------------------------------
+    |
+    | Clean-ups, tree planting, and other activities MENRO organizes.
+    | Residents register and show a ticket QR code; MENRO staff scan it at
+    | the event, which is the only way attendance points are credited.
+    | Check-in opens check_in_opens_minutes before the start and closes
+    | check_in_closes_minutes after the end. Registrants are reminded
+    | reminder_hours before the start.
+    |
+    */
+
+    'events' => [
+        'max_points' => 200,
+        'check_in_opens_minutes' => 60,
+        'check_in_closes_minutes' => 120,
+        'reminder_hours' => 24,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Map providers
     |--------------------------------------------------------------------------
     |

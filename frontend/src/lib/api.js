@@ -6,6 +6,8 @@
  * - Accepts plain objects (sent as JSON) or FormData (file uploads).
  * - Throws ApiError with Laravel validation errors attached.
  * - Gives up after 30 s (2 min for uploads) with ApiError 408.
+ * - On 423 (a sensitive action that needs a recent sign-in), asks the user
+ *   to confirm it is them, then sends the request once more.
  */
 
 import { systemName } from './branding'
@@ -33,6 +35,7 @@ const DEFAULT_MESSAGES = {
   404: 'We could not find that record.',
   419: 'Your session expired. Please try again.',
   422: 'Please check the highlighted fields.',
+  423: 'Confirm it is you to continue.',
   429: 'Too many attempts. Please wait a moment and try again.',
 }
 
@@ -94,6 +97,17 @@ function deadline(signal, timeout) {
 
 let csrfPromise = null
 
+/** Set by ConfirmIdentityProvider: resolves once the user confirms, rejects if they cancel. */
+let confirmIdentity = null
+
+/** Register the identity prompt; returns a function that unregisters it. */
+export function setIdentityConfirmer(handler) {
+  confirmIdentity = handler
+  return () => {
+    if (confirmIdentity === handler) confirmIdentity = null
+  }
+}
+
 function readCookie(name) {
   const match = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))
   return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : null
@@ -140,7 +154,7 @@ function buildQuery(params) {
   return query ? `?${query}` : ''
 }
 
-async function request(method, path, { body, params, signal, timeout, retry = true } = {}) {
+async function request(method, path, { body, params, signal, timeout, retry = true, confirm = true } = {}) {
   const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
   const unsafe = method !== 'GET' && method !== 'HEAD'
 
@@ -177,7 +191,7 @@ async function request(method, path, { body, params, signal, timeout, retry = tr
 
     if (response.status === 419 && retry) {
       await ensureCsrfCookie(true)
-      return request(method, path, { body, params, signal, timeout, retry: false })
+      return request(method, path, { body, params, signal, timeout, retry: false, confirm })
     }
 
     if (response.status === 204) return null
@@ -188,12 +202,32 @@ async function request(method, path, { body, params, signal, timeout, retry = tr
     // Reading the body can also be cut short by the deadline or the caller.
     if (limit.timedOut()) throw failure(408)
     if (signal?.aborted) throw signal.reason
+
+    if (response.status === 423 && confirm && confirmIdentity) {
+      // The user may take a while to type a password; this request's deadline no longer applies.
+      limit.clear()
+      try {
+        await confirmIdentity()
+      } catch {
+        throw failure(423, data)
+      }
+      return request(method, path, { body, params, signal, timeout, retry, confirm: false })
+    }
+
     if (!response.ok) throw failure(response.status, data)
 
     return data
   } finally {
     limit.clear()
   }
+}
+
+/**
+ * Resolves once the session may perform sensitive actions, prompting the
+ * user first if needed. For flows that leave the page (linking Google).
+ */
+export function ensureConfirmed() {
+  return request('GET', '/auth/confirmation')
 }
 
 export const api = {

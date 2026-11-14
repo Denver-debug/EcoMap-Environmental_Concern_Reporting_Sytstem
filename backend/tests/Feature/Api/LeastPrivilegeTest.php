@@ -4,6 +4,7 @@ use App\Http\Requests\Api\V1\ApiRequest;
 use App\Models\Badge;
 use App\Models\Challenge;
 use App\Models\ConcernCategory;
+use App\Models\EcoEvent;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
@@ -41,6 +42,8 @@ beforeEach(function () {
         'category' => ConcernCategory::query()->value('id'),
         'badge' => Badge::factory()->create()->id,
         'challenge' => Challenge::factory()->create()->id,
+        // Published in the resident's own municipality: visible to them, still not manageable.
+        'event' => EcoEvent::factory()->forMunicipality($this->municipality)->ongoing()->create()->id,
         'concern' => $concern->id,
         'slot' => 'primary_logo',
     ];

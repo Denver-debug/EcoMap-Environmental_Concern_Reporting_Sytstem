@@ -36,8 +36,8 @@ export const DEFAULT_SETTINGS = {
   },
   navigation: { routing_enabled: true, routing_available: false, live_enabled: true, default_profile: 'driving' },
   reports: { require_photo: false, max_photos: 5, max_photo_mb: 5, min_description_length: 15 },
-  features: { challenges: true, gamification: true, public_risk_map: true },
-  auth: { google: false },
+  features: { challenges: true, gamification: true, events: true, public_risk_map: true },
+  auth: { google: false, password: { min_length: 12, max_length: 64 }, captcha: null },
   announcement: { enabled: false, message: null, tone: 'info' },
   pagination: { per_page: 15 },
 }

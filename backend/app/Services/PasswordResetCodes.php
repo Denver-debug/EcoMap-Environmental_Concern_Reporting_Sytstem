@@ -73,7 +73,15 @@ class PasswordResetCodes
      */
     public function forget(User $user): void
     {
-        $this->table()->where('email', $user->getEmailForPasswordReset())->delete();
+        $this->forgetAddress($user->getEmailForPasswordReset());
+    }
+
+    /**
+     * Retire any code sent to an address, for example one the account no longer uses.
+     */
+    public function forgetAddress(string $email): void
+    {
+        $this->table()->where('email', $email)->delete();
     }
 
     /** Keyed with the application key, so a leaked table alone cannot be searched for codes. */

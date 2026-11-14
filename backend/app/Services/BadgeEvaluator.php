@@ -6,6 +6,7 @@ use App\Enums\BadgeCriteria;
 use App\Enums\ConcernStatus;
 use App\Models\Badge;
 use App\Models\ChallengeParticipation;
+use App\Models\EcoEventRegistration;
 use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
@@ -70,6 +71,10 @@ class BadgeEvaluator
             BadgeCriteria::ChallengesCompleted->value => ChallengeParticipation::query()
                 ->whereBelongsTo($user)
                 ->whereNotNull('completed_at')
+                ->count(),
+            BadgeCriteria::EventsAttended->value => EcoEventRegistration::query()
+                ->whereBelongsTo($user)
+                ->whereNotNull('checked_in_at')
                 ->count(),
         ];
     }

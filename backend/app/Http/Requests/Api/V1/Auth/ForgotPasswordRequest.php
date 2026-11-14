@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Auth;
 
 use App\Http\Requests\Api\V1\ApiRequest;
+use App\Rules\TurnstileToken;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 class ForgotPasswordRequest extends ApiRequest
@@ -22,6 +23,17 @@ class ForgotPasswordRequest extends ApiRequest
     {
         return [
             'email' => ['required', 'string', 'email', 'max:255'],
+            'captcha_token' => TurnstileToken::rules(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'captcha_token.required' => 'Complete the check that you are human.',
         ];
     }
 }

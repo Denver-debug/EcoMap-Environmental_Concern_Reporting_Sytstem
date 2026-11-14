@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, RefreshCw, ShieldPlus, Trash2, UserPlus } from 'lucide-react'
+import { KeyRound, Pencil, RefreshCw, Send, ShieldOff, ShieldPlus, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -113,7 +113,6 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
     name: '',
     email: '',
     phone: '',
-    password: '',
     role: roleOptions[0]?.value ?? 'menro_staff',
     menro_office_id: defaultOffice ?? '',
     district_id: '',
@@ -135,7 +134,7 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
       }),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
-      toast.success(`Account created for ${response.data.name}. Share the temporary password securely.`)
+      toast.success(`Account created. We emailed ${response.data.email} an invitation to choose a password.`)
       onClose()
     },
   })
@@ -146,7 +145,7 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
       open
       onClose={onClose}
       title="Create account"
-      description="The person can change the password after signing in."
+      description="We email the person an invitation to choose their own password. Nobody else ever knows it."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -163,7 +162,7 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
         <TextField label="Full name" required value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} error={errors('name')} />
         <TextField label="Email" type="email" required value={values.email} onChange={(event) => setValues({ ...values, email: event.target.value })} error={errors('email')} />
         <TextField label="Mobile number" type="tel" value={values.phone} onChange={(event) => setValues({ ...values, phone: event.target.value })} error={errors('phone')} />
-        <TextField label="Temporary password" type="password" autoComplete="new-password" required value={values.password} onChange={(event) => setValues({ ...values, password: event.target.value })} error={errors('password')} />
+
         <SelectField label="Role" required value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} options={roleOptions} error={errors('role')} />
         <RoleScopeFields role={values.role} values={values} setValues={setValues} geography={geography} errors={errors} />
         {resident && <ResidenceFields values={values} setValues={setValues} errors={errors} />}
@@ -175,14 +174,13 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
 function EditUserModal({ user, onClose, currentUserId }) {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [values, setValues] = useState({ name: user.name, email: user.email, phone: user.phone ?? '', status: user.status, password: '' })
+  const [values, setValues] = useState({ name: user.name, email: user.email, phone: user.phone ?? '', status: user.status })
 
   const save = useMutation({
     mutationFn: () =>
       api.put(`/admin/users/${user.id}`, {
         ...values,
         phone: values.phone || null,
-        password: values.password || null,
         municipality_id: user.municipality?.id ?? null,
         barangay_id: user.barangay?.id ?? null,
       }),
@@ -213,7 +211,15 @@ function EditUserModal({ user, onClose, currentUserId }) {
       <div className="space-y-4">
         <FormError error={save.error?.status === 403 ? save.error : null} />
         <TextField label="Full name" required value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} error={errors('name')} />
-        <TextField label="Email" type="email" required value={values.email} onChange={(event) => setValues({ ...values, email: event.target.value })} error={errors('email')} />
+        <TextField
+          label="Email"
+          type="email"
+          required
+          value={values.email}
+          onChange={(event) => setValues({ ...values, email: event.target.value })}
+          error={errors('email')}
+          hint={values.email !== user.email ? 'The new address must confirm through a link, and the old one is told.' : undefined}
+        />
         <TextField label="Mobile number" type="tel" value={values.phone} onChange={(event) => setValues({ ...values, phone: event.target.value })} error={errors('phone')} />
         <SelectField
           label="Status"
@@ -227,9 +233,66 @@ function EditUserModal({ user, onClose, currentUserId }) {
           error={errors('status')}
           hint={user.id === currentUserId ? 'You cannot suspend your own account.' : undefined}
         />
-        <TextField label="Reset password" type="password" autoComplete="new-password" value={values.password} onChange={(event) => setValues({ ...values, password: event.target.value })} hint="Leave blank to keep the current password." error={errors('password')} />
+        <AccountAccess user={user} currentUserId={currentUserId} />
       </div>
     </Modal>
+  )
+}
+
+/**
+ * Help with signing in, without an administrator ever seeing or setting a
+ * password: resend the invitation, email a reset code, or reset two-factor
+ * for someone who lost their phone.
+ */
+function AccountAccess({ user, currentUserId }) {
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const [confirmReset, setConfirmReset] = useState(false)
+
+  const action = useMutation({
+    mutationFn: (path) => api.post(`/admin/users/${user.id}/${path}`),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      setConfirmReset(false)
+      toast.success(response.message)
+    },
+  })
+
+  return (
+    <section aria-label="Sign-in help" className="space-y-3 rounded-xl bg-canvas-raised p-3 ring-1 ring-line">
+      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+        Sign-in
+        {user.invitation_pending && <Badge tone="attention">Invitation pending</Badge>}
+        {user.two_factor_enabled && <Badge tone="success">Two-factor on</Badge>}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {user.invitation_pending ? (
+          <Button variant="secondary" size="sm" icon={Send} loading={action.isPending && action.variables === 'invitation'} onClick={() => action.mutate('invitation')}>
+            Resend invitation
+          </Button>
+        ) : (
+          <Button variant="secondary" size="sm" icon={KeyRound} loading={action.isPending && action.variables === 'password-reset'} onClick={() => action.mutate('password-reset')} disabled={user.status !== 'active'}>
+            Send password reset email
+          </Button>
+        )}
+        {user.two_factor_enabled && user.id !== currentUserId && (
+          <Button variant="danger-outline" size="sm" icon={ShieldOff} onClick={() => setConfirmReset(true)}>
+            Reset two-factor
+          </Button>
+        )}
+      </div>
+      {action.error && <FormError error={action.error} />}
+      <ConfirmDialog
+        open={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        onConfirm={() => action.mutate('two-factor/reset')}
+        loading={action.isPending && action.variables === 'two-factor/reset'}
+        tone="danger"
+        title={`Reset two-factor for ${user.name}?`}
+        message="Only do this after confirming who is asking, for example in person or by phone. They are signed out everywhere and set up two-factor again at their next sign-in."
+        confirmLabel="Reset two-factor"
+      />
+    </section>
   )
 }
 
@@ -399,7 +462,16 @@ export function UsersPage() {
                   ),
                 },
                 { key: 'municipality', header: 'Municipality', render: (row) => row.municipality?.name ?? '—' },
-                { key: 'status', header: 'Status', render: (row) => <Badge tone={row.status === 'active' ? 'success' : 'danger'}>{row.status === 'active' ? 'Active' : 'Suspended'}</Badge> },
+                {
+                  key: 'status',
+                  header: 'Status',
+                  render: (row) =>
+                    row.invitation_pending && row.status === 'active' ? (
+                      <Badge tone="attention">Invited</Badge>
+                    ) : (
+                      <Badge tone={row.status === 'active' ? 'success' : 'danger'}>{row.status === 'active' ? 'Active' : 'Suspended'}</Badge>
+                    ),
+                },
                 { key: 'login', header: 'Last sign-in', render: (row) => (row.last_login_at ? formatRelative(row.last_login_at) : 'Never') },
                 {
                   key: 'actions',

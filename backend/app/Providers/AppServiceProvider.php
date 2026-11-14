@@ -4,14 +4,19 @@ namespace App\Providers;
 
 use App\Models\Challenge;
 use App\Models\ConcernEvidence;
+use App\Models\EcoEvent;
 use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
 use App\Policies\V1\ChallengePolicy;
 use App\Policies\V1\ConcernEvidencePolicy;
+use App\Policies\V1\EcoEventPolicy;
 use App\Policies\V1\EnvironmentalConcernPolicy;
 use App\Policies\V1\UserPolicy;
+use App\Services\SignIn;
 use App\Services\SystemSettings;
+use App\Support\FrontendLinks;
+use App\Support\RateLimitKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -21,7 +26,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -59,31 +63,41 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
+        // The same rules in every environment; see config/auth.php.
+        Password::defaults(function (): Password {
+            $rule = Password::min((int) config('auth.password_policy.min_length'))
+                ->max((int) config('auth.password_policy.max_length'))
                 ->letters()
+                ->mixedCase()
                 ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+                ->symbols();
+
+            return config('auth.password_policy.breach_check') ? $rule->uncompromised() : $rule;
+        });
     }
 
     protected function configureRateLimiting(): void
     {
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(
-            Str::transliterate(Str::lower($request->string('email')->toString()).'|'.$request->ip()),
-        ));
+        // Per address and device, plus a ceiling per device across addresses
+        // (credential stuffing). Repeated failures for one address are
+        // handled in SessionController, whichever devices they come from.
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by('pair:'.RateLimitKey::email($request).'|'.$request->ip()),
+            Limit::perMinute(20)->by('ip:'.$request->ip()),
+        ]);
 
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
         // Limited per address too, whether or not an account uses it, so
         // nobody can flood an inbox and the limit reveals nothing.
-        RateLimiter::for('password-reset', fn (Request $request) => [
+        RateLimiter::for('password-reset-send', fn (Request $request) => [
             Limit::perMinute(5)->by('ip:'.$request->ip()),
-            Limit::perHour(5)->by('email:'.Str::transliterate(Str::lower($request->string('email')->toString()))),
+            Limit::perHour(5)->by('email:'.RateLimitKey::email($request)),
         ]);
+
+        // Separate from sending, so asking for codes never uses up guesses
+        // (or the reverse). Each code also allows only five guesses.
+        RateLimiter::for('password-reset-verify', fn (Request $request) => Limit::perMinute(10)->by('ip:'.$request->ip()));
 
         RateLimiter::for('verification', fn (Request $request) => [
             Limit::perMinute(1)->by('minute:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
@@ -93,6 +107,30 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verification-link', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         RateLimiter::for('oauth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // Confirmation links for a new email address: room to fix a typo, not to spam.
+        RateLimiter::for('email-change', fn (Request $request) => [
+            Limit::perMinute(3)->by('minute:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
+            Limit::perHour(10)->by('hour:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
+        ]);
+
+        // Invitations and password reset emails sent by administrators:
+        // per administrator, and per recipient so no inbox gets flooded.
+        RateLimiter::for('account-email', function (Request $request) {
+            $target = $request->route('user');
+            $targetKey = $target instanceof User ? $target->getKey() : (is_scalar($target) ? $target : 'none');
+
+            return [
+                Limit::perMinute(10)->by('actor:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
+                Limit::perHour(5)->by('target:'.$targetKey),
+            ];
+        });
+
+        // Authenticator codes after the password step, per waiting sign-in.
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by('2fa:'.(SignIn::pendingId($request) ?? $request->ip())));
+
+        // Password guesses while confirming a sensitive action.
+        RateLimiter::for('confirm', fn (Request $request) => Limit::perMinute(5)->by('confirm:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
         RateLimiter::for('reports', fn (Request $request) => Limit::perHour(10)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
 
@@ -113,6 +151,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Challenge::class, ChallengePolicy::class);
         Gate::policy(ConcernEvidence::class, ConcernEvidencePolicy::class);
+        Gate::policy(EcoEvent::class, EcoEventPolicy::class);
         Gate::policy(EnvironmentalConcern::class, EnvironmentalConcernPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
 
@@ -132,14 +171,12 @@ class AppServiceProvider extends ServiceProvider
             $id = $user->getKey();
             $hash = sha1($user->getEmailForVerification());
 
-            $signed = URL::temporarySignedRoute(
+            return FrontendLinks::signed(
                 'api.auth.verification.verify',
-                now()->addMinutes((int) config('auth.verification.expire', 1440)),
                 ['id' => $id, 'hash' => $hash],
-                absolute: false,
+                (int) config('auth.verification.expire', 1440),
+                "/verify-email/{$id}/{$hash}",
             );
-
-            return $this->frontendUrl("/verify-email/{$id}/{$hash}?".parse_url($signed, PHP_URL_QUERY));
         });
 
         // The email carries the platform's name, not the framework's defaults.
@@ -154,10 +191,5 @@ class AppServiceProvider extends ServiceProvider
                 ->action('Confirm email address', $url)
                 ->line("The link works for {$hours} hours. If you did not create an account, you can ignore this email.");
         });
-    }
-
-    private function frontendUrl(string $path): string
-    {
-        return rtrim((string) config('ecomap.frontend_url'), '/').$path;
     }
 }

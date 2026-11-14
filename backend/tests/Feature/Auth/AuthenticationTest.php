@@ -14,8 +14,8 @@ describe('register', function () {
         $response = $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
             'name' => 'Ana Reyes',
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => $municipality->id,
             'barangay_id' => $barangay->id,
         ]);
@@ -38,8 +38,8 @@ describe('register', function () {
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
             'name' => 'Mallory',
             'email' => 'mallory@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => $municipality->id,
             'roles' => ['system_admin'],
             'status' => 'active',
@@ -56,8 +56,8 @@ describe('register', function () {
         $this->postJson(route('api.auth.register'), [
             'name' => 'Ana Reyes',
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => $municipality->id,
             'barangay_id' => $foreignBarangay->id,
         ])->assertUnprocessable()
@@ -70,8 +70,8 @@ describe('register', function () {
         $this->postJson(route('api.auth.register'), [
             'name' => 'Ana Reyes',
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => $inactive->id,
         ])->assertUnprocessable()->assertJsonValidationErrors(['municipality_id']);
     });
@@ -86,8 +86,8 @@ describe('register', function () {
         $this->postJson(route('api.auth.register'), [
             'name' => 'Ana Reyes',
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => 999_999,
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['municipality_id' => 'Choose a municipality that is currently served by EcoMap.']);
@@ -100,8 +100,8 @@ describe('register', function () {
         $this->postJson(route('api.auth.register'), [
             'name' => 'Ana Reyes',
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => $municipality->id,
         ])->assertUnprocessable()->assertJsonValidationErrors(['email']);
 
@@ -114,14 +114,14 @@ describe('register', function () {
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
             'name' => 'Ana Reyes',
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => $municipality->id,
         ])->assertCreated()->assertJsonMissingPath('data.password');
 
         $stored = User::query()->where('email', 'ana@example.com')->value('password');
-        expect($stored)->not->toBe('secret-password')
-            ->and(Hash::check('secret-password', $stored))->toBeTrue();
+        expect($stored)->not->toBe('Secret!Passw0rd-2026')
+            ->and(Hash::check('Secret!Passw0rd-2026', $stored))->toBeTrue();
     });
 
     it('lets a new account sign in again with its municipality', function () {
@@ -129,15 +129,15 @@ describe('register', function () {
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.register'), [
             'name' => 'Ana Reyes',
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
+            'password_confirmation' => 'Secret!Passw0rd-2026',
             'municipality_id' => $municipality->id,
         ])->assertCreated();
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.logout'))->assertNoContent();
 
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.login'), [
             'email' => 'ana@example.com',
-            'password' => 'secret-password',
+            'password' => 'Secret!Passw0rd-2026',
         ])->assertOk()
             ->assertJsonPath('data.home', 'community')
             ->assertJsonPath('data.municipality.id', $municipality->id);

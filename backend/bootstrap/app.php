@@ -3,6 +3,7 @@
 use App\Exceptions\ApiExceptionHandler;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureFeatureEnabled;
+use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
             'feature' => EnsureFeatureEnabled::class,
+            'two-factor' => EnsureTwoFactorEnrolled::class,
             // Replaces Laravel's version, which redirects to a server page.
             'verified' => EnsureEmailIsVerified::class,
         ]);
