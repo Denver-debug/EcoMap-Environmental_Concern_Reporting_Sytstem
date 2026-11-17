@@ -93,8 +93,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # vendor/ is ignored in the source tree but must ship in the release.
           git add -A --force
-          git commit -m "Release ${GITHUB_SHA::7}"
-          git push "$REMOTE" HEAD:deploy
+          # A re-run of the same commit has nothing new to commit.
+          if git diff --cached --quiet; then
+            echo "deploy branch already holds this release"
+          else
+            git commit -m "Release ${GITHUB_SHA::7}"
+            git push "$REMOTE" HEAD:deploy
+          fi
 
       # Hostinger's own Git deployment is unavailable while managing clients,
       # so upload the release over FTP instead. Runs only once the FTP_SERVER,
