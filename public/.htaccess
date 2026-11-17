@@ -21,6 +21,9 @@ DirectoryIndex index.html index.php
     # Laravel
     RewriteRule ^(api|sanctum|oauth|up)(/.*)?$ index.php [L]
 
+    # Static privacy policy at /privacy (linked from Google's consent screen)
+    RewriteRule ^privacy/?$ privacy.html [L]
+
     # Built assets, API docs, favicons
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
