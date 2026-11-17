@@ -1,43 +1,31 @@
 <?php
 
 use App\Enums\RoleSlug;
+use App\Exceptions\GoogleSignInRefused;
 use App\Models\User;
+use App\Services\FirebaseTokens;
 use Illuminate\Support\Facades\DB;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\InvalidStateException;
-use Laravel\Socialite\Two\User as SocialiteUser;
-
-beforeEach(function () {
-    config([
-        'services.google.client_id' => 'test-client',
-        'services.google.client_secret' => 'test-secret',
-        'ecomap.frontend_url' => 'http://localhost:5173',
-    ]);
-});
+use Illuminate\Testing\TestResponse;
 
 /**
- * Makes Google's callback report this account.
+ * Posts a Firebase ID token the way the sign-in page does.
+ *
+ * @param  array<string, mixed>  $body
  */
-function googleReturns(string $email, bool $verified = true, string $id = 'google-123'): void
+function signInWithGoogle(array $body = []): TestResponse
 {
-    $user = (new SocialiteUser)->setRaw(['sub' => $id, 'email' => $email, 'email_verified' => $verified])->map([
-        'id' => $id,
-        'name' => 'Ana Reyes',
-        'email' => $email,
-        'avatar' => 'https://lh3.googleusercontent.com/a/photo',
-    ]);
-
-    Socialite::shouldReceive('driver->user')->andReturn($user);
+    return test()->withHeaders(spaHeaders())->postJson(route('api.auth.google'), ['id_token' => 'firebase-id-token', ...$body]);
 }
 
 it('creates a verified community account without a password and asks for a municipality', function () {
     googleReturns('ana@example.com');
 
-    $this->get(route('oauth.google.callback', ['state' => 'x', 'code' => 'y']))
-        ->assertRedirect('http://localhost:5173/welcome');
+    signInWithGoogle()->assertOk()->assertExactJson(['redirect' => '/welcome']);
 
     $user = User::query()->where('email', 'ana@example.com')->sole();
     expect($user->google_id)->toBe('google-123')
+        ->and($user->name)->toBe('Ana Reyes')
+        ->and($user->avatar_url)->toBe('https://lh3.googleusercontent.com/a/photo')
         ->and($user->password)->toBeNull()
         ->and($user->hasVerifiedEmail())->toBeTrue()
         ->and($user->hasRole(RoleSlug::Community))->toBeTrue()
@@ -45,21 +33,23 @@ it('creates a verified community account without a password and asks for a munic
     $this->assertAuthenticatedAs($user, 'web');
 });
 
-it('signs in an account that already has a municipality', function () {
+it('signs in an account that already has a municipality and keeps a local return path', function () {
     ['municipality' => $municipality] = createTenant();
     $user = User::factory()->community($municipality)->create(['google_id' => 'google-123']);
     googleReturns($user->email);
 
-    $this->get(route('oauth.google.callback'))->assertRedirect('http://localhost:5173/');
-
+    signInWithGoogle()->assertExactJson(['redirect' => '/']);
     $this->assertAuthenticatedAs($user, 'web');
+
+    signInWithGoogle(['redirect' => '/app/reports'])->assertExactJson(['redirect' => '/app/reports']);
+    signInWithGoogle(['redirect' => '//evil.example/steal'])->assertExactJson(['redirect' => '/']);
 });
 
 it('links Google to an existing account with the same verified address', function () {
     $user = User::factory()->create(['email' => 'ana@example.com']);
     googleReturns('ANA@example.com');
 
-    $this->get(route('oauth.google.callback'))->assertRedirect();
+    signInWithGoogle()->assertOk();
 
     $user->refresh();
     expect($user->google_id)->toBe('google-123')
@@ -73,7 +63,7 @@ it('removes the password and sessions of an unverified account it takes over', f
     config(['session.driver' => 'database']);
     googleReturns('ana@example.com');
 
-    $this->get(route('oauth.google.callback'))->assertRedirect();
+    signInWithGoogle()->assertOk();
 
     $squatter->refresh();
     expect($squatter->password)->toBeNull()
@@ -86,8 +76,7 @@ it('refuses an address Google has not verified', function () {
     User::factory()->create(['email' => 'ana@example.com']);
     googleReturns('ana@example.com', verified: false);
 
-    $this->get(route('oauth.google.callback'))
-        ->assertRedirect('http://localhost:5173/login?error=google_email_unverified');
+    signInWithGoogle()->assertExactJson(['redirect' => '/login?error=google_email_unverified']);
 
     expect(User::query()->where('email', 'ana@example.com')->sole()->google_id)->toBeNull();
     $this->assertGuest('web');
@@ -97,31 +86,44 @@ it('refuses suspended accounts', function () {
     $user = User::factory()->suspended()->create(['google_id' => 'google-123']);
     googleReturns($user->email);
 
-    $this->get(route('oauth.google.callback'))
-        ->assertRedirect('http://localhost:5173/login?error=account_suspended');
+    signInWithGoogle()->assertExactJson(['redirect' => '/login?error=account_suspended']);
 
     $this->assertGuest('web');
 });
 
-it('returns to sign-in when Google reports a problem', function () {
-    Socialite::shouldReceive('driver->user')->andThrow(new InvalidStateException);
+it('returns to sign-in when the token is not a valid Google sign-in', function () {
+    config(['services.firebase.api_key' => 'test-api-key', 'services.firebase.project_id' => 'ecomap-test']);
+    $this->mock(FirebaseTokens::class)->shouldReceive('verify')->andThrow(new GoogleSignInRefused('google_failed'));
 
-    $this->get(route('oauth.google.callback'))->assertRedirect('http://localhost:5173/login?error=google_failed');
-    $this->get(route('oauth.google.callback', ['error' => 'access_denied']))->assertRedirect('http://localhost:5173/login?error=google_cancelled');
+    signInWithGoogle()->assertExactJson(['redirect' => '/login?error=google_failed']);
+    $this->assertGuest('web');
 });
 
-it('is unavailable until Google credentials are configured', function () {
-    config(['services.google.client_id' => null]);
+it('requires the token', function () {
+    googleReturns('ana@example.com');
 
-    $this->get(route('oauth.google.redirect'))->assertRedirect('http://localhost:5173/login?error=google_unavailable');
-    $this->getJson(route('api.settings.public'))->assertOk()->assertJsonPath('data.auth.google', false);
+    $this->withHeaders(spaHeaders())->postJson(route('api.auth.google'), ['intent' => 'sideways'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['id_token', 'intent']);
 });
 
-it('sends the browser to Google and keeps only a local return path', function () {
-    $this->get(route('oauth.google.redirect', ['redirect' => '//evil.example/steal']))
-        ->assertRedirectContains('accounts.google.com')
-        ->assertSessionMissing('oauth.intended');
+it('is unavailable until Firebase is configured', function () {
+    config(['services.firebase.api_key' => null, 'services.firebase.project_id' => null]);
 
-    $this->get(route('oauth.google.redirect', ['redirect' => '/app/reports']))
-        ->assertSessionHas('oauth.intended', '/app/reports');
+    signInWithGoogle()->assertExactJson(['redirect' => '/login?error=google_unavailable']);
+    $this->getJson(route('api.settings.public'))->assertOk()
+        ->assertJsonPath('data.auth.google', false)
+        ->assertJsonPath('data.auth.firebase', null);
+});
+
+it('gives the browser the public Firebase configuration', function () {
+    config(['services.firebase.api_key' => 'test-api-key', 'services.firebase.project_id' => 'ecomap-test', 'services.firebase.auth_domain' => null]);
+
+    $this->getJson(route('api.settings.public'))->assertOk()
+        ->assertJsonPath('data.auth.google', true)
+        ->assertJsonPath('data.auth.firebase', [
+            'api_key' => 'test-api-key',
+            'auth_domain' => 'ecomap-test.firebaseapp.com',
+            'project_id' => 'ecomap-test',
+        ]);
 });

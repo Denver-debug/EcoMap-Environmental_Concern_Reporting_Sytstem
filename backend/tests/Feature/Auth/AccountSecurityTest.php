@@ -3,6 +3,7 @@
 use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -171,9 +172,17 @@ describe('password policy', function () {
 
 describe('Google sign-in', function () {
     it('remembers the device only when the user asked to', function () {
-        config(['services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret']);
+        ['municipality' => $municipality] = createTenant();
+        User::factory()->community($municipality)->create(['email' => 'ana@example.com', 'google_id' => 'google-123']);
+        googleReturns('ana@example.com');
+        $recaller = Auth::guard('web')->getRecallerName();
 
-        $this->get(route('oauth.google.redirect'))->assertSessionHas('oauth.remember', false);
-        $this->get(route('oauth.google.redirect', ['remember' => 1]))->assertSessionHas('oauth.remember', true);
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.google'), ['id_token' => 'firebase-id-token'])
+            ->assertOk()->assertCookieMissing($recaller);
+
+        Auth::guard('web')->logout();
+
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.google'), ['id_token' => 'firebase-id-token', 'remember' => true])
+            ->assertOk()->assertCookie($recaller);
     });
 });

@@ -129,6 +129,8 @@ class SystemSettings
         // password rules, so forms can explain them before submitting.
         $public['auth'] = [
             'google' => GoogleAccounts::configured(),
+            // Firebase web configuration for the Google popup (public values); null while off.
+            'firebase' => FirebaseTokens::webConfig(),
             // Cloudflare Turnstile site key (public); null while the check is off.
             'captcha' => Turnstile::siteKey(),
             'password' => [

@@ -33,7 +33,7 @@ class ConfirmationController extends ApiController
 
     /**
      * Confirm it is you with your password. Accounts without a password
-     * confirm by signing in with Google again (/oauth/google/redirect?intent=confirm).
+     * confirm by signing in with Google again (POST /auth/google with intent=confirm).
      */
     public function store(ConfirmIdentityRequest $request, RecentAuthentication $confirmation, ActivityLogger $activity): JsonResponse
     {

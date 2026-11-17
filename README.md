@@ -196,6 +196,7 @@ Backend settings live in `backend/.env` (see `.env.example`) and `backend/config
 | `AUTH_PASSWORD_TIMEOUT` | `900` | Seconds a sign-in or "confirm it is you" counts as recent for sensitive actions: changing the email address, two-factor, linked Google sign-in, signed-in devices, accounts, roles, and platform settings |
 | `AUTH_REMEMBER_MINUTES` | `43200` | How long "Keep me signed in" lasts (30 days). The option is off by default |
 | `AUTH_INVITATION_EXPIRE` | `4320` | Minutes an invitation link works (3 days). Administrators create accounts without passwords; the person chooses one from the invitation email |
+| `FIREBASE_API_KEY` / `FIREBASE_PROJECT_ID` (`FIREBASE_AUTH_DOMAIN`) | (none) | "Continue with Google" through [Firebase Authentication](https://firebase.google.com/docs/auth/web/google-signin): enable the Google provider and add your domain under Authentication → Settings → Authorized domains. The values are public; the API verifies each Firebase ID token's signature, project, and expiry. Hidden until both are set |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | (none) | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) "are you human" check on registration, forgot password, and sign-in after 5 failures for one address. Off until both are set |
 | `config/auth.php` → `login_failures` | 5 / 20 / 15 | After 5 failed sign-ins for one address (from any device) Turnstile is required; after 20 that address is locked for 15 minutes |
 

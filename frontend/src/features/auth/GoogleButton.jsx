@@ -1,7 +1,9 @@
 import clsx from 'clsx'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useSettings } from '../../hooks/useSettings'
-import { oauthUrl } from '../../lib/api'
+import { authErrorMessage } from '../../lib/authMessages'
+import { continueWithGoogle, GoogleSignInError } from '../../lib/googleSignIn'
 import { isLocalPath } from '../../lib/routes'
 
 export function GoogleMark({ className }) {
@@ -28,15 +30,18 @@ function Divider() {
 }
 
 /**
- * An "or" divider, then "Continue with Google", for the foot of a form. A
- * plain link: the browser leaves for Google and comes back through the
- * API, which signs the user in. Until the server has Google credentials it
- * is hidden; in development it shows, switched off, with what to configure.
- * `remember` carries the sign-in form's "Keep me signed in" choice.
+ * An "or" divider, then "Continue with Google", for the foot of a form.
+ * Google's account chooser opens in a popup (Firebase Authentication); the
+ * API then signs the user in and the browser moves on. Until the server
+ * has a Firebase project it is hidden; in development it shows, switched
+ * off, with what to configure. `remember` carries the sign-in form's "Keep
+ * me signed in" choice.
  */
 export function GoogleButton({ label = 'Continue with Google', className, remember = false }) {
   const { auth } = useSettings()
   const [searchParams] = useSearchParams()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
 
   if (!auth?.google) {
     if (!import.meta.env.DEV) return null
@@ -49,29 +54,48 @@ export function GoogleButton({ label = 'Continue with Google', className, rememb
           {label}
         </button>
         <p id="google-setup" className="mt-1.5 text-xs leading-5 text-muted">
-          Development: Google sign-in is not set up yet. Add <code className="font-mono">GOOGLE_CLIENT_ID</code> and{' '}
-          <code className="font-mono">GOOGLE_CLIENT_SECRET</code> to <code className="font-mono">backend/.env</code>, then restart the API.
+          Development: Google sign-in is not set up yet. Add <code className="font-mono">FIREBASE_API_KEY</code> and{' '}
+          <code className="font-mono">FIREBASE_PROJECT_ID</code> to <code className="font-mono">backend/.env</code>, then restart the API.
         </p>
       </div>
     )
   }
 
-  const redirect = searchParams.get('redirect')
-  const params = { ...(isLocalPath(redirect) ? { redirect } : {}), ...(remember ? { remember: 1 } : {}) }
+  async function signIn() {
+    const redirect = searchParams.get('redirect')
+    setBusy(true)
+    setError(null)
+    try {
+      const left = await continueWithGoogle(auth.firebase, { redirect: isLocalPath(redirect) ? redirect : undefined, remember })
+      if (!left) setBusy(false)
+    } catch (caught) {
+      setError(caught instanceof GoogleSignInError ? authErrorMessage(caught.code) : caught.message)
+      setBusy(false)
+    }
+  }
 
   return (
     <div className={className}>
       <Divider />
-      <a
-        href={oauthUrl('google', params)}
+      <button
+        type="button"
+        onClick={signIn}
+        disabled={busy}
+        aria-busy={busy}
+        aria-describedby={error ? 'google-error' : undefined}
         className={clsx(
           BUTTON,
-          'transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-px hover:border-brand-300 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-brand-300 focus-visible:outline-none',
+          'transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-px hover:border-brand-300 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-brand-300 focus-visible:outline-none disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0',
         )}
       >
         <GoogleMark className="size-5" />
         {label}
-      </a>
+      </button>
+      {error && (
+        <p id="google-error" role="alert" className="mt-1.5 text-xs leading-5 text-danger-700">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

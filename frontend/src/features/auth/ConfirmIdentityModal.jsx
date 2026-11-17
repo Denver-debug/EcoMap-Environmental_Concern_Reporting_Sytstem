@@ -5,7 +5,10 @@ import { Notice } from '../../components/ui/feedback'
 import { Modal } from '../../components/ui/Modal'
 import { PasswordField, TextField } from '../../components/ui/inputs'
 import { useAuth } from '../../hooks/useAuth'
-import { api, oauthUrl } from '../../lib/api'
+import { useSettings } from '../../hooks/useSettings'
+import { api } from '../../lib/api'
+import { accountReturnMessage } from '../../lib/authMessages'
+import { continueWithGoogle, GoogleSignInError } from '../../lib/googleSignIn'
 import { GoogleMark } from './GoogleButton'
 
 /**
@@ -15,6 +18,7 @@ import { GoogleMark } from './GoogleButton'
  */
 export function ConfirmIdentityModal({ onConfirmed, onCancel }) {
   const { user } = useAuth()
+  const { auth } = useSettings()
   const formId = useId()
   const inputRef = useRef(null)
   const hasPassword = user?.has_password !== false
@@ -49,9 +53,17 @@ export function ConfirmIdentityModal({ onConfirmed, onCancel }) {
     setError(null)
   }
 
-  // Leaves the page; Google sends the browser back here with ?confirmed=1.
-  function confirmWithGoogle() {
-    window.location.assign(oauthUrl('google', { intent: 'confirm', redirect: window.location.pathname + window.location.search }))
+  // Google's popup, then the browser reloads this page with ?confirmed=1.
+  async function confirmWithGoogle() {
+    setSubmitting(true)
+    setError(null)
+    try {
+      const left = await continueWithGoogle(auth?.firebase, { intent: 'confirm', redirect: window.location.pathname + window.location.search })
+      if (!left) setSubmitting(false)
+    } catch (caught) {
+      setError(caught instanceof GoogleSignInError ? { message: accountReturnMessage(caught.code) } : caught)
+      setSubmitting(false)
+    }
   }
 
   const fieldError = error?.field?.(mode === 'code' ? 'code' : 'password')
@@ -73,7 +85,7 @@ export function ConfirmIdentityModal({ onConfirmed, onCancel }) {
             Cancel
           </Button>
           {mode === 'google' ? (
-            <Button onClick={confirmWithGoogle}>
+            <Button onClick={confirmWithGoogle} loading={submitting}>
               <GoogleMark className="size-5" />
               Continue with Google
             </Button>
@@ -85,6 +97,7 @@ export function ConfirmIdentityModal({ onConfirmed, onCancel }) {
         </>
       }
     >
+      {mode === 'google' && error && <Notice tone="danger">{error.message}</Notice>}
       {mode !== 'google' && (
         <form id={formId} onSubmit={handleSubmit} className="space-y-3.5" noValidate>
           {error && !fieldError && <Notice tone="danger">{error.message}</Notice>}
