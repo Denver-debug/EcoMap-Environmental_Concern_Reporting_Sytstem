@@ -133,14 +133,54 @@
       </ul>
 
       <h2>4. Google user data</h2>
+      <p>This section describes exactly how EcoMap handles information it receives when you use "Continue with Google".</p>
+
+      <h3>Data accessed</h3>
       <p>
-        EcoMap uses information received from Google only to sign you in, to link Google Sign-In to your EcoMap account, and to show your
-        name and profile picture in your account. EcoMap's use and transfer of information received from Google APIs adheres to the
+        With your consent, EcoMap requests only the <code>openid</code>, <code>email</code>, and <code>profile</code> scopes. From these,
+        EcoMap receives your <strong>Google account ID, name, email address, whether Google has verified that email address, and
+        profile picture URL</strong>. EcoMap does not request or receive any other Google data, such as Gmail, Contacts, Calendar, or Drive.
+      </p>
+
+      <h3>Data usage</h3>
+      <ul>
+        <li>The <strong>Google account ID</strong> identifies you when you sign in with Google and links Google Sign-In to your EcoMap account.</li>
+        <li>The <strong>email address</strong> and its verification status find or create your EcoMap account and send you account and report notifications.</li>
+        <li>The <strong>name</strong> and <strong>profile picture</strong> are shown with your EcoMap account; your name is also visible to the MENRO staff who handle your reports.</li>
+      </ul>
+      <p>
+        Google user data is used only to provide these user-facing features. It is not used for advertising, it is not sold, and it is not
+        used to build profiles, for market research, or to train any AI or machine-learning model.
+      </p>
+
+      <h3>Data sharing</h3>
+      <p>
+        EcoMap does not sell or share Google user data with third parties. It is visible only as described in section 3 (MENRO staff
+        handling your reports and EcoMap system administrators), and is processed by our hosting provider, Hostinger, only to store it.
+        We would disclose it otherwise only if required by law.
+      </p>
+
+      <h3>Data storage and protection</h3>
+      <p>
+        Google user data is stored in EcoMap's database on servers operated by Hostinger. It is sent only over encrypted HTTPS
+        connections, the database is not publicly accessible, and access within EcoMap is limited by role and municipality. EcoMap does
+        not store your Google password or any Google access or refresh tokens: Google's sign-in response is used once to identify you
+        and is then discarded.
+      </p>
+
+      <h3>Data retention and deletion</h3>
+      <p>
+        Google user data is kept while your EcoMap account exists. You can unlink Google in your EcoMap account settings, which removes
+        the stored Google account ID, and you can revoke EcoMap's access at any time from your
+        <a href="https://myaccount.google.com/connections">Google Account</a>. To delete your account and all Google user data, email
+        <a href="mailto:denverdelacruz1015@gmail.com">denverdelacruz1015@gmail.com</a>; we complete deletion requests within 30 days.
+      </p>
+
+      <h3>Limited Use</h3>
+      <p>
+        EcoMap's use and transfer of information received from Google APIs adheres to the
         <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the
-        Limited Use requirements. We do not transfer Google user data to others except as needed to provide this service, to comply
-        with the law, or to protect security, and we never use it for advertising. You can unlink Google from your account in your
-        account settings, or remove EcoMap's access at any time from your
-        <a href="https://myaccount.google.com/connections">Google Account</a>.
+        Limited Use requirements.
       </p>
 
       <h2>5. Service providers</h2>
