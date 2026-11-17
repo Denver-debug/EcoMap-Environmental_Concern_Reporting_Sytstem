@@ -51,7 +51,11 @@ jobs:
 
       - name: Install production dependencies
         working-directory: backend
-        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+        # config/scribe.php needs Scribe's classes, and Scribe is a dev
+        # package; the generated docs in public/docs ship as static files.
+        run: |
+          rm config/scribe.php
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
       - name: Fetch the deploy branch
         env:
