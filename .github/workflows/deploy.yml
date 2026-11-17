@@ -1,8 +1,8 @@
 name: deploy
 
 # Builds a ready-to-run release (Composer vendor/, built React app, Hostinger
-# .htaccess files) and commits it to the `deploy` branch. Hostinger's Git
-# deployment pulls that branch into public_html; deploy/hostinger/deploy.sh,
+# .htaccess files), commits it to the `deploy` branch and, when FTP secrets
+# are set, uploads it to Hostinger's public_html. deploy/hostinger/deploy.sh,
 # run by cron, then migrates and caches.
 
 on:
@@ -21,6 +21,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
 
     steps:
       - name: Checkout code
@@ -93,3 +95,33 @@ jobs:
           git add -A --force
           git commit -m "Release ${GITHUB_SHA::7}"
           git push "$REMOTE" HEAD:deploy
+
+      # Hostinger's own Git deployment is unavailable while managing clients,
+      # so upload the release over FTP instead. Runs only once the FTP_SERVER,
+      # FTP_USERNAME and FTP_PASSWORD secrets exist. Only changed files are
+      # sent; .env and uploads on the server are never touched.
+      - name: Upload release over FTP
+        if: env.FTP_SERVER != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          security: loose
+          local-dir: ./release/
+          server-dir: ./
+          timeout: 600000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            REVISION
+
+      # REVISION goes last: deploy.sh (cron) migrates only after it changes,
+      # so it never runs against a half-uploaded release.
+      - name: Mark release complete
+        if: env.FTP_SERVER != ''
+        env:
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: curl --silent --show-error --ssl --insecure --user "$FTP_USERNAME:$FTP_PASSWORD" -T release/REVISION "ftp://$FTP_SERVER/REVISION"
