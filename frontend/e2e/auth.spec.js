@@ -248,11 +248,11 @@ test.describe('email verification', () => {
 })
 
 test.describe('Google sign-in', () => {
-  test('the button appears once Google is configured and keeps the return path', async ({ page }) => {
-    await overrideSettings(page, { auth: { google: true } })
+  test('the button appears once Google is configured', async ({ page }) => {
+    await overrideSettings(page, { auth: { google: true, firebase: { api_key: 'test', auth_domain: 'ecomap-test.firebaseapp.com', project_id: 'ecomap-test' } } })
     await page.goto('/login?redirect=%2Fapp%2Fmap')
 
-    await expect(page.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', '/oauth/google/redirect?redirect=%2Fapp%2Fmap')
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
   })
 
   test('in development, an unconfigured Google button says what to set up', async ({ page }) => {

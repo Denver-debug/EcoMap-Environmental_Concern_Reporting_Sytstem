@@ -5,16 +5,11 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\RecentAuthentication;
 use Illuminate\Testing\TestResponse;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
 use Tests\TestCase;
 
 beforeEach(function () {
     config([
         'auth.require_recent_confirmation' => true,
-        'services.google.client_id' => 'test-client',
-        'services.google.client_secret' => 'test-secret',
-        'ecomap.frontend_url' => 'http://localhost:5173',
     ]);
 });
 
@@ -42,12 +37,17 @@ function signedInSession(User $user, string $password = 'password'): Closure
     };
 }
 
-function googleUser(string $id, string $email = 'ana@gmail.com'): void
+/**
+ * Posts a Firebase ID token for a signed-in user, as the confirmation
+ * dialog (intent=confirm) and account settings (intent=link) do.
+ */
+function googleIntent(string $intent, string $redirect): TestResponse
 {
-    $user = (new SocialiteUser)->setRaw(['sub' => $id, 'email' => $email, 'email_verified' => true])
-        ->map(['id' => $id, 'name' => 'Ana Reyes', 'email' => $email, 'avatar' => null]);
-
-    Socialite::shouldReceive('driver->user')->andReturn($user);
+    return test()->withHeaders(spaHeaders())->postJson(route('api.auth.google'), [
+        'id_token' => 'firebase-id-token',
+        'intent' => $intent,
+        'redirect' => $redirect,
+    ]);
 }
 
 function grantStaffRole(Closure $request, User $target): TestResponse
@@ -140,23 +140,23 @@ describe('sensitive actions', function () {
 describe('confirming with Google', function () {
     it('confirms the session when the linked Google account signs in', function () {
         $user = User::factory()->create(['password' => null, 'google_id' => 'google-1']);
-        googleUser('google-1');
+        googleReturns('ana@gmail.com', id: 'google-1');
 
-        $this->actingAs($user)
-            ->withSession(['oauth.intent' => 'confirm', 'oauth.intended' => '/app/profile'])
-            ->get(route('oauth.google.callback', ['state' => 'x', 'code' => 'y']))
-            ->assertRedirect('http://localhost:5173/app/profile?confirmed=1')
+        $this->actingAs($user)->withSession([]);
+
+        googleIntent('confirm', '/app/profile')
+            ->assertExactJson(['redirect' => '/app/profile?confirmed=1'])
             ->assertSessionHas(RecentAuthentication::SESSION_KEY);
     });
 
     it('refuses a different Google account and never creates or switches accounts', function () {
         $user = User::factory()->create(['password' => null, 'google_id' => 'google-1']);
-        googleUser('google-2', 'someone@gmail.com');
+        googleReturns('someone@gmail.com', id: 'google-2');
 
-        $this->actingAs($user)
-            ->withSession(['oauth.intent' => 'confirm', 'oauth.intended' => '/app/profile'])
-            ->get(route('oauth.google.callback'))
-            ->assertRedirect('http://localhost:5173/app/profile?error=google_mismatch')
+        $this->actingAs($user)->withSession([]);
+
+        googleIntent('confirm', '/app/profile')
+            ->assertExactJson(['redirect' => '/app/profile?error=google_mismatch'])
             ->assertSessionMissing(RecentAuthentication::SESSION_KEY);
 
         expect(User::query()->where('email', 'someone@gmail.com')->exists())->toBeFalse();
@@ -164,48 +164,42 @@ describe('confirming with Google', function () {
     });
 
     it('sends guests to sign in instead', function () {
-        $this->get(route('oauth.google.redirect', ['intent' => 'confirm']))->assertRedirect('http://localhost:5173/login');
+        googleReturns('ana@gmail.com', id: 'google-1');
+
+        googleIntent('confirm', '/app/profile')->assertExactJson(['redirect' => '/login']);
+        $this->assertGuest('web');
     });
 });
 
 describe('linking Google', function () {
-    it('needs a recent confirmation before leaving for Google', function () {
+    it('needs a recent confirmation', function () {
         $user = User::factory()->create();
+        googleReturns('ana@gmail.com', id: 'google-1');
 
-        $this->actingAs($user)
-            ->withSession([RecentAuthentication::SESSION_KEY => time() - 1000])
-            ->get(route('oauth.google.redirect', ['intent' => 'link', 'redirect' => '/menro/account']))
-            ->assertRedirect('http://localhost:5173/menro/account?error=confirm_first');
+        $this->actingAs($user)->withSession([RecentAuthentication::SESSION_KEY => time() - 1000]);
 
-        $this->actingAs($user)
-            ->withSession([RecentAuthentication::SESSION_KEY => time()])
-            ->get(route('oauth.google.redirect', ['intent' => 'link', 'redirect' => '/menro/account']))
-            ->assertRedirectContains('accounts.google.com')
-            ->assertSessionHas('oauth.intent', 'link');
+        googleIntent('link', '/menro/account')->assertExactJson(['redirect' => '/menro/account?error=confirm_first']);
+        expect($user->fresh()->google_id)->toBeNull();
     });
 
     it('links a Google account even when its address differs', function () {
         $user = User::factory()->create(['email' => 'ana@lgu.gov.ph']);
-        googleUser('google-1', 'ana@gmail.com');
+        googleReturns('ana@gmail.com', id: 'google-1');
 
-        $this->actingAs($user)
-            ->withSession(['oauth.intent' => 'link', 'oauth.intended' => '/menro/account'])
-            ->get(route('oauth.google.callback'))
-            ->assertRedirect('http://localhost:5173/menro/account?linked=google');
+        $this->actingAs($user)->withSession([RecentAuthentication::SESSION_KEY => time()]);
 
+        googleIntent('link', '/menro/account')->assertExactJson(['redirect' => '/menro/account?linked=google']);
         expect($user->fresh()->google_id)->toBe('google-1');
     });
 
     it('refuses a Google account that opens another account', function () {
         User::factory()->create(['google_id' => 'google-1']);
         $user = User::factory()->create();
-        googleUser('google-1');
+        googleReturns('ana@gmail.com', id: 'google-1');
 
-        $this->actingAs($user)
-            ->withSession(['oauth.intent' => 'link', 'oauth.intended' => '/app/profile'])
-            ->get(route('oauth.google.callback'))
-            ->assertRedirect('http://localhost:5173/app/profile?error=google_in_use');
+        $this->actingAs($user)->withSession([RecentAuthentication::SESSION_KEY => time()]);
 
+        googleIntent('link', '/app/profile')->assertExactJson(['redirect' => '/app/profile?error=google_in_use']);
         expect($user->fresh()->google_id)->toBeNull();
     });
 });

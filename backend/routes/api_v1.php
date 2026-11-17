@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\Auth\ConfirmationController;
 use App\Http\Controllers\Api\V1\Auth\CurrentUserController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
+use App\Http\Controllers\Api\V1\Auth\GoogleSignInController;
 use App\Http\Controllers\Api\V1\Auth\InvitationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
@@ -91,6 +92,7 @@ Route::prefix('auth')->name('api.auth.')->group(function () {
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:login')->name('login');
     Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth:sanctum')->name('logout');
     Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:two-factor')->name('two-factor.challenge');
+    Route::post('/google', GoogleSignInController::class)->middleware('throttle:oauth')->name('google');
 
     Route::post('/forgot-password', [PasswordResetController::class, 'sendCode'])->middleware('throttle:password-reset-send')->name('password.email');
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset-verify')->name('password.reset');

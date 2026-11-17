@@ -244,14 +244,6 @@ export function apiUrl(path, params) {
   return `${BASE_URL}${normalized}${buildQuery(params)}`
 }
 
-/**
- * Where to send the browser to sign in with a provider such as Google. A
- * full-page navigation, not a fetch: the provider's pages must take over.
- */
-export function oauthUrl(provider, params) {
-  return `${BASE_URL}/oauth/${provider}/redirect${buildQuery(params)}`
-}
-
 /** Convert a plain object into FormData, including file arrays. */
 export function toFormData(values) {
   const form = new FormData()

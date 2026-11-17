@@ -6,8 +6,6 @@ use App\Notifications\AccountSecurityNotice;
 use App\Services\TwoFactor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Support\SpaBrowser;
 
@@ -158,15 +156,13 @@ describe('signing in', function () {
     });
 
     it('asks Google sign-ins for the code too', function () {
-        config(['services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret', 'ecomap.frontend_url' => 'http://localhost:5173']);
         $user = User::factory()->create(['google_id' => 'google-1']);
         enableTwoFactorFor($user);
-        $google = (new SocialiteUser)->setRaw(['sub' => 'google-1', 'email' => $user->email, 'email_verified' => true])
-            ->map(['id' => 'google-1', 'name' => $user->name, 'email' => $user->email, 'avatar' => null]);
-        Socialite::shouldReceive('driver->user')->andReturn($google);
+        googleReturns($user->email, id: 'google-1');
 
-        $this->withSession(['oauth.intended' => '/app/reports'])->get(route('oauth.google.callback'))
-            ->assertRedirect('http://localhost:5173/two-factor-challenge?redirect=%2Fapp%2Freports')
+        $this->withHeaders(spaHeaders())
+            ->postJson(route('api.auth.google'), ['id_token' => 'firebase-id-token', 'redirect' => '/app/reports'])
+            ->assertExactJson(['redirect' => '/two-factor-challenge?redirect=%2Fapp%2Freports'])
             ->assertSessionHas('login.two_factor.via', 'google');
         $this->assertGuest('web');
     });

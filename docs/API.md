@@ -62,6 +62,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 |---|---|---|
 | POST | `/auth/register` | Create a community account and sign in. Body: `name`, `email`, `password`, `password_confirmation`, `municipality_id`, optional `barangay_id` (must belong to that municipality) and `phone`, and `captcha_token` when Turnstile is configured |
 | POST | `/auth/login` | Body: `email`, `password`, `remember`, and `captcha_token` after repeated failures. Suspended accounts are refused. Accounts with two-factor answer `{"data": {"two_factor": true}}` without signing in |
+| POST | `/auth/google` | "Continue with Google". Body: `id_token` (Firebase ID token from Google sign-in in the browser), `remember`, `redirect` (a local path), and for signed-in users `intent` (`confirm` or `link`). Answers `{"redirect": "/path"}` for the browser to open: the next step, the return path with `?confirmed=1` or `?linked=google`, or `?error=code` |
 | POST | `/auth/two-factor-challenge` | Finish a two-factor sign-in. Body: `code` (authenticator app) or `recovery_code` (each works once). The code step lasts 5 minutes and allows 5 tries |
 | POST | `/auth/logout` | End the session |
 | GET | `/auth/me` | Current user, roles with office and district scope, `abilities` (interface hints), `home` area, `staff_municipalities`, `analytics_municipalities`, `default_municipality_id`, and sign-in state: `email_verified`, `pending_email`, `has_password`, `google_linked`, `two_factor_enabled`, `two_factor_required` |
@@ -80,7 +81,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | POST | `/profile/two-factor/confirm` | Body: `code` from the app. Turns two-factor on and returns `recovery_codes` (shown once) |
 | DELETE | `/profile/two-factor` | Turn it off. Refused for staff while `ECOMAP_STAFF_TWO_FACTOR` is on. Needs a recent confirmation |
 | POST | `/profile/two-factor/recovery-codes` | New recovery codes; the old ones stop working. Needs a recent confirmation |
-| DELETE | `/profile/google` | Remove Google sign-in (only when the account has a password). Needs a recent confirmation. Linking is a browser redirect: `/oauth/google/redirect?intent=link` |
+| DELETE | `/profile/google` | Remove Google sign-in (only when the account has a password). Needs a recent confirmation. Linking signs in with Google in the browser (Firebase popup), then posts the ID token to `POST /auth/google` with `intent=link` |
 | GET | `/profile/sessions` | Signed-in devices: opaque `id`, `ip_address`, `user_agent`, `last_active_at`, `current`. `meta.manageable` is false unless sessions use the database driver |
 | DELETE | `/profile/sessions[/{id}]` | Sign out one other device, or every other device. Needs a recent confirmation |
 | PATCH | `/profile/appearance` | Body: `appearance` (`light`, `dark`, `system`, or `null` to follow the platform default). Returns the current user; `appearance` is also in `/auth/me` |

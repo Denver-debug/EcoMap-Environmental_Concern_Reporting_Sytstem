@@ -10,8 +10,6 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
 
 beforeEach(function () {
     Notification::fake();
@@ -204,13 +202,10 @@ describe('Google sign-in', function () {
     });
 
     it('tells the owner when sign-in links Google to their account', function () {
-        config(['services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret']);
         $user = User::factory()->create(['email' => 'ana@example.com']);
-        $google = (new SocialiteUser)->setRaw(['sub' => 'google-1', 'email' => 'ana@example.com', 'email_verified' => true])
-            ->map(['id' => 'google-1', 'name' => 'Ana', 'email' => 'ana@example.com', 'avatar' => null]);
-        Socialite::shouldReceive('driver->user')->andReturn($google);
+        googleReturns('ana@example.com', id: 'google-1');
 
-        $this->get(route('oauth.google.callback'))->assertRedirect();
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.google'), ['id_token' => 'firebase-id-token'])->assertOk();
 
         Notification::assertSentTo($user, AccountSecurityNotice::class, fn (AccountSecurityNotice $notice) => $notice->type === 'google_linked');
     });

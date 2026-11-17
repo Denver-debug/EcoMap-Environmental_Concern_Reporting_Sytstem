@@ -3,6 +3,8 @@
 use App\Models\Barangay;
 use App\Models\MenroOffice;
 use App\Models\Municipality;
+use App\Services\FirebaseTokens;
+use App\Support\GoogleIdentity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -77,4 +79,17 @@ function strongPassword(): string
 function spaHeaders(): array
 {
     return ['Referer' => 'http://localhost:5173/', 'Origin' => 'http://localhost:5173'];
+}
+
+/**
+ * Turns Google sign-in on and makes the next POST /auth/google report this
+ * Google account, as if Firebase had verified its ID token.
+ */
+function googleReturns(string $email, bool $verified = true, string $id = 'google-123', ?string $name = 'Ana Reyes'): void
+{
+    config(['services.firebase.api_key' => 'test-api-key', 'services.firebase.project_id' => 'ecomap-test']);
+
+    test()->mock(FirebaseTokens::class)
+        ->shouldReceive('verify')
+        ->andReturn(new GoogleIdentity($id, strtolower($email), $verified, $name, 'https://lh3.googleusercontent.com/a/photo'));
 }

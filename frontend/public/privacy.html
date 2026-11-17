@@ -90,7 +90,7 @@
 
       <h3>Information from Google Sign-In</h3>
       <p>
-        If you choose "Continue with Google", Google shares your <strong>name, email address, profile picture, and Google account
+        If you choose "Continue with Google", Google (through Firebase Authentication) shares your <strong>name, email address, profile picture, and Google account
         ID</strong> with EcoMap, and tells us whether Google has verified the email address. We request only the basic
         <code>openid</code>, <code>email</code>, and <code>profile</code> permissions. We do not access your Gmail, contacts, files, or
         any other Google data.
@@ -187,7 +187,7 @@
       <p>We rely on these services to run EcoMap. They receive only what they need to provide their service:</p>
       <ul>
         <li><strong>Hostinger</strong> hosts the website and its database.</li>
-        <li><strong>Google</strong> provides Google Sign-In, sends our emails, and serves the website's fonts.</li>
+        <li><strong>Google</strong> provides Google Sign-In (through Firebase Authentication), sends our emails, and serves the website's fonts.</li>
         <li><strong>Cloudflare Turnstile</strong> checks that registrations and some sign-ins come from a person, not a bot.</li>
         <li><strong>Have I Been Pwned</strong> checks whether a new password appears in known data breaches. Only the first five characters of a hash of the password are sent, never the password itself.</li>
         <li><strong>Map services</strong> (OpenStreetMap, Esri, OpenTopoMap, OpenFreeMap, and Amazon Web Services terrain tiles) provide map images to your browser. <strong>Nominatim</strong> turns report coordinates into place names, and <strong>OSRM</strong> or <strong>openrouteservice</strong> calculate road directions for MENRO staff. These receive map coordinates and, for map images, your IP address, but not your name or account.</li>

@@ -35,12 +35,13 @@ return [
         ],
     ],
 
-    // "Continue with Google". The callback is served through the frontend
-    // origin (Vite proxies /oauth), so the session cookie lands on the SPA host.
-    'google' => [
-        'client_id' => env('GOOGLE_CLIENT_ID'),
-        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/').'/oauth/google/callback'),
+    // "Continue with Google" through Firebase Authentication. All three
+    // values are public (the browser needs them); the server only checks
+    // that ID tokens were issued for this project.
+    'firebase' => [
+        'api_key' => env('FIREBASE_API_KEY'),
+        'project_id' => env('FIREBASE_PROJECT_ID'),
+        'auth_domain' => env('FIREBASE_AUTH_DOMAIN'),
     ],
 
     // Cloudflare Turnstile, the "are you human" check on registration,

@@ -9,7 +9,9 @@ import { TextField } from '../../components/ui/inputs'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
-import { api, ensureConfirmed, oauthUrl } from '../../lib/api'
+import { api, ensureConfirmed } from '../../lib/api'
+import { accountReturnMessage } from '../../lib/authMessages'
+import { continueWithGoogle, GoogleSignInError } from '../../lib/googleSignIn'
 import { deviceLabel, isMobileAgent } from '../../lib/devices'
 import { formatRelative } from '../../lib/format'
 import { GoogleMark } from './GoogleButton'
@@ -203,15 +205,17 @@ export function LinkedAccounts() {
     },
   })
 
-  // Confirm first (linking adds a way in), then leave for Google.
+  // Confirm first (linking adds a way in), then Google's popup.
   async function link() {
     setLinking(true)
     try {
       await ensureConfirmed()
-      window.location.assign(oauthUrl('google', { intent: 'link', redirect: window.location.pathname }))
+      const left = await continueWithGoogle(auth?.firebase, { intent: 'link', redirect: window.location.pathname })
+      if (!left) setLinking(false)
     } catch (caught) {
       setLinking(false)
-      if (caught?.status !== 423) toast.error(caught.message)
+      if (caught instanceof GoogleSignInError) toast.error(accountReturnMessage(caught.code))
+      else if (caught?.status !== 423) toast.error(caught.message)
     }
   }
 

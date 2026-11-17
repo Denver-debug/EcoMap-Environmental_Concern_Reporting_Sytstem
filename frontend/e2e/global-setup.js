@@ -31,8 +31,8 @@ function writeE2eEnvironment() {
     // Verification and reset emails go to the log, even when development
     // uses a real mail server; Google sign-in stays off (specs mock it).
     MAIL_MAILER: 'log',
-    GOOGLE_CLIENT_ID: '',
-    GOOGLE_CLIENT_SECRET: '',
+    FIREBASE_API_KEY: '',
+    FIREBASE_PROJECT_ID: '',
     // No breach-check or bot-check calls; demo staff sign in without an
     // authenticator app (specs that cover two-factor mock the API).
     AUTH_PASSWORD_BREACH_CHECK: 'false',
