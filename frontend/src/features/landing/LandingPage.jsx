@@ -577,6 +577,12 @@ function Footer() {
                 Create an account
               </Link>
             </li>
+            <li>
+              {/* A static page outside the app, so a full page load. */}
+              <a href="/privacy" className="hover:text-brand-700">
+                Privacy policy
+              </a>
+            </li>
           </ul>
         </nav>
       </div>
