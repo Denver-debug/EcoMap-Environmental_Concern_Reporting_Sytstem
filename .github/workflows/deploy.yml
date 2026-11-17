@@ -102,31 +102,31 @@ jobs:
           fi
 
       # Hostinger's own Git deployment is unavailable while managing clients,
-      # so upload the release over FTP instead. Runs only once the FTP_SERVER,
-      # FTP_USERNAME and FTP_PASSWORD secrets exist. Only changed files are
-      # sent; .env and uploads on the server are never touched.
+      # so upload the release over FTP instead. Shared FTP servers drop
+      # connections across thousands of small transfers, so the release goes
+      # up as one zip that deploy.sh (cron) unpacks on the server. Runs only
+      # once the FTP_SERVER, FTP_USERNAME and FTP_PASSWORD secrets exist.
       - name: Upload release over FTP
-        if: env.FTP_SERVER != ''
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
-          security: loose
-          local-dir: ./release/
-          server-dir: ./
-          timeout: 600000
-          exclude: |
-            **/.git*
-            **/.git*/**
-            REVISION
-
-      # REVISION goes last: deploy.sh (cron) migrates only after it changes,
-      # so it never runs against a half-uploaded release.
-      - name: Mark release complete
         if: env.FTP_SERVER != ''
         env:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-        run: curl --silent --show-error --ssl --insecure --user "$FTP_USERNAME:$FTP_PASSWORD" -T release/REVISION "ftp://$FTP_SERVER/REVISION"
+          FTP_PROTOCOL: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        run: |
+          # deploy.sh and REVISION travel outside the zip: deploy.sh must not
+          # overwrite itself while running, and REVISION goes up last so cron
+          # never unpacks a half-uploaded zip.
+          (cd release && zip -qr ../release.zip . -x '.git/*' 'REVISION' 'deploy.sh')
+          ls -lh release.zip
+
+          TLS=""
+          [ "$FTP_PROTOCOL" = "ftp" ] || TLS="--ssl-reqd --insecure"
+          upload() {
+            curl --silent --show-error --fail $TLS --ftp-pasv \
+              --retry 5 --retry-all-errors --retry-delay 10 \
+              --user "$FTP_USERNAME:$FTP_PASSWORD" -T "$1" "ftp://$FTP_SERVER/$2"
+          }
+          upload release/deploy.sh deploy.sh
+          upload release.zip release.zip
+          upload release/REVISION REVISION
+          echo "Uploaded; deploy.sh unpacks it on the next cron run."
