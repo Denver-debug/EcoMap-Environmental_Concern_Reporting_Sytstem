@@ -1,0 +1,530 @@
+name: Maps
+description: |-
+
+  Environmental risk grid: reports scored per ~250 m cell for a choropleth
+  map. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO
+  marked it high priority, staff view only). Levels: low below 2,
+  moderate from 2, high from 5, severe from 8. Cells are aggregates: they
+  carry counts, never report references, reporters, or descriptions.
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/v1/municipalities/{municipality}/risk-grid'
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        Environmental risk grid: reports scored per ~250 m cell for a choropleth
+        map. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO
+        marked it high priority, staff view only). Levels: low below 2,
+        moderate from 2, high from 5, severe from 8. Cells are aggregates: they
+        carry counts, never report references, reporters, or descriptions.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Public risk grid for the landing page: reports MENRO verified in the
+        last 12 months, with coordinates rounded as on the public map.
+      description: ''
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      municipality:
+        custom: []
+        name: municipality
+        description: 'The municipality.'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      municipality: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/v1/map/municipalities/{municipality_id}'
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        GIS data. The community map shows public-safe markers only; the MENRO map
+        shows every report the user may manage, with exact coordinates.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Map configuration: center, zoom, boundary, and barangays. Boundaries are
+        flagged when they are illustrative rather than verified.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: 'The ID of the municipality.'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      municipality_id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/map/concerns
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        GIS data. The community map shows public-safe markers only; the MENRO map
+        shows every report the user may manage, with exact coordinates.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Community map markers: reports that MENRO verified, with coordinates
+        rounded for privacy, plus the viewer's own reports in any status.
+      description: 'Reporter identity, descriptions, and evidence are never included.'
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      mine:
+        custom: []
+        name: mine
+        description: ''
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      mine: false
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/map/risk-grid
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        Environmental risk grid: reports scored per ~250 m cell for a choropleth
+        map. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO
+        marked it high priority, staff view only). Levels: low below 2,
+        moderate from 2, high from 5, severe from 8. Cells are aggregates: they
+        carry counts, never report references, reporters, or descriptions.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Community risk grid: reports MENRO verified in the resident's
+        municipality. The resident's own unverified reports are not counted.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters:
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: "Defaults to the resident's municipality."
+        required: false
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      category_id:
+        custom: []
+        name: category_id
+        description: 'Only one concern category.'
+        required: false
+        example: 2
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      barangay_id:
+        custom: []
+        name: barangay_id
+        description: 'Only one barangay.'
+        required: false
+        example: 5
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      from:
+        custom: []
+        name: from
+        description: 'date Reports submitted on or after this day.'
+        required: false
+        example: '2026-01-01'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      to:
+        custom: []
+        name: to
+        description: 'date Reports submitted on or before this day.'
+        required: false
+        example: '2026-10-31'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      municipality_id: 1
+      category_id: 2
+      barangay_id: 5
+      from: '2026-01-01'
+      to: '2026-10-31'
+    bodyParameters:
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      category_id:
+        custom: []
+        name: category_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      barangay_id:
+        custom: []
+        name: barangay_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      from:
+        custom: []
+        name: from
+        description: 'Must be a valid date.'
+        required: false
+        example: '2026-11-14T09:27:25'
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      to:
+        custom: []
+        name: to
+        description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
+        required: false
+        example: '2052-12-07'
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      municipality_id: 16
+      category_id: 16
+      barangay_id: 16
+      from: '2026-11-14T09:27:25'
+      to: '2052-12-07'
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/geocode/reverse
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        Readable place name for a pin, shown while a resident sets a report
+        location. The coordinates are not stored or linked to the user here.
+      subgroup: ''
+      subgroupDescription: ''
+      title: ''
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      lat:
+        custom: []
+        name: lat
+        description: 'Must be between -90 and 90.'
+        required: true
+        example: -89
+        type: number
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      lng:
+        custom: []
+        name: lng
+        description: 'Must be between -180 and 180.'
+        required: true
+        example: -179
+        type: number
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      lat: -89
+      lng: -179
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/menro/map
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        GIS data. The community map shows public-safe markers only; the MENRO map
+        shows every report the user may manage, with exact coordinates.
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'MENRO map: every report the user may open in the municipality.'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/menro/map/risk-grid
+    metadata:
+      custom: []
+      groupName: Maps
+      groupDescription: |-
+
+        Environmental risk grid: reports scored per ~250 m cell for a choropleth
+        map. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO
+        marked it high priority, staff view only). Levels: low below 2,
+        moderate from 2, high from 5, severe from 8. Cells are aggregates: they
+        carry counts, never report references, reporters, or descriptions.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        MENRO risk grid: every report the user may open in the municipality,
+        at exact positions, except rejected and duplicate reports.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters:
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: "A municipality in the user's jurisdiction."
+        required: false
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      status:
+        custom: []
+        name: status
+        description: 'Report statuses, comma-separated.'
+        required: false
+        example: 'verified,assigned'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      category_id:
+        custom: []
+        name: category_id
+        description: 'Only one concern category.'
+        required: false
+        example: 2
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      from:
+        custom: []
+        name: from
+        description: 'date Reports submitted on or after this day.'
+        required: false
+        example: '2026-01-01'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      to:
+        custom: []
+        name: to
+        description: 'date Reports submitted on or before this day.'
+        required: false
+        example: '2026-10-31'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      municipality_id: 1
+      status: 'verified,assigned'
+      category_id: 2
+      from: '2026-01-01'
+      to: '2026-10-31'
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Api\V1\ApiController;
+use App\Http\Requests\Api\V1\Admin\ReplaceBarangayRequest;
+use App\Http\Requests\Api\V1\Admin\StoreBarangayRequest;
+use App\Http\Resources\V1\BarangayResource;
+use App\Models\Barangay;
+use App\Models\Municipality;
+use App\Models\User;
+use App\Services\ActivityLogger;
+use App\Services\GeoLocator;
+use App\Services\Jurisdiction;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+/**
+ * @group Administration
+ *
+ * Barangay management for system administrators and the municipality's
+ * MENRO administrators. Barangays are deactivated, never deleted, so
+ * historical reports keep their location.
+ */
+class BarangayController extends ApiController
+{
+    public function __construct(private readonly Jurisdiction $jurisdiction) {}
+
+    public function index(Request $request, Municipality $municipality): AnonymousResourceCollection
+    {
+        $this->authorizeMunicipality($request, $municipality->id);
+
+        return BarangayResource::collection(
+            $municipality->barangays()->withCount('concerns')->orderBy('name')->get(),
+        );
+    }
+
+    /**
+     * Add one barangay or a list of names. Existing names are skipped.
+     */
+    public function store(StoreBarangayRequest $request, Municipality $municipality, ActivityLogger $activity): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $existing = $municipality->barangays()->pluck('name')->map(fn ($name) => mb_strtolower((string) $name))->all();
+        $created = [];
+
+        foreach (array_unique(array_map('trim', $validated['names'])) as $name) {
+            if ($name === '' || in_array(mb_strtolower($name), $existing, true)) {
+                continue;
+            }
+
+            $created[] = Barangay::query()->create(['municipality_id' => $municipality->id, 'name' => $name]);
+            $existing[] = mb_strtolower($name);
+        }
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $activity->log('barangay.created', $municipality, ['count' => count($created)], $actor, $municipality->id);
+
+        return response()->json(['data' => BarangayResource::collection($created), 'meta' => ['created' => count($created)]], 201);
+    }
+
+    public function replace(ReplaceBarangayRequest $request, Barangay $barangay, GeoLocator $geo, ActivityLogger $activity): BarangayResource
+    {
+        $validated = $request->validated();
+
+        if (filled($validated['boundary_geojson'] ?? null)) {
+            try {
+                $validated['boundary_geojson'] = $geo->normalizeBoundary((string) $validated['boundary_geojson']);
+            } catch (InvalidArgumentException $exception) {
+                throw ValidationException::withMessages(['boundary_geojson' => $exception->getMessage()]);
+            }
+        }
+
+        $barangay->fill($validated);
+        $changed = array_keys($barangay->getDirty());
+        $barangay->save();
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $activity->log('barangay.updated', $barangay, ['fields' => $changed], $actor, $barangay->municipality_id);
+
+        return new BarangayResource($barangay->loadCount('concerns'));
+    }
+
+    private function authorizeMunicipality(Request $request, int $municipalityId): void
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($this->jurisdiction->managesMunicipality($user, $municipalityId), 403, 'You do not manage this municipality.');
+    }
+}

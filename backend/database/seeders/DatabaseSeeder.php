@@ -2,24 +2,29 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
+     *
+     * Reference data is always seeded and is safe to re-run. Demonstration
+     * data is added only outside production: development accounts are
+     * restored on every run, sample records only once.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            RoleSeeder::class,
+            GeographySeeder::class,
+            ConcernCategorySeeder::class,
+            BadgeSeeder::class,
+            PointRuleSeeder::class,
         ]);
+
+        if (! app()->isProduction() && config('ecomap.seed_demo')) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }

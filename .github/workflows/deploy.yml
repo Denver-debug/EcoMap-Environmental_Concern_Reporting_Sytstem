@@ -1,0 +1,91 @@
+name: deploy
+
+# Builds a ready-to-run release (Composer vendor/, built React app, Hostinger
+# .htaccess files) and commits it to the `deploy` branch. Hostinger's Git
+# deployment pulls that branch into public_html; deploy/hostinger/deploy.sh,
+# run by cron, then migrates and caches.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: gd, exif, fileinfo, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Install production dependencies
+        working-directory: backend
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Fetch the deploy branch
+        env:
+          REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          if git ls-remote --exit-code --heads "$REMOTE" deploy > /dev/null; then
+            git clone --depth 1 --branch deploy "$REMOTE" release
+          else
+            mkdir release
+            git -C release init -b deploy
+          fi
+
+      - name: Assemble release
+        run: |
+          rsync -a --delete \
+            --exclude='/.git' \
+            --exclude='/tests' \
+            --exclude='/node_modules' \
+            --exclude='/.phpunit.cache' \
+            backend/ release/
+          cp -r frontend/dist/. release/public/
+          cp deploy/hostinger/root.htaccess release/.htaccess
+          cp deploy/hostinger/public.htaccess release/public/.htaccess
+          cp deploy/hostinger/deploy.sh release/deploy.sh
+          echo "$GITHUB_SHA" > release/REVISION
+
+      - name: Push release
+        working-directory: release
+        env:
+          REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # vendor/ is ignored in the source tree but must ship in the release.
+          git add -A --force
+          git commit -m "Release ${GITHUB_SHA::7}"
+          git push "$REMOTE" HEAD:deploy

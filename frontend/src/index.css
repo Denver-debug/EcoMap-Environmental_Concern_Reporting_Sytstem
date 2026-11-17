@@ -1,111 +1,988 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import 'tailwindcss';
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+/*
+ * EcoMap design tokens. A sunlit, tropical palette: saturated leaf green for
+ * primary actions, lagoon teal and sky blue for water, sunshine gold for
+ * EcoPoints and rewards, and coral for warmth. Deep lagoon greens remain for
+ * navigation surfaces. Text colours keep WCAG AA contrast on white.
+ */
+/*
+ * Colours are emitted in full (static) so the dark-mode block, map code, and
+ * administrator themes can rely on every variable existing.
+ */
+@theme static {
+  --color-forest-950: #032b24;
+  --color-forest-900: #063d33;
+  --color-forest-800: #0a5244;
+  --color-forest-700: #0d6655;
+  --color-forest-600: #117a66;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --color-brand-900: #064430;
+  --color-brand-800: #075539;
+  --color-brand-700: #066a4a;
+  --color-brand-600: #05825a;
+  --color-brand-500: #10a56f;
+  --color-brand-400: #34c98a;
+  --color-brand-300: #6fe0ae;
+  --color-brand-200: #a7f0cd;
+  --color-brand-100: #d2f8e4;
+  --color-brand-50: #ecfcf3;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  --color-lagoon-700: #0f6e69;
+  --color-lagoon-600: #0b7f78;
+  --color-lagoon-500: #13ab9e;
+  --color-lagoon-400: #2cc9b8;
+  --color-lagoon-300: #5fe3cf;
+  --color-lagoon-100: #cdf9f0;
+  --color-lagoon-50: #ecfdfa;
+
+  --color-sun-900: #773c10;
+  --color-sun-800: #91480f;
+  --color-sun-700: #b35d09;
+  --color-sun-600: #d97f06;
+  --color-sun-500: #f5a30b;
+  --color-sun-400: #ffc021;
+  --color-sun-300: #ffd44d;
+  --color-sun-200: #ffe58a;
+  --color-sun-100: #fff2c2;
+  --color-sun-50: #fffbea;
+
+  --color-coral-600: #e2491f;
+  --color-coral-500: #f96540;
+  --color-coral-400: #ff8664;
+  --color-coral-300: #ffab92;
+  --color-coral-100: #ffe2d8;
+  --color-coral-50: #fff3ef;
+
+  --color-canvas: #f3f8f3;
+  --color-canvas-raised: #f8fbf8;
+  --color-surface: #ffffff;
+  --color-map-bg: #e8efe9;
+  --color-line: #dfe9e2;
+  --color-line-strong: #c7d7cc;
+
+  --color-ink: #10241c;
+  --color-ink-soft: #2c4338;
+  --color-muted: #566b61;
+  --color-faint: #7a8f85;
+
+  --color-attention-50: #fff7e8;
+  --color-attention-100: #ffebc2;
+  --color-attention-500: #e0950b;
+  --color-attention-600: #b97606;
+  --color-attention-700: #925a08;
+
+  --color-water-50: #ebf6fe;
+  --color-water-100: #cfe9fc;
+  --color-water-300: #7cc4f4;
+  --color-water-400: #45a8eb;
+  --color-water-500: #1f8ad6;
+  --color-water-600: #1570b3;
+  --color-water-700: #135a8f;
+
+  --color-danger-50: #fff0ee;
+  --color-danger-100: #ffd8d2;
+  --color-danger-600: #c42b1c;
+  --color-danger-700: #9d2316;
+
+  --color-success-50: #ecfcf3;
+  --color-success-100: #d2f8e4;
+  --color-success-200: #a7f0cd;
+  --color-success-600: #05825a;
+  --color-success-700: #066a4a;
+  --color-success-800: #075539;
+
+  /*
+   * Semantic roles. Solid fills (buttons, navigation) keep their colours in
+   * dark mode; the numbered scales above are remapped instead. Values are
+   * literal, not var() aliases, so a theme override of one never leaks
+   * into another. lib/theme.js holds the same palette.
+   */
+  --color-primary: #05825a;
+  --color-primary-hover: #066a4a;
+  --color-primary-active: #075539;
+  --color-primary-alt: #0b7f78;
+  --color-on-primary: #ffffff;
+  --color-nav: #063d33;
+  --color-nav-raised: #0a5244;
+  --color-nav-deep: #032b24;
+  --color-danger-solid: #c42b1c;
+  --color-danger-solid-hover: #9d2316;
+  --color-link: #066a4a;
+
+  --color-chart-1: #3a7cb0;
+  --color-chart-2: #b87a12;
+  --color-chart-3: #1f7a52;
+  --color-chart-grid: #e4ebe6;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(6 61 51 / 0.05), 0 1px 3px rgb(6 61 51 / 0.04);
+  --shadow-raised: 0 14px 30px -16px rgb(6 61 51 / 0.32), 0 2px 6px rgb(6 61 51 / 0.06);
+  --shadow-glow: 0 10px 24px -10px rgb(5 130 90 / 0.6);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-page-in: page-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-hero-in: hero-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-grow-x: grow-x 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-wiggle: wiggle 500ms ease-in-out;
+  --animate-ping-soft: ping-soft 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-spin-slow: spin 24s linear infinite;
+  --animate-drop-pin: drop-pin 600ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  --animate-shake: shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  --animate-step-forward: step-forward 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-step-back: step-back 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-swap-in: swap-in 420ms 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+    }
+  }
+
+  @keyframes hero-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes wiggle {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    25% {
+      transform: rotate(-14deg);
+    }
+    50% {
+      transform: rotate(10deg);
+    }
+    75% {
+      transform: rotate(-6deg);
+    }
+  }
+
+  @keyframes ping-soft {
+    75%,
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+
+  @keyframes drop-pin {
+    from {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.8);
+    }
+  }
+
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  @keyframes step-forward {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+
+  @keyframes step-back {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+
+  /* Content that appears while the auth panel slides over it. */
+  @keyframes swap-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
   }
 }
 
-@media (prefers-color-scheme: dark) {
+/*
+ * Dark mode. <html data-theme="dark"> is set by the boot script in
+ * index.html and by AppearanceProvider. The numbered scales are remapped:
+ * light tints (50-300, used as backgrounds) become deep tinted surfaces and
+ * dark shades (600-950, used as text) become light ones, so most components
+ * need no dark: variants at all. Solid fills use the semantic tokens.
+ *
+ * Generated from lib/theme.js (DEFAULT_TOKENS); theme.test.js keeps the two
+ * in step.
+ */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *):not(:where(.palette-light, .palette-light *, .surface-hero, .surface-hero *, .surface-sun, .surface-sun *, [data-theme=light], [data-theme=light] *)));
+
+[data-theme='dark'],
+[data-theme='dark'] .palette-theme {
+  color-scheme: dark;
+  --color-canvas: #0d1613;
+  --color-canvas-raised: #122019;
+  --color-surface: #15211c;
+  --color-map-bg: #18241f;
+  --color-line: #26372f;
+  --color-line-strong: #36493f;
+  --color-ink: #e4ede8;
+  --color-ink-soft: #c3d2ca;
+  --color-muted: #98aca2;
+  --color-faint: #7a8f85;
+  --color-forest-600: #81b8a9;
+  --color-forest-700: #a0ccbf;
+  --color-forest-800: #bcddd3;
+  --color-forest-900: #cfe8e0;
+  --color-forest-950: #def0ea;
+  --color-brand-50: #002517;
+  --color-brand-100: #002f1e;
+  --color-brand-200: #003e28;
+  --color-brand-300: #16543c;
+  --color-brand-400: #34c98a;
+  --color-brand-500: #10a56f;
+  --color-brand-600: #76bc9b;
+  --color-brand-700: #98cfb4;
+  --color-brand-800: #b6dfca;
+  --color-brand-900: #caeada;
+  --color-lagoon-50: #002422;
+  --color-lagoon-100: #002e2b;
+  --color-lagoon-300: #00544f;
+  --color-lagoon-400: #2cc9b8;
+  --color-lagoon-500: #13ab9e;
+  --color-lagoon-600: #77b9b3;
+  --color-lagoon-700: #99cdc7;
+  --color-sun-50: #301700;
+  --color-sun-100: #3c1e00;
+  --color-sun-200: #4d2900;
+  --color-sun-300: #643e17;
+  --color-sun-400: #ffc021;
+  --color-sun-500: #f5a30b;
+  --color-sun-600: #de9a59;
+  --color-sun-700: #ecb482;
+  --color-sun-800: #f6cba6;
+  --color-sun-900: #fcdabd;
+  --color-coral-50: #390d04;
+  --color-coral-100: #44150a;
+  --color-coral-300: #6a382b;
+  --color-coral-400: #ff8664;
+  --color-coral-500: #f96540;
+  --color-coral-600: #ec8e76;
+  --color-attention-50: #2e1900;
+  --color-attention-100: #392000;
+  --color-attention-500: #e0950b;
+  --color-attention-600: #d3a062;
+  --color-attention-700: #e3b888;
+  --color-water-50: #022038;
+  --color-water-100: #002848;
+  --color-water-300: #224b6e;
+  --color-water-400: #45a8eb;
+  --color-water-500: #1f8ad6;
+  --color-water-600: #76b1e6;
+  --color-water-700: #98c6f2;
+  --color-danger-50: #390c07;
+  --color-danger-100: #44150e;
+  --color-danger-600: #ed8d7d;
+  --color-danger-700: #f9aa9c;
+  --color-success-50: #002517;
+  --color-success-100: #002f1e;
+  --color-success-200: #003e28;
+  --color-success-600: #76bc9b;
+  --color-success-700: #98cfb4;
+  --color-success-800: #b6dfca;
+  --color-primary: #05825a;
+  --color-primary-hover: #066a4a;
+  --color-primary-active: #075539;
+  --color-primary-alt: #0b7f78;
+  --color-on-primary: #ffffff;
+  --color-nav: #032b24;
+  --color-nav-raised: #063d33;
+  --color-nav-deep: #021d18;
+  --color-danger-solid: #c42b1c;
+  --color-danger-solid-hover: #9d2316;
+  --color-link: #98cfb4;
+  --color-chart-1: #7cb6e6;
+  --color-chart-2: #e7b04e;
+  --color-chart-3: #5fd39a;
+  --color-chart-grid: #26372f;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.25);
+  --shadow-raised: 0 14px 30px -16px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/*
+ * Areas that are colourful in both modes (staff sidebar, hero panels, reward
+ * cards) keep the light-mode palette inside, so their white text and white
+ * chips stay as designed. .palette-theme switches back for content nested in
+ * them, such as the sign-in form card.
+ */
+[data-theme='dark'] :is(.palette-light, .surface-hero, .surface-sun) {
+  color-scheme: light;
+  --color-canvas: #f3f8f3;
+  --color-canvas-raised: #f8fbf8;
+  --color-surface: #ffffff;
+  --color-map-bg: #e8efe9;
+  --color-line: #dfe9e2;
+  --color-line-strong: #c7d7cc;
+  --color-ink: #10241c;
+  --color-ink-soft: #2c4338;
+  --color-muted: #566b61;
+  --color-faint: #7a8f85;
+  --color-forest-600: #117a66;
+  --color-forest-700: #0d6655;
+  --color-forest-800: #0a5244;
+  --color-forest-900: #063d33;
+  --color-forest-950: #032b24;
+  --color-brand-50: #ecfcf3;
+  --color-brand-100: #d2f8e4;
+  --color-brand-200: #a7f0cd;
+  --color-brand-300: #6fe0ae;
+  --color-brand-400: #34c98a;
+  --color-brand-500: #10a56f;
+  --color-brand-600: #05825a;
+  --color-brand-700: #066a4a;
+  --color-brand-800: #075539;
+  --color-brand-900: #064430;
+  --color-lagoon-50: #ecfdfa;
+  --color-lagoon-100: #cdf9f0;
+  --color-lagoon-300: #5fe3cf;
+  --color-lagoon-400: #2cc9b8;
+  --color-lagoon-500: #13ab9e;
+  --color-lagoon-600: #0b7f78;
+  --color-lagoon-700: #0f6e69;
+  --color-sun-50: #fffbea;
+  --color-sun-100: #fff2c2;
+  --color-sun-200: #ffe58a;
+  --color-sun-300: #ffd44d;
+  --color-sun-400: #ffc021;
+  --color-sun-500: #f5a30b;
+  --color-sun-600: #d97f06;
+  --color-sun-700: #b35d09;
+  --color-sun-800: #91480f;
+  --color-sun-900: #773c10;
+  --color-coral-50: #fff3ef;
+  --color-coral-100: #ffe2d8;
+  --color-coral-300: #ffab92;
+  --color-coral-400: #ff8664;
+  --color-coral-500: #f96540;
+  --color-coral-600: #e2491f;
+  --color-attention-50: #fff7e8;
+  --color-attention-100: #ffebc2;
+  --color-attention-500: #e0950b;
+  --color-attention-600: #b97606;
+  --color-attention-700: #925a08;
+  --color-water-50: #ebf6fe;
+  --color-water-100: #cfe9fc;
+  --color-water-300: #7cc4f4;
+  --color-water-400: #45a8eb;
+  --color-water-500: #1f8ad6;
+  --color-water-600: #1570b3;
+  --color-water-700: #135a8f;
+  --color-danger-50: #fff0ee;
+  --color-danger-100: #ffd8d2;
+  --color-danger-600: #c42b1c;
+  --color-danger-700: #9d2316;
+  --color-success-50: #ecfcf3;
+  --color-success-100: #d2f8e4;
+  --color-success-200: #a7f0cd;
+  --color-success-600: #05825a;
+  --color-success-700: #066a4a;
+  --color-success-800: #075539;
+  --color-primary: #05825a;
+  --color-primary-hover: #066a4a;
+  --color-primary-active: #075539;
+  --color-primary-alt: #0b7f78;
+  --color-on-primary: #ffffff;
+  --color-nav: #063d33;
+  --color-nav-raised: #0a5244;
+  --color-nav-deep: #032b24;
+  --color-danger-solid: #c42b1c;
+  --color-danger-solid-hover: #9d2316;
+  --color-link: #066a4a;
+  --color-chart-1: #3a7cb0;
+  --color-chart-2: #b87a12;
+  --color-chart-3: #1f7a52;
+  --color-chart-grid: #e4ebe6;
+}
+
+/* Registered so the spotlight glow can glide between pointer positions. */
+@property --glow-x {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 50%;
+}
+
+@property --glow-y {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@layer base {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    interpolate-size: allow-keywords;
   }
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    min-height: 100dvh;
+    /* Morning light: a warm glow top right, fresh mint top left. */
+    background-image:
+      radial-gradient(60rem 28rem at 110% -8%, rgb(255 229 138 / 0.3), transparent 70%),
+      radial-gradient(48rem 26rem at -12% -6%, rgb(167 240 205 / 0.4), transparent 70%);
+    background-repeat: no-repeat;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-ink;
+    text-wrap: balance;
+    /* The display face sets narrow spaces; open them up a touch. */
+    word-spacing: 0.06em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand-400);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+
+  ::selection {
+    background: var(--color-sun-200);
+  }
+
+  dialog::backdrop {
+    background: rgb(3 43 36 / 0.45);
+    backdrop-filter: blur(3px);
   }
 }
 
-body {
-  margin: 0;
+@layer components {
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)];
+  }
+
+  /* Clickable cards lift slightly and pick up a green edge. */
+  .card-interactive {
+    @apply transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[var(--shadow-raised)] active:translate-y-0;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold tracking-wide text-brand-700 uppercase;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Bright feature surface: leaf to lagoon to sky, with a touch of sun. */
+  .surface-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: white;
+    background:
+      radial-gradient(90% 120% at 105% -10%, rgb(255 212 77 / 0.32), transparent 45%),
+      linear-gradient(135deg, var(--color-brand-600) 0%, var(--color-lagoon-600) 55%, var(--color-water-600) 100%);
+  }
+
+  /* Warm reward surface for EcoPoints and achievements. */
+  .surface-sun {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--color-ink);
+    background:
+      radial-gradient(80% 120% at 100% 0%, rgb(255 255 255 / 0.55), transparent 50%),
+      linear-gradient(135deg, var(--color-sun-200) 0%, var(--color-sun-300) 45%, var(--color-coral-300) 100%);
+  }
+
+  .text-gradient {
+    color: transparent;
+    background: linear-gradient(100deg, var(--color-brand-600) 0%, var(--color-lagoon-600) 50%, var(--color-water-600) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  .bg-dots {
+    background-image: radial-gradient(circle at 1px 1px, rgb(6 61 51 / 0.09) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-line) 0%, color-mix(in srgb, var(--color-line) 35%, var(--color-surface)) 40%, var(--color-line) 80%);
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+
+  /* Scroll-triggered entrance; see components/ui/Reveal.jsx. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 650ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
+      transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
+  }
+
+  .reveal[data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Depth that follows the pointer; the container sets --px and --py in [-1, 1]. */
+  .parallax {
+    translate: calc(var(--px, 0) * var(--depth, 12px)) calc(var(--py, 0) * var(--depth, 12px));
+    transition: translate 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* A band of light sweeps across once on hover. */
+  .shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.32) 50%, transparent 65%);
+    translate: -100% 0;
+  }
+
+  .shine:not(:disabled):hover::after {
+    translate: 100% 0;
+    transition: translate 750ms ease;
+  }
+
+  /* A 1px card edge that glows where the pointer is; set --glow-x/--glow-y. */
+  .spotlight {
+    padding: 1px;
+    background:
+      radial-gradient(18rem circle at var(--glow-x) var(--glow-y), rgb(52 201 138 / 0.8), transparent 70%),
+      linear-gradient(var(--color-line), var(--color-line));
+    transition:
+      --glow-x 300ms ease-out,
+      --glow-y 300ms ease-out;
+  }
+
+  .toast-timer {
+    transform-origin: left;
+    animation: timer linear forwards;
+  }
+
+  /* Smooth open/close where the browser supports animating <details>. */
+  .accordion::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 260ms ease,
+      content-visibility 260ms allow-discrete;
+  }
+
+  .accordion[open]::details-content {
+    block-size: auto;
+  }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
+/* Leaflet controls follow the design tokens. */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-map-bg);
+}
+
+.leaflet-bar {
+  border: 1px solid var(--color-line-strong) !important;
+  border-radius: 0.625rem !important;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08) !important;
+}
+
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 2.25rem;
+  height: 2.25rem;
+  line-height: 2.25rem;
+  background: var(--color-surface);
+  color: var(--color-ink-soft) !important;
+  border-bottom-color: var(--color-line) !important;
+}
+
+.leaflet-bar a:hover {
+  background: var(--color-canvas-raised);
+  color: var(--color-ink) !important;
+}
+
+.leaflet-bar a.leaflet-disabled {
+  background: var(--color-canvas);
+  color: var(--color-faint) !important;
+}
+
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent) !important;
+  color: var(--color-muted);
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-brand-700);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 0.875rem;
+  box-shadow: var(--shadow-raised);
+}
+
+.leaflet-popup-content {
+  margin: 0.75rem 0.875rem;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-muted);
+}
+
+.ecomap-pin,
+.report-marker-icon {
+  background: transparent;
+  border: 0;
+}
+
+/* A report: status glyph on a status- or category-coloured disc. */
+.report-marker {
   display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--marker-fill);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+.report-marker svg {
+  width: 15px;
+  height: 15px;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+.report-marker--mine {
+  outline: 2.5px solid #032b24;
+  outline-offset: 1px;
+}
+
+.report-marker--closed {
+  opacity: 0.8;
+}
+
+.leaflet-marker-icon:focus-visible .report-marker,
+.leaflet-marker-icon:focus-visible .map-cluster {
+  outline: 3px solid var(--color-brand-400);
+  outline-offset: 2px;
+}
+
+/* Several reports in one place: a count, never coloured by status alone. */
+.map-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 9999px;
+  /* Fixed colours: these sit on map imagery, which does not change with the theme. */
+  background: #063d33;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 3px solid rgb(111 224 174 / 0.85);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.map-cluster--stack {
+  border-style: dashed;
+}
+
+/* Risk heat surface: drawn over the map, never in the way of the pointer. */
+.risk-heat {
+  pointer-events: none;
+}
+
+/* Cell summaries wrap instead of running past the edge of a small map. */
+.leaflet-tooltip.risk-tooltip {
+  width: max-content;
+  max-width: 15rem;
+  white-space: normal;
+}
+
+/* The worst risk areas: a dot with a ring that keeps expanding outwards. */
+.risk-pulse-icon {
+  background: none;
+  border: 0;
+}
+
+.risk-pulse {
+  /* Fixed colours: these sit on map imagery, which does not change with the theme. */
+  --pulse: #d73027;
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--pulse);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.risk-pulse--high {
+  --pulse: #f46d43;
+}
+
+.risk-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 3px solid var(--pulse);
+  animation: risk-pulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.leaflet-marker-icon:focus-visible .risk-pulse {
+  outline: 3px solid var(--color-brand-400);
+  outline-offset: 2px;
+}
+
+@keyframes risk-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
   }
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+@media (prefers-reduced-motion: reduce) {
+  .risk-pulse::after {
+    animation: none;
+    opacity: 0.5;
+    transform: scale(1.6);
   }
 }
-p {
-  margin: 0;
-}
 
-code,
-.counter {
-  font-family: var(--mono);
+/* 3D map (MapLibre) controls follow the interface theme. */
+.map-3d-button {
   display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--color-surface) 95%, transparent);
+  color: var(--color-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+  border: 1px solid var(--color-line-strong);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.map-3d-button:hover,
+.map-3d-button[aria-pressed='true'] {
+  color: var(--color-brand-700);
+  background: var(--color-canvas-raised);
+}
+
+.map-3d .maplibregl-ctrl-group {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.map-3d .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  color: var(--color-muted);
+}
+
+/* Navigation start point chosen on the map. */
+.nav-start-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #063d33;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+/* Full screen where the Fullscreen API is unavailable (e.g. iPhone Safari). */
+.map-shell--expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border-radius: 0;
+  height: 100dvh;
+}
+
+.map-shell--native:fullscreen {
+  border-radius: 0;
+}
+
+/* Dark mode: softer glows behind the page, darker overlays, lighter dot grid. */
+[data-theme='dark'] body {
+  background-image:
+    radial-gradient(60rem 28rem at 110% -8%, rgb(255 192 33 / 0.05), transparent 70%),
+    radial-gradient(48rem 26rem at -12% -6%, rgb(52 201 138 / 0.07), transparent 70%);
+}
+
+[data-theme='dark'] dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+[data-theme='dark'] .bg-dots:not(.palette-light .bg-dots) {
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0);
+}
+
+/* Switching themes should not animate every colour on the page. */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .parallax {
+    translate: none;
+  }
+}
+
+/* Printed reports (GIS & analytics): A4 on white, whatever the theme. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color-scheme: light;
+  }
 }

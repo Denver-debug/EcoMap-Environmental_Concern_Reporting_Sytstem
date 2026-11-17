@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // "Keep me signed in" lasts this many minutes (Laravel's default is 400 days).
+            'remember' => (int) env('AUTH_REMEMBER_MINUTES', 43200),
         ],
     ],
 
@@ -112,6 +114,89 @@ return [
     |
     */
 
-    'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+    'password_timeout' => (int) env('AUTH_PASSWORD_TIMEOUT', 900),
+
+    // Sensitive actions (changing the email address, roles, platform
+    // settings, two-factor, signed-in devices) need a sign-in or a password
+    // confirmation within password_timeout seconds. See RecentAuthentication.
+    'require_recent_confirmation' => (bool) env('AUTH_REQUIRE_CONFIRMATION', true),
+
+    // Failed sign-ins per email address, from any device, within
+    // decay_minutes: after captcha_after the Turnstile check is required
+    // (when configured); after lock_after sign-in is refused until the
+    // window passes. A successful sign-in clears the count.
+    /*
+    |--------------------------------------------------------------------------
+    | Two-Factor Authentication
+    |--------------------------------------------------------------------------
+    |
+    | Codes from an authenticator app, with single-use recovery codes. Anyone
+    | may turn it on; with enforce_for_staff, MENRO staff and administrators
+    | must set it up before using staff tools. challenge_minutes is how long
+    | the code screen waits after the password (or Google) step.
+    |
+    */
+
+    'two_factor' => [
+        'enforce_for_staff' => (bool) env('ECOMAP_STAFF_TWO_FACTOR', true),
+        'challenge_minutes' => 5,
+        'challenge_attempts' => 5,
+    ],
+
+    'login_failures' => [
+        'captcha_after' => 5,
+        'lock_after' => 20,
+        'decay_minutes' => 15,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Password Policy
+    |--------------------------------------------------------------------------
+    |
+    | Every new password, in every environment: at least min_length
+    | characters with upper- and lowercase letters, a number, and a symbol.
+    | bcrypt reads only the first 72 bytes, hence the maximum. With
+    | breach_check, passwords found in known data breaches are refused (Have
+    | I Been Pwned; only the first 5 characters of a SHA-1 hash leave the
+    | server). If that service cannot be reached the check is skipped and
+    | the error is logged, so sign-up keeps working.
+    |
+    */
+
+    'password_policy' => [
+        'min_length' => (int) env('AUTH_PASSWORD_MIN', 12),
+        'max_length' => 64,
+        'breach_check' => (bool) env('AUTH_PASSWORD_BREACH_CHECK', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification
+    |--------------------------------------------------------------------------
+    |
+    | Minutes a verification link stays valid. A day leaves time to open
+    | the email on another device.
+    |
+    */
+
+    'verification' => [
+        'expire' => (int) env('AUTH_VERIFICATION_EXPIRE', 1440),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Invitations
+    |--------------------------------------------------------------------------
+    |
+    | Accounts created by administrators have no password: the person gets
+    | an emailed link to choose one, which also confirms the address. The
+    | link works for this many minutes and only until a password is set.
+    |
+    */
+
+    'invitation' => [
+        'expire' => (int) env('AUTH_INVITATION_EXPIRE', 4320),
+    ],
 
 ];

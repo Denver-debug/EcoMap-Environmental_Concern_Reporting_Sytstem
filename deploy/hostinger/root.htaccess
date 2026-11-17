@@ -1,0 +1,8 @@
+# Hostinger serves public_html, which holds the whole Laravel app. Send every
+# request into public/, so .env, .git and the source are never reachable.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

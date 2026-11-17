@@ -1,0 +1,207 @@
+# EcoMap database
+
+MySQL 8 (InnoDB, `utf8mb4`). The migrations in `backend/database/migrations` are the source of truth. The schema also runs on SQLite, which the automated tests use, and the integrity tests pass on both engines.
+
+## Entity relationship diagram
+
+```mermaid
+erDiagram
+    provinces ||--o{ districts : contains
+    provinces ||--o{ municipalities : contains
+    districts |o--o{ municipalities : groups
+    municipalities ||--o| menro_offices : "has one office"
+    municipalities ||--o{ barangays : contains
+
+    users }o--o| municipalities : "resides in"
+    users }o--o| barangays : "resides in"
+    users ||--o{ role_assignments : holds
+    roles ||--o{ role_assignments : "assigned as"
+    menro_offices |o--o{ role_assignments : "office scope"
+    districts |o--o{ role_assignments : "district scope"
+
+    municipalities ||--o{ environmental_concerns : "scopes"
+    barangays |o--o{ environmental_concerns : "located in"
+    concern_categories ||--o{ environmental_concerns : classifies
+    users ||--o{ environmental_concerns : reports
+    users |o--o{ environmental_concerns : "currently assigned"
+    environmental_concerns |o--o{ environmental_concerns : "duplicate of"
+
+    environmental_concerns ||--o{ concern_status_histories : "status history"
+    environmental_concerns ||--o{ concern_assignments : "assignment history"
+    environmental_concerns ||--o{ concern_responses : responses
+    environmental_concerns ||--o{ resolutions : "resolution cycles"
+    environmental_concerns ||--o{ concern_evidence : evidence
+    concern_responses |o--o{ concern_evidence : "response photos"
+    resolutions |o--o{ concern_evidence : "resolution photos"
+    environmental_concerns ||--o{ concern_follow_ups : "reporter follow-ups"
+    resolutions ||--o| concern_follow_ups : "followed up"
+    users ||--o{ concern_follow_ups : "sends"
+
+    users ||--o{ eco_point_transactions : earns
+    environmental_concerns |o--o{ eco_point_transactions : "source"
+    challenges |o--o{ eco_point_transactions : "source"
+    eco_events |o--o{ eco_point_transactions : "source"
+    municipalities |o--o{ point_rules : overrides
+
+    badges ||--o{ user_badges : "earned as"
+    users ||--o{ user_badges : earns
+    badges |o--o{ challenges : "reward badge"
+
+    municipalities |o--o{ challenges : scopes
+    challenges ||--o{ challenge_barangays : "barangay filter"
+    barangays ||--o{ challenge_barangays : ""
+    challenges ||--o{ challenge_categories : "category filter"
+    concern_categories ||--o{ challenge_categories : ""
+    challenges ||--o{ challenge_participations : participants
+    users ||--o{ challenge_participations : joins
+    challenge_participations ||--o{ challenge_progress_events : "progress events"
+    environmental_concerns ||--o{ challenge_progress_events : "counted report"
+    challenges ||--o{ challenge_revisions : revisions
+
+    municipalities ||--o{ eco_events : hosts
+    barangays |o--o{ eco_events : "takes place in"
+    eco_events ||--o{ eco_event_registrations : registrants
+    users ||--o{ eco_event_registrations : registers
+
+    users |o--o{ activity_logs : "actor"
+    municipalities |o--o{ activity_logs : "scope"
+    users |o--o{ system_settings : "last changed by"
+```
+
+## Tables
+
+### Geography and tenancy
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `provinces` | Provinces | `name` unique |
+| `districts` | Legislative or administrative districts | unique `(province_id, name)`; unique `(id, province_id)` for the composite FK below |
+| `municipalities` | Tenants. Fields: name, unique slug, PSGC code, timezone, map center and zoom, optional GeoJSON boundary with its source and verification flag, `is_active`, `is_demo`, `onboarded_at` | unique `(province_id, name)`; composite FK `(district_id, province_id) → districts(id, province_id)` so a district always belongs to the same province |
+| `menro_offices` | One MENRO office per municipality, with contact details | `municipality_id` **unique** |
+| `barangays` | Barangays of a municipality, with optional PSGC code, centroid, and boundary | unique `(municipality_id, name)`; unique `(id, municipality_id)` as the composite-FK target |
+
+### Accounts and authorization
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `users` | Accounts: name, email, `pending_email` (a new address waiting for its confirmation link), bcrypt password (null until an invited person or a Google-only account sets one), `google_id`, status (`active`/`suspended`), phone, residence, `appearance` (`light`, `dark`, `system`, or null to follow the platform default), `is_demo`, `last_login_at`, and two-factor: `two_factor_secret` (encrypted), `two_factor_recovery_codes` (encrypted list of keyed hashes), `two_factor_confirmed_at`, `two_factor_last_step` (so each code works once) | `email` and `google_id` unique; composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)`. Secrets, recovery codes, the remember token, and `google_id` are hidden from every API response |
+| `roles` | Fixed roles: `system_admin`, `district_admin`, `menro_admin`, `menro_staff`, `community` | `slug` unique |
+| `role_assignments` | A user's role, optionally scoped to a MENRO office or a district | unique `(user_id, role_id, office_scope, district_scope)`. The scope columns are generated as `COALESCE(id, 0)`, because unique indexes treat NULLs as distinct |
+| `personal_access_tokens`, `sessions`, `password_reset_tokens`, `cache`, `jobs` | Laravel framework tables | |
+
+### Environmental concerns
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `concern_categories` | Admin-managed categories, with an optional display `color` (#RRGGBB, kept dark enough for white map symbols) | `name`, `slug` unique |
+| `environmental_concerns` | Reports. Fields: unique reference `ECO-{year}-{id}`, municipality, barangay, reporter, category, description, location note, readable `location_address`, coordinates (decimal 10,7), `location_source` (`gps`, `adjusted`, `manual`), `location_accuracy_m` (unmoved GPS fixes only), current `status` and `priority`, current assignee, `duplicate_of_id`, `submitted_at` / `verified_at` / `resolved_at`, `is_demo` | composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)`; indexes on `(municipality_id, status)`, `(municipality_id, submitted_at)`, `(reporter_id, submitted_at)`, `(assigned_to_id, status)`, `(municipality_id, latitude, longitude)` for map areas. Coordinates, source, and accuracy cannot change after submission (the model refuses it) |
+| `concern_status_histories` | One row per transition: from status, to status, actor, reporter-visible note, internal note | append-only (the model refuses updates and deletes) |
+| `concern_assignments` | Every assignment, with target date and note; `ended_at` is set on reassignment | indexes on `(concern, ended_at)` and `(assignee, ended_at)` |
+| `concern_responses` | Response activities, `public` or `internal` | |
+| `resolutions` | Resolution records; `superseded_at` is set when a report is reopened, so each cycle is kept | |
+| `concern_evidence` | Photo metadata: purpose (report, response, resolution), private disk path, MIME type, size, dimensions | `path` unique; paths are never exposed by the API |
+| `concern_follow_ups` | A reporter's "still a problem" note after a resolution, and MENRO's answer: `closed_at`, `closed_by_id`, `outcome` (`reopened` or `kept_resolved`), reporter-visible `reply` | **`resolution_id` unique**: one follow-up per resolution cycle; index on `(environmental_concern_id, closed_at)`. An open follow-up is one with no `closed_at` |
+
+### Notifications and audit
+
+| Table | Purpose |
+|---|---|
+| `notifications` | Laravel database notifications (`data` JSON with kind, title, body, link) with read state |
+| `activity_logs` | Append-only audit trail: actor, municipality, action, subject (polymorphic, because audit entries describe many entity types), safe metadata, IP address. Settings changes are logged as `settings.updated`, `settings.reset`, `settings.asset_uploaded`, and `settings.asset_removed` with old and new values (long text summarized) |
+| `system_settings` | Platform settings that differ from their defaults: unique `key` (for example `branding.name`, `theme.primary`), JSON `value`, `updated_by_id`, timestamps. Keys, defaults, and rules are defined in code (`App\Support\SettingsRegistry`); a stored value that no longer passes its rule falls back to the default. Uploaded images are referenced by private-disk path |
+
+### Gamification
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `point_rules` | Points per event; `municipality_id` NULL means the platform default | unique `(municipality_scope, event)` via a generated column |
+| `eco_point_transactions` | Immutable ledger: signed points, type, source report, challenge, or eco event, reason, creator for adjustments | **`idempotency_key` unique**; indexes on `(user_id, created_at)` and `(municipality_id, created_at)` |
+| `badges` | Badge catalog with criteria type and threshold | `name`, `slug` unique |
+| `user_badges` | Earned badges, optionally linked to a challenge | unique `(user_id, badge_id)` |
+
+### Challenges
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `challenges` | Configuration: type, scope, municipality, schedule, enrollment, metric, target, scoring, rewards, limits. Also lifecycle status and timestamps, `rules_version`, creator and last editor, `is_demo` | indexes on `(status, starts_at)`, `(status, ends_at)`, `(municipality_id, status)` |
+| `challenge_barangays`, `challenge_categories` | Optional filters (pivot tables) | composite primary keys |
+| `challenge_participations` | A participant's enrollment, progress, completion, reward time, and final rank | unique `(challenge_id, user_id)` |
+| `challenge_progress_events` | The report behind each unit of progress | **unique `(challenge_id, environmental_concern_id)`**: a report counts once per challenge |
+| `challenge_revisions` | Immutable history: created, updated, status changed, and the completion snapshot (diff plus full rule snapshot as JSON) | append-only |
+
+### Eco events
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `eco_events` | Clean-ups, tree planting, and other activities: municipality, optional barangay, type, place name and optional pin, schedule, capacity, points per attendee, what to bring. Also status (`draft`, `published`, `cancelled`), cancellation reason, `reminded_at`, creator and last editor, `is_demo` | composite FK `(barangay_id, municipality_id)` → `barangays(id, municipality_id)`; indexes on `(municipality_id, status, starts_at)` and `(status, starts_at)` |
+| `eco_event_registrations` | A resident's place: ticket code, barangay at registration, check-in time, who checked them in, and how (`ticket` or `roster`) | **unique `(eco_event_id, user_id)`**; **`ticket_code` unique**; indexes on `(eco_event_id, checked_in_at)` and `(user_id, checked_in_at)` |
+
+## Migrations added for maps, settings, and appearance
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_10_25_150518_create_system_settings_table` | New `system_settings` table | None needed; every setting has a default |
+| `2026_10_25_151213_add_location_details_to_environmental_concerns_table` | `location_address`, `location_accuracy_m`, and the location index | Existing reports keep their coordinates (always required); the new columns stay null rather than receiving invented values |
+| `2026_10_25_152428_add_color_to_concern_categories_table` | Nullable `color` | Sets display colours for the six seeded category slugs only where none is set |
+| `2026_10_25_171123_add_appearance_to_users_table` | Nullable `appearance` | Null: everyone follows the platform default until they choose |
+
+All four are reversible (`php artisan migrate:rollback`).
+
+## Migrations added for follow-ups
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_06_100000_create_concern_follow_ups_table` | New `concern_follow_ups` table | None needed; reports resolved before it simply have no follow-ups |
+
+## Migrations added for account security
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_14_100000_add_pending_email_to_users_table` | Nullable `users.pending_email` | None needed |
+| `2026_11_14_110000_add_two_factor_columns_to_users_table` | Nullable two-factor columns on `users` | None needed; two-factor starts off. With `ECOMAP_STAFF_TWO_FACTOR=true`, staff set it up at their next sign-in |
+
+Reversible (`php artisan migrate:rollback`).
+
+## Migrations added for eco events
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_07_100000_create_eco_events_tables` | New `eco_events` and `eco_event_registrations` tables; nullable `eco_point_transactions.eco_event_id` | None needed; existing ledger entries keep a null event. The two event badges are added by `BadgeSeeder` (`php artisan db:seed --class=BadgeSeeder`), which leaves existing badges untouched |
+
+Reversible (`php artisan migrate:rollback`).
+
+## Delete behaviour
+
+- **Restrict:**
+  - Municipalities, offices, and barangays are deactivated, never deleted (`restrictOnDelete`), so historical reports keep their references.
+  - Reporters, ledger users, responders, and resolvers use `restrictOnDelete` as well; accounts are suspended rather than deleted.
+- **Cascade:** child records of a report (history, assignments, responses, resolutions, evidence, follow-ups), of a challenge (filters, participations, events, revisions), and of an eco event (registrations) cascade, because they have no meaning without their parent.
+- **Set null:** optional actor references (`changed_by_id`, `assigned_by_id`, `created_by_id`) use `nullOnDelete`.
+
+## Normalization and justified denormalization
+
+The schema targets third normal form:
+- Municipality, barangay, and user details are referenced by key and never copied into reports.
+- Lists such as challenge barangays and categories live in pivot tables, not delimited strings.
+- Roles live in a lookup table with an assignment table.
+
+The deliberate exceptions:
+
+| Exception | Why | How consistency is protected |
+|---|---|---|
+| `environmental_concerns.status`, `assigned_to_id`, `verified_at`, `resolved_at` | Fast filtering, dashboards, and analytics without reading history | Written only by `ConcernWorkflowService`, in the same transaction as the history and assignment rows |
+| `challenge_participations.progress` | Leaderboards and goal checks without counting events | Incremented only when a unique progress event is inserted, under a row lock |
+| GeoJSON stored as text | Keeps tests portable to SQLite and avoids spatial-extension differences | Normalized and validated by `GeoLocator` before saving |
+| `challenge_revisions.changes` and `snapshot` (JSON) | Historical records must not change when current settings change | Append-only model |
+| `activity_logs.properties` (JSON) | Audit metadata varies by action | Contains safe metadata only, never secrets |
+
+EcoPoints balances are **not** stored; they are always `SUM(points)` over the ledger.
+
+## Demonstration data
+
+`DemoSeeder` flags every record it creates with `is_demo`: users, reports, challenges, eco events (a finished mangrove planting with attendance, two upcoming events with registrations, and a draft), and the fictional *Demo Town* municipality. Reference data carries no flag:
+- Oriental Mindoro, its 2nd District, and Gloria's barangays (PSGC names).
+- The other district municipalities, marked as not onboarded.
+- Categories, badges, and point rules.
+
+No official boundaries or real municipal statistics are seeded.

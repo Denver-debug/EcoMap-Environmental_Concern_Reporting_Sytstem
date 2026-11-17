@@ -3,8 +3,45 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05825a" />
+    <meta name="description" content="EcoMap: report, track, and respond to environmental concerns with your MENRO office." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Loaded without blocking: a render-blocking stylesheet also delays the app script until it arrives. Text uses the fallback font meanwhile. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" /></noscript>
+    <title>EcoMap · Report. Respond. Restore.</title>
+    <!--
+      Before anything paints: light or dark mode, the administrator's colours,
+      title, and favicon from this browser's last visit, so pages do not flash.
+      Precedence matches AppearanceProvider: saved choice (copied to
+      localStorage) > platform default > device setting.
+    -->
+    <script>
+      (function () {
+        try {
+          var snapshot = JSON.parse(localStorage.getItem('ecomap.settings') || 'null') || {}
+          var preference = localStorage.getItem('ecomap.appearance') || snapshot.default_mode || 'system'
+          var dark = preference === 'dark' || (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+          if (snapshot.theme_css) {
+            var style = document.createElement('style')
+            style.id = 'ecomap-theme'
+            style.textContent = snapshot.theme_css
+            document.head.appendChild(style)
+          }
+          if (snapshot.title) document.title = snapshot.title
+          if (snapshot.favicon) {
+            var icon = document.querySelector('link[rel="icon"]')
+            icon.href = snapshot.favicon
+            icon.type = 'image/png'
+          }
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'light')
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
