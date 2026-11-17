@@ -1,0 +1,1 @@
+function e(e){if(e)return!e.has_boundary&&!e.boundary?`${e.name} · No boundary configured`:`${e.name} coverage · ${e.boundary_verified?`Verified boundary`:`Illustrative boundaries`}`}export{e as t};

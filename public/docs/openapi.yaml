@@ -1,0 +1,5676 @@
+openapi: 3.0.3
+info:
+  title: 'EcoMap API Documentation'
+  description: 'Environmental concern reporting, MENRO response workflow, GIS, EcoPoints, and challenges.'
+  version: 1.0.0
+servers:
+  -
+    url: 'http://localhost:8000'
+tags:
+  -
+    name: Administration
+    description: "\nPlatform-wide aggregates for system administrators."
+  -
+    name: Authentication
+    description: "\nStep-up confirmation. Sensitive actions (email address, linked Google\naccount, two-factor, signed-in devices, accounts, roles, platform\nsettings) answer 423 unless the user signed in or confirmed within the\nlast auth.password_timeout seconds (15 minutes by default)."
+  -
+    name: 'Challenge Management'
+    description: "\nChallenge administration for system administrators (all scopes) and\nMENRO administrators (their municipality)."
+  -
+    name: Challenges
+    description: "\nCommunity view of challenges and missions open to the user."
+  -
+    name: Directory
+    description: ''
+  -
+    name: 'District Overview'
+    description: "\nAggregate comparison of municipalities for district and system\nadministrators. Contains no reporter information or internal notes."
+  -
+    name: 'Eco Event Management'
+    description: "\nPlanning eco events. MENRO administrators manage their municipality's\nevents and system administrators manage all of them; MENRO staff can\nopen events to check residents in."
+  -
+    name: 'Eco Events'
+    description: "\nClean-ups, tree planting, and other activities in the resident's\nmunicipality. Registering gives a ticket; MENRO staff scan it at the\nevent to record attendance and credit EcoPoints."
+  -
+    name: 'EcoPoints and Badges'
+    description: ''
+  -
+    name: Endpoints
+    description: ''
+  -
+    name: MENRO
+    description: "\nReport management for MENRO personnel. Administrators see every report\nof their municipality; staff see the reports assigned to them."
+  -
+    name: Maps
+    description: "\nEnvironmental risk grid: reports scored per ~250 m cell for a choropleth\nmap. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO\nmarked it high priority, staff view only). Levels: low below 2,\nmoderate from 2, high from 5, severe from 8. Cells are aggregates: they\ncarry counts, never report references, reporters, or descriptions."
+  -
+    name: Notifications
+    description: ''
+  -
+    name: Profile
+    description: "\nMoving an account to another email address. The new address must\nconfirm through an emailed link before the account uses it, and the old\naddress is told once it has."
+  -
+    name: Reports
+    description: "\nThe signed-in user's own reports."
+components:
+  securitySchemes:
+    default:
+      type: apiKey
+      name: X-XSRF-TOKEN
+      in: header
+      description: 'Call <code>GET /sanctum/csrf-cookie</code>, then sign in with <code>POST /api/v1/auth/login</code>. The browser keeps the session cookie; send the <code>XSRF-TOKEN</code> cookie value back as the <code>X-XSRF-TOKEN</code> header. Try It Out does this for you.'
+security:
+  -
+    default: []
+paths:
+  /api/v1/admin/overview:
+    get:
+      summary: ''
+      operationId: getApiV1AdminOverview
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+  /api/v1/admin/geography:
+    get:
+      summary: ''
+      operationId: getApiV1AdminGeography
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+  /api/v1/admin/provinces:
+    post:
+      summary: ''
+      operationId: postApiV1AdminProvinces
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 100 characters.'
+                  example: b
+                region:
+                  type: string
+                  description: 'Must not be greater than 100 characters.'
+                  example: 'n'
+                  nullable: true
+              required:
+                - name
+  /api/v1/admin/districts:
+    post:
+      summary: ''
+      operationId: postApiV1AdminDistricts
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                province_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                name:
+                  type: string
+                  description: 'Must not be greater than 100 characters.'
+                  example: 'n'
+              required:
+                - province_id
+                - name
+  /api/v1/admin/municipalities:
+    get:
+      summary: ''
+      operationId: getApiV1AdminMunicipalities
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    post:
+      summary: "Onboard a municipality with its MENRO office and optional barangays in\none transaction."
+      operationId: onboardAMunicipalityWithItsMENROOfficeAndOptionalBarangaysInOneTransaction
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                province_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                district_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: 'n'
+                psgc_code:
+                  type: string
+                  description: 'Must not be greater than 20 characters.'
+                  example: gzmiyvdljnikhway
+                  nullable: true
+                timezone:
+                  type: string
+                  description: 'Must be a valid time zone, such as <code>Africa/Accra</code>.'
+                  example: Europe/Paris
+                center_lat:
+                  type: number
+                  description: 'This field is required when <code>center_lng</code> is present. Must be between -90 and 90.'
+                  example: -90
+                  nullable: true
+                center_lng:
+                  type: number
+                  description: 'This field is required when <code>center_lat</code> is present. Must be between -180 and 180.'
+                  example: -180
+                  nullable: true
+                default_zoom:
+                  type: integer
+                  description: 'Must be between 5 and 18.'
+                  example: 5
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: false
+                is_demo:
+                  type: boolean
+                  description: ''
+                  example: true
+                office:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    name:
+                      type: string
+                      description: 'Must not be greater than 160 characters.'
+                      example: b
+                    email:
+                      type: string
+                      description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                      example: zbailey@example.net
+                      nullable: true
+                    phone:
+                      type: string
+                      description: 'Must not be greater than 40 characters.'
+                      example: i
+                      nullable: true
+                    address:
+                      type: string
+                      description: 'Must not be greater than 255 characters.'
+                      example: 'y'
+                      nullable: true
+                  required:
+                    - name
+                barangays:
+                  type: array
+                  description: 'Must not be greater than 120 characters.'
+                  example:
+                    - v
+                  items:
+                    type: string
+              required:
+                - province_id
+                - name
+                - timezone
+                - default_zoom
+                - is_active
+                - office
+  '/api/v1/admin/municipalities/{id}':
+    get:
+      summary: ''
+      operationId: getApiV1AdminMunicipalitiesId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    put:
+      summary: "Update configuration or activate/deactivate. Deactivation hides the\nmunicipality from new activity but keeps every historical record."
+      operationId: updateConfigurationOrActivatedeactivateDeactivationHidesTheMunicipalityFromNewActivityButKeepsEveryHistoricalRecord
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                province_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                district_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: 'n'
+                psgc_code:
+                  type: string
+                  description: 'Must not be greater than 20 characters.'
+                  example: gzmiyvdljnikhway
+                  nullable: true
+                timezone:
+                  type: string
+                  description: 'Must be a valid time zone, such as <code>Africa/Accra</code>.'
+                  example: Europe/Paris
+                center_lat:
+                  type: number
+                  description: 'This field is required when <code>center_lng</code> is present. Must be between -90 and 90.'
+                  example: -90
+                  nullable: true
+                center_lng:
+                  type: number
+                  description: 'This field is required when <code>center_lat</code> is present. Must be between -180 and 180.'
+                  example: -180
+                  nullable: true
+                default_zoom:
+                  type: integer
+                  description: 'Must be between 5 and 18.'
+                  example: 5
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: true
+                is_demo:
+                  type: boolean
+                  description: ''
+                  example: false
+                office:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    name:
+                      type: string
+                      description: 'Must not be greater than 160 characters.'
+                      example: b
+                    email:
+                      type: string
+                      description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                      example: zbailey@example.net
+                      nullable: true
+                    phone:
+                      type: string
+                      description: 'Must not be greater than 40 characters.'
+                      example: i
+                      nullable: true
+                    address:
+                      type: string
+                      description: 'Must not be greater than 255 characters.'
+                      example: 'y'
+                      nullable: true
+                  required:
+                    - name
+                barangays:
+                  type: array
+                  description: 'Must not be greater than 120 characters.'
+                  example:
+                    - v
+                  items:
+                    type: string
+              required:
+                - province_id
+                - name
+                - timezone
+                - default_zoom
+                - is_active
+                - office
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the municipality.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/municipalities/{municipality_id}/boundary':
+    post:
+      summary: "Import a boundary as GeoJSON. Boundaries are marked unverified unless\nthe administrator confirms an official source."
+      operationId: importABoundaryAsGeoJSONBoundariesAreMarkedUnverifiedUnlessTheAdministratorConfirmsAnOfficialSource
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                geojson:
+                  type: string
+                  description: 'This field is required when <code>file</code> is not present. Must not be greater than 5000000 characters.'
+                  example: b
+                  nullable: true
+                file:
+                  type: string
+                  format: binary
+                  description: 'This field is required when <code>geojson</code> is not present. Must be a file. Must not be greater than 5120 kilobytes.'
+                  nullable: true
+                source:
+                  type: string
+                  description: 'Must not be greater than 255 characters.'
+                  example: 'n'
+                verified:
+                  type: boolean
+                  description: ''
+                  example: false
+              required:
+                - source
+                - verified
+    delete:
+      summary: ''
+      operationId: deleteApiV1AdminMunicipalitiesMunicipality_idBoundary
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    parameters:
+      -
+        in: path
+        name: municipality_id
+        description: 'The ID of the municipality.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/municipalities/{municipality_id}/barangays':
+    get:
+      summary: ''
+      operationId: getApiV1AdminMunicipalitiesMunicipality_idBarangays
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    post:
+      summary: 'Add one barangay or a list of names. Existing names are skipped.'
+      operationId: addOneBarangayOrAListOfNamesExistingNamesAreSkipped
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                names:
+                  type: array
+                  description: 'Must not be greater than 120 characters.'
+                  example:
+                    - b
+                  items:
+                    type: string
+              required:
+                - names
+    parameters:
+      -
+        in: path
+        name: municipality_id
+        description: 'The ID of the municipality.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/barangays/{id}':
+    put:
+      summary: ''
+      operationId: putApiV1AdminBarangaysId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: b
+                psgc_code:
+                  type: string
+                  description: 'Must not be greater than 20 characters.'
+                  example: ngzmiyvdljnikhwa
+                  nullable: true
+                centroid_lat:
+                  type: number
+                  description: 'This field is required when <code>centroid_lng</code> is present. Must be between -90 and 90.'
+                  example: -90
+                  nullable: true
+                centroid_lng:
+                  type: number
+                  description: 'This field is required when <code>centroid_lat</code> is present. Must be between -180 and 180.'
+                  example: -180
+                  nullable: true
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: false
+                boundary_geojson:
+                  type: string
+                  description: 'Must not be greater than 2000000 characters.'
+                  example: c
+                  nullable: true
+              required:
+                - name
+                - is_active
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the barangay.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/admin/users:
+    get:
+      summary: ''
+      operationId: getApiV1AdminUsers
+      description: ''
+      parameters:
+        -
+          in: query
+          name: search
+          description: 'Matches the name or email address.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'Matches the name or email address.'
+            example: architecto
+        -
+          in: query
+          name: role
+          description: 'Role slug.'
+          example: menro_staff
+          required: false
+          schema:
+            type: string
+            description: 'Role slug.'
+            example: menro_staff
+        -
+          in: query
+          name: status
+          description: 'active or suspended.'
+          example: active
+          required: false
+          schema:
+            type: string
+            description: 'active or suspended.'
+            example: active
+        -
+          in: query
+          name: municipality_id
+          description: 'Residents and office staff of this municipality.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Residents and office staff of this municipality.'
+            example: 16
+        -
+          in: query
+          name: sort
+          description: 'name, email, createdAt, or lastLoginAt; prefix with - for descending.'
+          example: name
+          required: false
+          schema:
+            type: string
+            description: 'name, email, createdAt, or lastLoginAt; prefix with - for descending.'
+            example: name
+        -
+          in: query
+          name: per_page
+          description: 'Rows per page, 1 to 100.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Rows per page, 1 to 100.'
+            example: 16
+        -
+          in: query
+          name: page
+          description: 'The page number.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'The page number.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    post:
+      summary: "Create an account and email the person an invitation to choose their\nown password. Administrators never see or set passwords."
+      operationId: createAnAccountAndEmailThePersonAnInvitationToChooseTheirOwnPasswordAdministratorsNeverSeeOrSetPasswords
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: b
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: zbailey@example.net
+                phone:
+                  type: string
+                  description: 'Must not be greater than 40 characters.'
+                  example: i
+                  nullable: true
+                password:
+                  type: string
+                  description: ''
+                  example: null
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                role:
+                  type: string
+                  description: ''
+                  example: system_admin
+                  enum:
+                    - system_admin
+                    - district_admin
+                    - menro_admin
+                    - menro_staff
+                    - community
+                menro_office_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                district_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+              required:
+                - name
+                - email
+                - role
+  '/api/v1/admin/users/{id}':
+    get:
+      summary: ''
+      operationId: getApiV1AdminUsersId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    put:
+      summary: "Change account details and status. A new email address must be\nconfirmed by its owner, and the previous address is told."
+      operationId: changeAccountDetailsAndStatusANewEmailAddressMustBeConfirmedByItsOwnerAndThePreviousAddressIsTold
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: b
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: zbailey@example.net
+                phone:
+                  type: string
+                  description: 'Must not be greater than 40 characters.'
+                  example: i
+                  nullable: true
+                status:
+                  type: string
+                  description: ''
+                  example: suspended
+                  enum:
+                    - active
+                    - suspended
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                password:
+                  type: string
+                  description: ''
+                  example: null
+              required:
+                - name
+                - email
+                - status
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the user.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/users/{user_id}/invitation':
+    post:
+      summary: "Email the invitation again (for example after it expired). Only for\naccounts whose person has not chosen a password yet."
+      operationId: emailTheInvitationAgainforExampleAfterItExpiredOnlyForAccountsWhosePersonHasNotChosenAPasswordYet
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    parameters:
+      -
+        in: path
+        name: user_id
+        description: 'The ID of the user.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/users/{user_id}/password-reset':
+    post:
+      summary: "Email the person a code to choose a new password. The administrator\nnever learns the password, and the person's other devices are signed\nout when they use the code."
+      operationId: emailThePersonACodeToChooseANewPasswordTheAdministratorNeverLearnsThePasswordAndThePersonsOtherDevicesAreSignedOutWhenTheyUseTheCode
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    parameters:
+      -
+        in: path
+        name: user_id
+        description: 'The ID of the user.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/users/{user_id}/two-factor/reset':
+    post:
+      summary: "Turn off two-factor for someone who lost their phone and recovery\ncodes. They are signed out everywhere and set it up again at their\nnext sign-in (staff must). Use account settings for your own account."
+      operationId: turnOffTwoFactorForSomeoneWhoLostTheirPhoneAndRecoveryCodesTheyAreSignedOutEverywhereAndSetItUpAgainAtTheirNextSignInstaffMustUseAccountSettingsForYourOwnAccount
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    parameters:
+      -
+        in: path
+        name: user_id
+        description: 'The ID of the user.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/users/{user_id}/roles':
+    post:
+      summary: ''
+      operationId: postApiV1AdminUsersUser_idRoles
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  description: ''
+                  example: community
+                  enum:
+                    - system_admin
+                    - district_admin
+                    - menro_admin
+                    - menro_staff
+                    - community
+                menro_office_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                district_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+              required:
+                - role
+    parameters:
+      -
+        in: path
+        name: user_id
+        description: 'The ID of the user.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/admin/users/{user_id}/roles/{roleAssignment_id}':
+    delete:
+      summary: ''
+      operationId: deleteApiV1AdminUsersUser_idRolesRoleAssignment_id
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    parameters:
+      -
+        in: path
+        name: user_id
+        description: 'The ID of the user.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+      -
+        in: path
+        name: roleAssignment_id
+        description: 'The ID of the roleAssignment.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/admin/categories:
+    get:
+      summary: ''
+      operationId: getApiV1AdminCategories
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    post:
+      summary: ''
+      operationId: postApiV1AdminCategories
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 80 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 255 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                  nullable: true
+                icon:
+                  type: string
+                  description: 'Must match the regex /^[a-z0-9-]+$/. Must not be greater than 40 characters.'
+                  example: d
+                  nullable: true
+                color:
+                  type: string
+                  description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                  example: '#FeeEdB'
+                  nullable: true
+                sort_order:
+                  type: integer
+                  description: 'Must be at least 0. Must not be greater than 1000.'
+                  example: 5
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: false
+              required:
+                - name
+                - sort_order
+                - is_active
+  '/api/v1/admin/categories/{id}':
+    put:
+      summary: ''
+      operationId: putApiV1AdminCategoriesId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 80 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 255 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                  nullable: true
+                icon:
+                  type: string
+                  description: 'Must match the regex /^[a-z0-9-]+$/. Must not be greater than 40 characters.'
+                  example: d
+                  nullable: true
+                color:
+                  type: string
+                  description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                  example: '#FeeEdB'
+                  nullable: true
+                sort_order:
+                  type: integer
+                  description: 'Must be at least 0. Must not be greater than 1000.'
+                  example: 5
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: true
+              required:
+                - name
+                - sort_order
+                - is_active
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the category.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/admin/badges:
+    get:
+      summary: ''
+      operationId: getApiV1AdminBadges
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    post:
+      summary: ''
+      operationId: postApiV1AdminBadges
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 80 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 255 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                icon:
+                  type: string
+                  description: 'Must match the regex /^[a-z0-9-]+$/. Must not be greater than 40 characters.'
+                  example: d
+                  nullable: true
+                criteria_type:
+                  type: string
+                  description: ''
+                  example: manual
+                  enum:
+                    - verified_reports
+                    - resolved_reports
+                    - points_earned
+                    - challenges_completed
+                    - events_attended
+                    - manual
+                threshold:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 100000.'
+                  example: 5
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: true
+              required:
+                - name
+                - description
+                - criteria_type
+                - threshold
+                - is_active
+  '/api/v1/admin/badges/{id}':
+    put:
+      summary: ''
+      operationId: putApiV1AdminBadgesId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 80 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 255 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                icon:
+                  type: string
+                  description: 'Must match the regex /^[a-z0-9-]+$/. Must not be greater than 40 characters.'
+                  example: d
+                  nullable: true
+                criteria_type:
+                  type: string
+                  description: ''
+                  example: events_attended
+                  enum:
+                    - verified_reports
+                    - resolved_reports
+                    - points_earned
+                    - challenges_completed
+                    - events_attended
+                    - manual
+                threshold:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 100000.'
+                  example: 5
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: true
+              required:
+                - name
+                - description
+                - criteria_type
+                - threshold
+                - is_active
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the badge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/admin/point-rules:
+    get:
+      summary: ''
+      operationId: getApiV1AdminPointRules
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    put:
+      summary: ''
+      operationId: putApiV1AdminPointRules
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                event:
+                  type: string
+                  description: ''
+                  example: report_verified
+                  enum:
+                    - report_verified
+                    - report_resolved
+                points:
+                  type: integer
+                  description: 'Must be at least 0. Must not be greater than 500.'
+                  example: 22
+                is_active:
+                  type: boolean
+                  description: ''
+                  example: false
+              required:
+                - event
+                - points
+                - is_active
+  /api/v1/admin/point-adjustments:
+    get:
+      summary: "Manual adjustments within the user's scope, newest first."
+      operationId: manualAdjustmentsWithinTheUsersScopeNewestFirst
+      description: ''
+      parameters:
+        -
+          in: query
+          name: per_page
+          description: 'Adjustments per page, 1 to 50. Defaults to 8.'
+          example: 8
+          required: false
+          schema:
+            type: integer
+            description: 'Adjustments per page, 1 to 50. Defaults to 8.'
+            example: 8
+            nullable: true
+        -
+          in: query
+          name: page
+          description: 'Page of adjustments.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of adjustments.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    post:
+      summary: 'Signed manual correction with a mandatory reason.'
+      operationId: signedManualCorrectionWithAMandatoryReason
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                points:
+                  type: integer
+                  description: 'Must not be one of <code>0</code> Must be between -1000 and 1000.'
+                  example: -999
+                reason:
+                  type: string
+                  description: 'Must be at least 5 characters. Must not be greater than 250 characters.'
+                  example: g
+              required:
+                - user_id
+                - points
+                - reason
+  /api/v1/admin/activity-logs:
+    get:
+      summary: ''
+      operationId: getApiV1AdminActivityLogs
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  description: 'Must match the regex /^[a-z_.]+$/. Must not be greater than 80 characters.'
+                  example: b
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                actor_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                from:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:26'
+                  nullable: true
+                to:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
+                  example: '2052-12-07'
+                  nullable: true
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 100.'
+                  example: 22
+                  nullable: true
+  /api/v1/admin/settings:
+    get:
+      summary: ''
+      operationId: getApiV1AdminSettings
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    put:
+      summary: ''
+      operationId: putApiV1AdminSettings
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                branding:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    name:
+                      type: string
+                      description: 'Must be at least 2 characters. Must not be greater than 60 characters.'
+                      example: b
+                    short_name:
+                      type: string
+                      description: 'Must be at least 2 characters. Must not be greater than 20 characters.'
+                      example: ngzmiyvdljnikhwa
+                    tagline:
+                      type: string
+                      description: 'Must not be greater than 120 characters.'
+                      example: 'y'
+                      nullable: true
+                    description:
+                      type: string
+                      description: 'Must not be greater than 200 characters.'
+                      example: 'Quo omnis nostrum aut adipisci.'
+                      nullable: true
+                    browser_title:
+                      type: string
+                      description: 'Must not be greater than 80 characters.'
+                      example: p
+                      nullable: true
+                    organization:
+                      type: string
+                      description: 'Must not be greater than 120 characters.'
+                      example: w
+                      nullable: true
+                    footer_text:
+                      type: string
+                      description: 'Must not be greater than 240 characters.'
+                      example: l
+                      nullable: true
+                    contact_email:
+                      type: string
+                      description: 'Must be a valid email address. Must not be greater than 120 characters.'
+                      example: wleuschke@example.net
+                      nullable: true
+                    contact_phone:
+                      type: string
+                      description: 'Must match the regex /^[0-9+\-\s()]{7,40}$/.'
+                      example: 1-05051s8795157s0701490032946
+                      nullable: true
+                    welcome_message:
+                      type: string
+                      description: 'Must not be greater than 500 characters.'
+                      example: g
+                      nullable: true
+                appearance:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    default_mode:
+                      type: string
+                      description: ''
+                      example: dark
+                      enum:
+                        - light
+                        - dark
+                        - system
+                map:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    default_center_lat:
+                      type: number
+                      description: 'Must be between -90 and 90.'
+                      example: -89
+                    default_center_lng:
+                      type: number
+                      description: 'Must be between -180 and 180.'
+                      example: -179
+                    default_zoom:
+                      type: integer
+                      description: 'Must be between 3 and 18.'
+                      example: 4
+                    default_layer:
+                      type: string
+                      description: ''
+                      example: street
+                      enum:
+                        - street
+                        - satellite
+                        - topo
+                    satellite_enabled:
+                      type: boolean
+                      description: ''
+                      example: false
+                    topo_enabled:
+                      type: boolean
+                      description: ''
+                      example: true
+                    enable_3d:
+                      type: boolean
+                      description: ''
+                      example: true
+                navigation:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    routing_enabled:
+                      type: boolean
+                      description: ''
+                      example: true
+                    live_enabled:
+                      type: boolean
+                      description: ''
+                      example: true
+                    default_profile:
+                      type: string
+                      description: ''
+                      example: walking
+                      enum:
+                        - driving
+                        - walking
+                reports:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    require_photo:
+                      type: boolean
+                      description: ''
+                      example: true
+                    max_photos:
+                      type: integer
+                      description: 'Must be between 1 and 5.'
+                      example: 1
+                    max_photo_mb:
+                      type: integer
+                      description: 'Must be between 1 and 5.'
+                      example: 2
+                    min_description_length:
+                      type: integer
+                      description: 'Must be between 10 and 200.'
+                      example: 10
+                features:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    challenges:
+                      type: boolean
+                      description: ''
+                      example: false
+                    gamification:
+                      type: boolean
+                      description: ''
+                      example: false
+                    events:
+                      type: boolean
+                      description: ''
+                      example: true
+                    public_risk_map:
+                      type: boolean
+                      description: ''
+                      example: false
+                announcement:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    enabled:
+                      type: boolean
+                      description: ''
+                      example: false
+                    message:
+                      type: string
+                      description: 'Must not be greater than 280 characters.'
+                      example: s
+                      nullable: true
+                    tone:
+                      type: string
+                      description: ''
+                      example: info
+                      enum:
+                        - info
+                        - attention
+                pagination:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    per_page:
+                      type: integer
+                      description: 'Must be between 10 and 50.'
+                      example: 11
+                theme:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    primary:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    secondary:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    accent:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    background:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    surface:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    text:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    muted:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    border:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    success:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    warning:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    danger:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                    link:
+                      type: string
+                      description: 'Must match the regex /^#[0-9a-fA-F]{6}$/.'
+                      example: '#FeeEdB'
+                      nullable: true
+                notifications:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    notify_admins_on_submission:
+                      type: boolean
+                      description: ''
+                      example: true
+                    notify_reporter_on_status_change:
+                      type: boolean
+                      description: ''
+                      example: false
+  /api/v1/admin/settings/reset:
+    post:
+      summary: ''
+      operationId: postApiV1AdminSettingsReset
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                group:
+                  type: string
+                  description: ''
+                  example: features
+                  enum:
+                    - branding
+                    - appearance
+                    - map
+                    - navigation
+                    - reports
+                    - features
+                    - announcement
+                    - pagination
+                    - theme
+                    - notifications
+              required:
+                - group
+  '/api/v1/admin/settings/assets/{slot}':
+    post:
+      summary: ''
+      operationId: postApiV1AdminSettingsAssetsSlot
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 'Must be a file. Must be an image. Must not be greater than 2048 kilobytes.'
+              required:
+                - file
+    delete:
+      summary: ''
+      operationId: deleteApiV1AdminSettingsAssetsSlot
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Administration
+    parameters:
+      -
+        in: path
+        name: slot
+        description: ''
+        example: architecto
+        required: true
+        schema:
+          type: string
+  /api/v1/auth/register:
+    post:
+      summary: "Register a community account and sign it in. A link to confirm the\nemail address is sent after the response, so a mail server outage\ncannot fail a registration that was already saved."
+      operationId: registerACommunityAccountAndSignItInALinkToConfirmTheEmailAddressIsSentAfterTheResponseSoAMailServerOutageCannotFailARegistrationThatWasAlreadySaved
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: b
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: zbailey@example.net
+                phone:
+                  type: string
+                  description: 'Must match the regex /^[0-9+\-\s()]{7,40}$/. Must not be greater than 40 characters.'
+                  example: i
+                  nullable: true
+                password:
+                  type: string
+                  description: ''
+                  example: architecto
+                captcha_token:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+              required:
+                - name
+                - email
+                - password
+                - municipality_id
+      security: []
+  /api/v1/auth/login:
+    post:
+      summary: 'Sign in with email and password (cookie-based SPA session).'
+      operationId: signInWithEmailAndPasswordcookieBasedSPASession
+      description: "When the account uses two-factor authentication, the answer is\n{\"data\": {\"two_factor\": true}} and nobody is signed in yet: send the\nauthenticator code to POST /auth/two-factor-challenge.\n\nAfter 5 failed attempts for one address (from any device) within 15\nminutes, `captcha_token` from Cloudflare Turnstile is required when\nit is configured; after 20, sign-in is refused until the window passes."
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: 'Must be a valid email address.'
+                  example: gbailey@example.net
+                password:
+                  type: string
+                  description: ''
+                  example: '|]|{+-'
+                remember:
+                  type: boolean
+                  description: ''
+                  example: true
+                captcha_token:
+                  type: string
+                  description: 'Must not be greater than 2048 characters.'
+                  example: v
+                  nullable: true
+              required:
+                - email
+                - password
+      security: []
+  /api/v1/auth/logout:
+    post:
+      summary: 'Sign out and invalidate the session.'
+      operationId: signOutAndInvalidateTheSession
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Authentication
+  /api/v1/auth/two-factor-challenge:
+    post:
+      summary: "Finish signing in with a code from the authenticator app, or with a\nrecovery code. Follows a sign-in that answered {\"two_factor\": true};\nthe code screen waits 5 minutes and allows 5 tries."
+      operationId: finishSigningInWithACodeFromTheAuthenticatorAppOrWithARecoveryCodeFollowsASignInThatAnsweredtwoFactorTrueTheCodeScreenWaits5MinutesAndAllows5Tries
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  description: 'A 6-digit code from the authenticator app.'
+                  example: '123456'
+                  nullable: true
+                recovery_code:
+                  type: string
+                  description: 'One of the recovery codes, instead of an app code.'
+                  example: abcde-fghij
+                  nullable: true
+      security: []
+  /api/v1/auth/forgot-password:
+    post:
+      summary: "Email a six-digit code for choosing a new password. The answer is the\nsame whether or not an account uses the address, and the email is\nsent after the response, so neither the message nor the timing\nreveals who has an account. Asking again within a minute does not\nsend another code."
+      operationId: emailASixDigitCodeForChoosingANewPasswordTheAnswerIsTheSameWhetherOrNotAnAccountUsesTheAddressAndTheEmailIsSentAfterTheResponseSoNeitherTheMessageNorTheTimingRevealsWhoHasAnAccountAskingAgainWithinAMinuteDoesNotSendAnotherCode
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: gbailey@example.net
+                captcha_token:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+              required:
+                - email
+      security: []
+  /api/v1/auth/reset-password:
+    post:
+      summary: "Choose a new password with the emailed code. A code allows five\nguesses and works for 60 minutes. Every other session of the account\nis signed out; the user then signs in with the new password."
+      operationId: chooseANewPasswordWithTheEmailedCodeACodeAllowsFiveGuessesAndWorksFor60MinutesEveryOtherSessionOfTheAccountIsSignedOutTheUserThenSignsInWithTheNewPassword
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: gbailey@example.net
+                code:
+                  type: string
+                  description: 'The six-digit code from the password reset email. Must be 6 digits.'
+                  example: '482913'
+                password:
+                  type: string
+                  description: ''
+                  example: architecto
+              required:
+                - email
+                - code
+                - password
+      security: []
+  '/api/v1/auth/email/verify/{id}/{hash}':
+    post:
+      summary: "Confirm an email address with the signed link from the verification\nemail. Works without signing in, so the link can be opened on another\ndevice; verifying twice is harmless."
+      operationId: confirmAnEmailAddressWithTheSignedLinkFromTheVerificationEmailWorksWithoutSigningInSoTheLinkCanBeOpenedOnAnotherDeviceVerifyingTwiceIsHarmless
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      security: []
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the verify.'
+        example: '564'
+        required: true
+        schema:
+          type: string
+      -
+        in: path
+        name: hash
+        description: ''
+        example: architecto
+        required: true
+        schema:
+          type: string
+  '/api/v1/auth/invitation/{id}/{hash}':
+    get:
+      summary: 'Who the invitation is for, so the page can greet them.'
+      operationId: whoTheInvitationIsForSoThePageCanGreetThem
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      security: []
+    post:
+      summary: 'Choose a password, which confirms the address and signs the person in.'
+      operationId: chooseAPasswordWhichConfirmsTheAddressAndSignsThePersonIn
+      description: 'Works once: after a password is set the link stops working.'
+      parameters: []
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  description: ''
+                  example: architecto
+              required:
+                - password
+      security: []
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the invitation.'
+        example: '564'
+        required: true
+        schema:
+          type: string
+      -
+        in: path
+        name: hash
+        description: ''
+        example: architecto
+        required: true
+        schema:
+          type: string
+  /api/v1/auth/me:
+    get:
+      summary: ''
+      operationId: getApiV1AuthMe
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Authentication
+  /api/v1/auth/confirmation:
+    get:
+      summary: "Whether the session is confirmed for sensitive actions: 200 with the\nseconds remaining, or 423 when the user must confirm first."
+      operationId: whetherTheSessionIsConfirmedForSensitiveActions200WithTheSecondsRemainingOr423WhenTheUserMustConfirmFirst
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Authentication
+    post:
+      summary: "Confirm it is you with your password. Accounts without a password\nconfirm by signing in with Google again (/oauth/google/redirect?intent=confirm)."
+      operationId: confirmItIsYouWithYourPasswordAccountsWithoutAPasswordConfirmBySigningInWithGoogleAgainoauthgoogleredirectintentconfirm
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Authentication
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  description: 'The current password of the signed-in account. This field is required when <code>code</code> is not present.'
+                  example: Valid!Passw0rd-2026
+                  nullable: true
+                code:
+                  type: string
+                  description: 'Instead of the password: a code from the authenticator app (two-factor accounts). This field is required when <code>password</code> is not present. Must not be greater than 10 characters.'
+                  example: '123456'
+                  nullable: true
+  /api/v1/auth/email/verification-notification:
+    post:
+      summary: 'Email a new verification link to the signed-in user.'
+      operationId: emailANewVerificationLinkToTheSignedInUser
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Authentication
+  /api/v1/manage/challenges:
+    get:
+      summary: ''
+      operationId: getApiV1ManageChallenges
+      description: ''
+      parameters:
+        -
+          in: query
+          name: status
+          description: 'Challenge status.'
+          example: active
+          required: false
+          schema:
+            type: string
+            description: 'Challenge status.'
+            example: active
+        -
+          in: query
+          name: scope
+          description: 'platform, municipality, or barangay.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'platform, municipality, or barangay.'
+            example: architecto
+        -
+          in: query
+          name: type
+          description: 'Challenge type.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'Challenge type.'
+            example: architecto
+        -
+          in: query
+          name: municipality_id
+          description: 'Municipality id.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Municipality id.'
+            example: 16
+        -
+          in: query
+          name: search
+          description: 'Matches the title.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'Matches the title.'
+            example: architecto
+        -
+          in: query
+          name: sort
+          description: 'title, startsAt, endsAt, createdAt, or updatedAt; prefix with - for descending.'
+          example: '-updatedAt'
+          required: false
+          schema:
+            type: string
+            description: 'title, startsAt, endsAt, createdAt, or updatedAt; prefix with - for descending.'
+            example: '-updatedAt'
+        -
+          in: query
+          name: per_page
+          description: 'Rows per page, 1 to 100.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Rows per page, 1 to 100.'
+            example: 16
+        -
+          in: query
+          name: page
+          description: 'The page number.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'The page number.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+    post:
+      summary: ''
+      operationId: postApiV1ManageChallenges
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: 'Must not be greater than 160 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 5000 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                instructions:
+                  type: string
+                  description: 'Must not be greater than 5000 characters.'
+                  example: d
+                  nullable: true
+                type:
+                  type: string
+                  description: ''
+                  example: community_participation
+                  enum:
+                    - verified_reporting
+                    - community_participation
+                    - barangay_eco
+                    - time_bound_mission
+                    - custom
+                scope:
+                  type: string
+                  description: ''
+                  example: barangay
+                  enum:
+                    - platform
+                    - municipality
+                    - barangay
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_ids:
+                  type: array
+                  description: 'Must match an existing stored value.'
+                  example:
+                    - 16
+                  items:
+                    type: integer
+                category_ids:
+                  type: array
+                  description: 'Must match an existing stored value.'
+                  example:
+                    - 16
+                  items:
+                    type: integer
+                starts_at:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:26'
+                ends_at:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>.'
+                  example: '2052-12-07'
+                requires_enrollment:
+                  type: boolean
+                  description: ''
+                  example: false
+                metric:
+                  type: string
+                  description: ''
+                  example: verified_reports_with_evidence
+                  enum:
+                    - verified_reports
+                    - verified_reports_with_evidence
+                    - resolved_reports
+                    - distinct_categories
+                target_value:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 1000.'
+                  example: 22
+                scoring_method:
+                  type: string
+                  description: ''
+                  example: ranked_barangay
+                  enum:
+                    - goal_completion
+                    - ranked_individual
+                    - ranked_barangay
+                reward_points:
+                  type: integer
+                  description: 'Must be at least 0. Must not be greater than 1000.'
+                  example: 7
+                reward_badge_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                max_rewarded_participants:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 10000.'
+                  example: 22
+                  nullable: true
+                per_user_daily_cap:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 50.'
+                  example: 7
+                  nullable: true
+              required:
+                - title
+                - description
+                - type
+                - scope
+                - municipality_id
+                - starts_at
+                - ends_at
+                - requires_enrollment
+                - metric
+                - target_value
+                - scoring_method
+                - reward_points
+  '/api/v1/manage/challenges/{id}':
+    get:
+      summary: ''
+      operationId: getApiV1ManageChallengesId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+    put:
+      summary: ''
+      operationId: putApiV1ManageChallengesId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: 'Must not be greater than 160 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 5000 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                instructions:
+                  type: string
+                  description: 'Must not be greater than 5000 characters.'
+                  example: d
+                  nullable: true
+                type:
+                  type: string
+                  description: ''
+                  example: barangay_eco
+                  enum:
+                    - verified_reporting
+                    - community_participation
+                    - barangay_eco
+                    - time_bound_mission
+                    - custom
+                scope:
+                  type: string
+                  description: ''
+                  example: municipality
+                  enum:
+                    - platform
+                    - municipality
+                    - barangay
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_ids:
+                  type: array
+                  description: 'Must match an existing stored value.'
+                  example:
+                    - 16
+                  items:
+                    type: integer
+                category_ids:
+                  type: array
+                  description: 'Must match an existing stored value.'
+                  example:
+                    - 16
+                  items:
+                    type: integer
+                starts_at:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:26'
+                ends_at:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after <code>starts_at</code>.'
+                  example: '2052-12-07'
+                requires_enrollment:
+                  type: boolean
+                  description: ''
+                  example: false
+                metric:
+                  type: string
+                  description: ''
+                  example: distinct_categories
+                  enum:
+                    - verified_reports
+                    - verified_reports_with_evidence
+                    - resolved_reports
+                    - distinct_categories
+                target_value:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 1000.'
+                  example: 22
+                scoring_method:
+                  type: string
+                  description: ''
+                  example: goal_completion
+                  enum:
+                    - goal_completion
+                    - ranked_individual
+                    - ranked_barangay
+                reward_points:
+                  type: integer
+                  description: 'Must be at least 0. Must not be greater than 1000.'
+                  example: 7
+                reward_badge_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                max_rewarded_participants:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 10000.'
+                  example: 22
+                  nullable: true
+                per_user_daily_cap:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 50.'
+                  example: 7
+                  nullable: true
+              required:
+                - title
+                - description
+                - type
+                - scope
+                - municipality_id
+                - starts_at
+                - ends_at
+                - requires_enrollment
+                - metric
+                - target_value
+                - scoring_method
+                - reward_points
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/challenges/{challenge_id}/transitions':
+    post:
+      summary: ''
+      operationId: postApiV1ManageChallengesChallenge_idTransitions
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  description: ''
+                  example: archive
+                  enum:
+                    - publish
+                    - unpublish
+                    - start
+                    - pause
+                    - resume
+                    - complete
+                    - archive
+              required:
+                - action
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/challenges/{challenge_id}/duplicate':
+    post:
+      summary: ''
+      operationId: postApiV1ManageChallengesChallenge_idDuplicate
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/challenges/{challenge_id}/participants':
+    get:
+      summary: ''
+      operationId: getApiV1ManageChallengesChallenge_idParticipants
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 100.'
+                  example: 1
+                  nullable: true
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/challenges/{challenge_id}/revisions':
+    get:
+      summary: 'Revision history, newest first, including the completion snapshot.'
+      operationId: revisionHistoryNewestFirstIncludingTheCompletionSnapshot
+      description: ''
+      parameters:
+        -
+          in: query
+          name: per_page
+          description: 'Revisions per page, 1 to 50. Defaults to 10.'
+          example: 10
+          required: false
+          schema:
+            type: integer
+            description: 'Revisions per page, 1 to 50. Defaults to 10.'
+            example: 10
+            nullable: true
+        -
+          in: query
+          name: page
+          description: 'Page of revisions.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of revisions.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/challenges/{challenge_id}/rewards':
+    get:
+      summary: "EcoPoints and badges issued by the challenge. The two lists page\nindependently (`points_page`, `badges_page`); the totals cover all of them."
+      operationId: ecoPointsAndBadgesIssuedByTheChallengeTheTwoListsPageIndependentlypointsPagebadgesPageTheTotalsCoverAllOfThem
+      description: ''
+      parameters:
+        -
+          in: query
+          name: points_page
+          description: 'Page of point rewards.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of point rewards.'
+            example: 1
+            nullable: true
+        -
+          in: query
+          name: badges_page
+          description: 'Page of badge awards.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page of badge awards.'
+            example: 1
+            nullable: true
+        -
+          in: query
+          name: per_page
+          description: 'Entries per page for both lists, 1 to 50. Defaults to 10.'
+          example: 10
+          required: false
+          schema:
+            type: integer
+            description: 'Entries per page for both lists, 1 to 50. Defaults to 10.'
+            example: 10
+            nullable: true
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/challenges:
+    get:
+      summary: ''
+      operationId: getApiV1Challenges
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Challenges
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filter:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+                type:
+                  type: string
+                  description: ''
+                  example: custom
+                  enum:
+                    - verified_reporting
+                    - community_participation
+                    - barangay_eco
+                    - time_bound_mission
+                    - custom
+                  nullable: true
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 50.'
+                  example: 1
+                  nullable: true
+  '/api/v1/challenges/{id}':
+    get:
+      summary: ''
+      operationId: getApiV1ChallengesId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Challenges
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/challenges/{challenge_id}/participation':
+    post:
+      summary: ''
+      operationId: postApiV1ChallengesChallenge_idParticipation
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Challenges
+    delete:
+      summary: ''
+      operationId: deleteApiV1ChallengesChallenge_idParticipation
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Challenges
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/municipalities:
+    get:
+      summary: ''
+      operationId: getApiV1Municipalities
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Directory
+      security: []
+  '/api/v1/municipalities/{municipality_id}/barangays':
+    get:
+      summary: ''
+      operationId: getApiV1MunicipalitiesMunicipality_idBarangays
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Directory
+      security: []
+    parameters:
+      -
+        in: path
+        name: municipality_id
+        description: 'The ID of the municipality.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/categories:
+    get:
+      summary: ''
+      operationId: getApiV1Categories
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Directory
+      security: []
+  /api/v1/settings:
+    get:
+      summary: ''
+      operationId: getApiV1Settings
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Directory
+      security: []
+  '/api/v1/branding/{slot}':
+    get:
+      summary: ''
+      operationId: getApiV1BrandingSlot
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Directory
+      security: []
+    parameters:
+      -
+        in: path
+        name: slot
+        description: ''
+        example: architecto
+        required: true
+        schema:
+          type: string
+  /api/v1/district/overview:
+    get:
+      summary: ''
+      operationId: getApiV1DistrictOverview
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'District Overview'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:25'
+                  nullable: true
+                to:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
+                  example: '2052-12-07'
+                  nullable: true
+  /api/v1/manage/events:
+    get:
+      summary: ''
+      operationId: getApiV1ManageEvents
+      description: ''
+      parameters:
+        -
+          in: query
+          name: status
+          description: 'draft, published, or cancelled.'
+          example: published
+          required: false
+          schema:
+            type: string
+            description: 'draft, published, or cancelled.'
+            example: published
+        -
+          in: query
+          name: type
+          description: 'Event type.'
+          example: coastal_clean_up
+          required: false
+          schema:
+            type: string
+            description: 'Event type.'
+            example: coastal_clean_up
+        -
+          in: query
+          name: when
+          description: 'upcoming or past.'
+          example: upcoming
+          required: false
+          schema:
+            type: string
+            description: 'upcoming or past.'
+            example: upcoming
+        -
+          in: query
+          name: municipality_id
+          description: 'Municipality id.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Municipality id.'
+            example: 16
+        -
+          in: query
+          name: search
+          description: 'Matches the title or place.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'Matches the title or place.'
+            example: architecto
+        -
+          in: query
+          name: sort
+          description: 'title, startsAt, createdAt, or updatedAt; prefix with - for descending.'
+          example: '-startsAt'
+          required: false
+          schema:
+            type: string
+            description: 'title, startsAt, createdAt, or updatedAt; prefix with - for descending.'
+            example: '-startsAt'
+        -
+          in: query
+          name: per_page
+          description: 'Rows per page, 1 to 100.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Rows per page, 1 to 100.'
+            example: 16
+        -
+          in: query
+          name: page
+          description: 'The page number.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'The page number.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Event Management'
+    post:
+      summary: ''
+      operationId: postApiV1ManageEvents
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Event Management'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: 'Must not be greater than 160 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 5000 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                type:
+                  type: string
+                  description: ''
+                  example: tree_planting
+                  enum:
+                    - clean_up
+                    - coastal_clean_up
+                    - tree_planting
+                    - mangrove_planting
+                    - seminar
+                    - other
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                location_name:
+                  type: string
+                  description: 'Must not be greater than 200 characters.'
+                  example: 'n'
+                latitude:
+                  type: number
+                  description: 'This field is required when <code>longitude</code> is present. Must be between -90 and 90.'
+                  example: -90
+                  nullable: true
+                longitude:
+                  type: number
+                  description: 'This field is required when <code>latitude</code> is present. Must be between -180 and 180.'
+                  example: -179
+                  nullable: true
+                starts_at:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:26'
+                ends_at:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>.'
+                  example: '2052-12-07'
+                capacity:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 100000.'
+                  example: 22
+                  nullable: true
+                points:
+                  type: integer
+                  description: 'Must be at least 0. Must not be greater than 200.'
+                  example: 7
+                what_to_bring:
+                  type: string
+                  description: 'Must not be greater than 1000 characters.'
+                  example: z
+                  nullable: true
+              required:
+                - title
+                - description
+                - type
+                - municipality_id
+                - location_name
+                - starts_at
+                - ends_at
+                - points
+  '/api/v1/manage/events/{id}':
+    get:
+      summary: ''
+      operationId: getApiV1ManageEventsId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Event Management'
+    put:
+      summary: ''
+      operationId: putApiV1ManageEventsId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Event Management'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: 'Must not be greater than 160 characters.'
+                  example: b
+                description:
+                  type: string
+                  description: 'Must not be greater than 5000 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                type:
+                  type: string
+                  description: ''
+                  example: clean_up
+                  enum:
+                    - clean_up
+                    - coastal_clean_up
+                    - tree_planting
+                    - mangrove_planting
+                    - seminar
+                    - other
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                location_name:
+                  type: string
+                  description: 'Must not be greater than 200 characters.'
+                  example: 'n'
+                latitude:
+                  type: number
+                  description: 'This field is required when <code>longitude</code> is present. Must be between -90 and 90.'
+                  example: -90
+                  nullable: true
+                longitude:
+                  type: number
+                  description: 'This field is required when <code>latitude</code> is present. Must be between -180 and 180.'
+                  example: -179
+                  nullable: true
+                starts_at:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:26'
+                ends_at:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after <code>starts_at</code>.'
+                  example: '2052-12-07'
+                capacity:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 100000.'
+                  example: 22
+                  nullable: true
+                points:
+                  type: integer
+                  description: 'Must be at least 0. Must not be greater than 200.'
+                  example: 7
+                what_to_bring:
+                  type: string
+                  description: 'Must not be greater than 1000 characters.'
+                  example: z
+                  nullable: true
+              required:
+                - title
+                - description
+                - type
+                - municipality_id
+                - location_name
+                - starts_at
+                - ends_at
+                - points
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the event.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/events/{event_id}/transitions':
+    post:
+      summary: "Publish a draft (every resident of the municipality is told) or\ncancel an event (registrants are told the reason)."
+      operationId: publishADrafteveryResidentOfTheMunicipalityIsToldOrCancelAnEventregistrantsAreToldTheReason
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Event Management'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  description: ''
+                  example: publish
+                  enum:
+                    - publish
+                    - cancel
+                reason:
+                  type: string
+                  description: 'Must not be greater than 500 characters.'
+                  example: b
+                  nullable: true
+              required:
+                - action
+    parameters:
+      -
+        in: path
+        name: event_id
+        description: 'The ID of the event.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/events/{event_id}/registrations':
+    get:
+      summary: 'Registered residents, newest check-ins first, then by registration.'
+      operationId: registeredResidentsNewestCheckInsFirstThenByRegistration
+      description: ''
+      parameters:
+        -
+          in: query
+          name: search
+          description: "Matches the resident's name."
+          example: Santos
+          required: false
+          schema:
+            type: string
+            description: "Matches the resident's name."
+            example: Santos
+        -
+          in: query
+          name: attended
+          description: 'yes or no.'
+          example: 'no'
+          required: false
+          schema:
+            type: string
+            description: 'yes or no.'
+            example: 'no'
+        -
+          in: query
+          name: per_page
+          description: 'Rows per page, 1 to 100.'
+          example: 25
+          required: false
+          schema:
+            type: integer
+            description: 'Rows per page, 1 to 100.'
+            example: 25
+        -
+          in: query
+          name: page
+          description: 'The page number.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'The page number.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Event Management'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                search:
+                  type: string
+                  description: 'Must not be greater than 100 characters.'
+                  example: b
+                  nullable: true
+                attended:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 100.'
+                  example: 22
+                  nullable: true
+    parameters:
+      -
+        in: path
+        name: event_id
+        description: 'The ID of the event.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/events/{event_id}/check-ins':
+    post:
+      summary: "Check a resident in by their ticket (scanned or typed) or from the\nattendance list. Credits the event's EcoPoints once; repeating a\ncheck-in reports already_checked_in instead."
+      operationId: checkAResidentInByTheirTicketscannedOrTypedOrFromTheAttendanceListCreditsTheEventsEcoPointsOnceRepeatingACheckInReportsAlreadyCheckedInInstead
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Event Management'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ticket:
+                  type: string
+                  description: 'This field is required when <code>registration_id</code> is not present. Must not be greater than 64 characters.'
+                  example: b
+                  nullable: true
+                registration_id:
+                  type: integer
+                  description: 'This field is required when <code>ticket</code> is not present.'
+                  example: 16
+                  nullable: true
+    parameters:
+      -
+        in: path
+        name: event_id
+        description: 'The ID of the event.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  /api/v1/events:
+    get:
+      summary: "Events open to the resident: upcoming (default, soonest first), the\nones they registered for (mine), or past events."
+      operationId: eventsOpenToTheResidentUpcomingdefaultSoonestFirstTheOnesTheyRegisteredFormineOrPastEvents
+      description: ''
+      parameters:
+        -
+          in: query
+          name: filter
+          description: 'upcoming, mine, or past.'
+          example: upcoming
+          required: false
+          schema:
+            type: string
+            description: 'upcoming, mine, or past.'
+            example: upcoming
+        -
+          in: query
+          name: per_page
+          description: 'Events per page, 1 to 50.'
+          example: 12
+          required: false
+          schema:
+            type: integer
+            description: 'Events per page, 1 to 50.'
+            example: 12
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Events'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filter:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 50.'
+                  example: 1
+                  nullable: true
+  '/api/v1/events/{id}':
+    get:
+      summary: "One event, with the resident's ticket when they registered and how\nmany neighbours from their barangay are going."
+      operationId: oneEventWithTheResidentsTicketWhenTheyRegisteredAndHowManyNeighboursFromTheirBarangayAreGoing
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Events'
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the event.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  '/api/v1/events/{event_id}/registration':
+    post:
+      summary: 'Register and receive a ticket. Registering again returns the same ticket.'
+      operationId: registerAndReceiveATicketRegisteringAgainReturnsTheSameTicket
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Events'
+    delete:
+      summary: 'Give up a place, before check-in and before the event ends.'
+      operationId: giveUpAPlaceBeforeCheckInAndBeforeTheEventEnds
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Eco Events'
+    parameters:
+      -
+        in: path
+        name: event_id
+        description: 'The ID of the event.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  /api/v1/gamification/summary:
+    get:
+      summary: 'EcoPoints balance, recent activity, and badge progress for the user.'
+      operationId: ecoPointsBalanceRecentActivityAndBadgeProgressForTheUser
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'EcoPoints and Badges'
+  /api/v1/gamification/transactions:
+    get:
+      summary: ''
+      operationId: getApiV1GamificationTransactions
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'EcoPoints and Badges'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 50.'
+                  example: 1
+                  nullable: true
+  /api/v1/badges:
+    get:
+      summary: ''
+      operationId: getApiV1Badges
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'EcoPoints and Badges'
+  /api/v1/leaderboard:
+    get:
+      summary: "Individual or barangay leaderboard for one municipality, one page of\nranks at a time. `data.me` is the viewer's own rank on any page."
+      operationId: individualOrBarangayLeaderboardForOneMunicipalityOnePageOfRanksAtATimedatameIsTheViewersOwnRankOnAnyPage
+      description: ''
+      parameters:
+        -
+          in: query
+          name: type
+          description: '`individual` or `barangay`. Defaults to individual.'
+          example: barangay
+          required: false
+          schema:
+            type: string
+            description: '`individual` or `barangay`. Defaults to individual.'
+            example: barangay
+            nullable: true
+        -
+          in: query
+          name: period
+          description: '`week`, `month`, `year`, or `all`. Defaults to month.'
+          example: all
+          required: false
+          schema:
+            type: string
+            description: '`week`, `month`, `year`, or `all`. Defaults to month.'
+            example: all
+            nullable: true
+        -
+          in: query
+          name: municipality_id
+          description: "An active municipality. Defaults to the user's own."
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: "An active municipality. Defaults to the user's own."
+            example: 1
+            nullable: true
+        -
+          in: query
+          name: page
+          description: 'Page of ranks.'
+          example: 2
+          required: false
+          schema:
+            type: integer
+            description: 'Page of ranks.'
+            example: 2
+            nullable: true
+        -
+          in: query
+          name: per_page
+          description: 'Ranks per page, 1 to 50. Defaults to 10.'
+          example: 10
+          required: false
+          schema:
+            type: integer
+            description: 'Ranks per page, 1 to 50. Defaults to 10.'
+            example: 10
+            nullable: true
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'EcoPoints and Badges'
+  /api/v1/health:
+    get:
+      summary: ''
+      operationId: getApiV1Health
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Endpoints
+  /api/v1/menro/concerns:
+    get:
+      summary: ''
+      operationId: getApiV1MenroConcerns
+      description: ''
+      parameters:
+        -
+          in: query
+          name: municipality_id
+          description: 'Municipality id, within your jurisdiction.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Municipality id, within your jurisdiction.'
+            example: 16
+        -
+          in: query
+          name: status
+          description: 'Report statuses, comma-separated.'
+          example: 'submitted,verified'
+          required: false
+          schema:
+            type: string
+            description: 'Report statuses, comma-separated.'
+            example: 'submitted,verified'
+        -
+          in: query
+          name: category_id
+          description: 'Concern category id.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Concern category id.'
+            example: 1
+        -
+          in: query
+          name: barangay_id
+          description: 'Barangay id.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Barangay id.'
+            example: 1
+        -
+          in: query
+          name: assigned_to
+          description: '"unassigned", or a staff member''s id.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: '"unassigned", or a staff member''s id.'
+            example: architecto
+        -
+          in: query
+          name: priority
+          description: 'normal or high.'
+          example: high
+          required: false
+          schema:
+            type: string
+            description: 'normal or high.'
+            example: high
+        -
+          in: query
+          name: from
+          description: 'Submitted on or after this date.'
+          example: '2026-10-01'
+          required: false
+          schema:
+            type: string
+            description: 'Submitted on or after this date.'
+            example: '2026-10-01'
+        -
+          in: query
+          name: to
+          description: 'Submitted on or before this date.'
+          example: '2026-10-31'
+          required: false
+          schema:
+            type: string
+            description: 'Submitted on or before this date.'
+            example: '2026-10-31'
+        -
+          in: query
+          name: search
+          description: 'Matches the reference, description, or location.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'Matches the reference, description, or location.'
+            example: architecto
+        -
+          in: query
+          name: attention
+          description: 'Only reports that need MENRO attention.'
+          example: false
+          required: false
+          schema:
+            type: boolean
+            description: 'Only reports that need MENRO attention.'
+            example: false
+        -
+          in: query
+          name: sort
+          description: 'newest, oldest, reference, or updated; or columns such as -submittedAt,reference.'
+          example: newest
+          required: false
+          schema:
+            type: string
+            description: 'newest, oldest, reference, or updated; or columns such as -submittedAt,reference.'
+            example: newest
+        -
+          in: query
+          name: per_page
+          description: 'Rows per page, 1 to 100.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Rows per page, 1 to 100.'
+            example: 16
+        -
+          in: query
+          name: page
+          description: 'The page number.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'The page number.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+  '/api/v1/menro/concerns/{id}':
+    get:
+      summary: ''
+      operationId: getApiV1MenroConcernsId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+    patch:
+      summary: 'Update the MENRO-assigned priority.'
+      operationId: updateTheMENROAssignedPriority
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                priority:
+                  type: string
+                  description: ''
+                  example: high
+                  enum:
+                    - normal
+                    - high
+              required:
+                - priority
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/route':
+    get:
+      summary: ''
+      operationId: getApiV1MenroConcernsConcern_idRoute
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from_lat:
+                  type: number
+                  description: 'Must be between -90 and 90.'
+                  example: -89
+                from_lng:
+                  type: number
+                  description: 'Must be between -180 and 180.'
+                  example: -179
+                profile:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+              required:
+                - from_lat
+                - from_lng
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/nearby':
+    get:
+      summary: "Open and resolved reports from the same municipality within\necomap.duplicates.radius_m, submitted within window_days of this one."
+      operationId: openAndResolvedReportsFromTheSameMunicipalityWithinEcomapduplicatesradiusMSubmittedWithinWindowDaysOfThisOne
+      description: 'Same-category reports come first, then the closest.'
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/transitions':
+    post:
+      summary: ''
+      operationId: postApiV1MenroConcernsConcern_idTransitions
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: ''
+                  example: verified
+                  enum:
+                    - under_verification
+                    - verified
+                    - rejected
+                    - duplicate
+                    - in_progress
+                note:
+                  type: string
+                  description: 'Must not be greater than 1000 characters.'
+                  example: b
+                  nullable: true
+                internal_note:
+                  type: string
+                  description: 'Must not be greater than 2000 characters.'
+                  example: 'n'
+                  nullable: true
+                duplicate_of_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+              required:
+                - status
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/assignments':
+    post:
+      summary: ''
+      operationId: postApiV1MenroConcernsConcern_idAssignments
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assigned_to_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                target_date:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after or equal to <code>today</code>.'
+                  example: '2052-12-07'
+                  nullable: true
+                note:
+                  type: string
+                  description: 'Must not be greater than 1000 characters.'
+                  example: 'n'
+                  nullable: true
+              required:
+                - assigned_to_id
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/responses':
+    post:
+      summary: ''
+      operationId: postApiV1MenroConcernsConcern_idResponses
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+                  description: 'Must be at least 5 characters. Must not be greater than 2000 characters.'
+                  example: b
+                visibility:
+                  type: string
+                  description: ''
+                  example: internal
+                  enum:
+                    - public
+                    - internal
+                start_work:
+                  type: boolean
+                  description: ''
+                  example: true
+                photos:
+                  type: array
+                  description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
+                  items:
+                    type: string
+                    format: binary
+              required:
+                - notes
+                - visibility
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/resolution':
+    post:
+      summary: ''
+      operationId: postApiV1MenroConcernsConcern_idResolution
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                description:
+                  type: string
+                  description: 'Must be at least 10 characters. Must not be greater than 2000 characters.'
+                  example: 'Eius et animi quos velit et.'
+                evidence_confirmed:
+                  type: boolean
+                  description: 'Must be accepted.'
+                  example: true
+                location_confirmed:
+                  type: boolean
+                  description: 'Must be accepted.'
+                  example: true
+                photos:
+                  type: array
+                  description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
+                  items:
+                    type: string
+                    format: binary
+              required:
+                - description
+                - evidence_confirmed
+                - location_confirmed
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/reopen':
+    post:
+      summary: ''
+      operationId: postApiV1MenroConcernsConcern_idReopen
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: 'Must be at least 5 characters. Must not be greater than 1000 characters.'
+                  example: b
+              required:
+                - reason
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/menro/concerns/{concern_id}/follow-up/close':
+    post:
+      summary: "Keep the report resolved after reviewing the reporter's follow-up."
+      operationId: keepTheReportResolvedAfterReviewingTheReportersFollowUp
+      description: "The reply is shown to the reporter. To act on it instead, reopen the\nreport, which closes the follow-up."
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reply:
+                  type: string
+                  description: 'Must be at least 5 characters. Must not be greater than 1000 characters.'
+                  example: b
+              required:
+                - reply
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/menro/staff:
+    get:
+      summary: ''
+      operationId: getApiV1MenroStaff
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+  /api/v1/menro/residents:
+    get:
+      summary: ''
+      operationId: getApiV1MenroResidents
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                search:
+                  type: string
+                  description: 'Must not be greater than 100 characters.'
+                  example: 'n'
+                  nullable: true
+  /api/v1/menro/office:
+    get:
+      summary: ''
+      operationId: getApiV1MenroOffice
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+    put:
+      summary: ''
+      operationId: putApiV1MenroOffice
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 160 characters.'
+                  example: b
+                email:
+                  type: string
+                  description: 'Must be a valid email address. Must not be greater than 255 characters.'
+                  example: zbailey@example.net
+                  nullable: true
+                phone:
+                  type: string
+                  description: 'Must not be greater than 40 characters.'
+                  example: i
+                  nullable: true
+                address:
+                  type: string
+                  description: 'Must not be greater than 255 characters.'
+                  example: 'y'
+                  nullable: true
+              required:
+                - name
+  /api/v1/menro/dashboard:
+    get:
+      summary: ''
+      operationId: getApiV1MenroDashboard
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+  /api/v1/menro/analytics:
+    get:
+      summary: ''
+      operationId: getApiV1MenroAnalytics
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                from:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:26'
+                  nullable: true
+                to:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
+                  example: '2052-12-07'
+                  nullable: true
+                category_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+  /api/v1/menro/analytics/export:
+    get:
+      summary: "CSV of report rows for the municipality and period. No reporter\nidentity or contact details are included."
+      operationId: cSVOfReportRowsForTheMunicipalityAndPeriodNoReporterIdentityOrContactDetailsAreIncluded
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - MENRO
+  '/api/v1/municipalities/{municipality}/risk-grid':
+    get:
+      summary: "Public risk grid for the landing page: reports MENRO verified in the\nlast 12 months, with coordinates rounded as on the public map."
+      operationId: publicRiskGridForTheLandingPageReportsMENROVerifiedInTheLast12MonthsWithCoordinatesRoundedAsOnThePublicMap
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Maps
+      security: []
+    parameters:
+      -
+        in: path
+        name: municipality
+        description: 'The municipality.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/map/municipalities/{municipality_id}':
+    get:
+      summary: "Map configuration: center, zoom, boundary, and barangays. Boundaries are\nflagged when they are illustrative rather than verified."
+      operationId: mapConfigurationCenterZoomBoundaryAndBarangaysBoundariesAreFlaggedWhenTheyAreIllustrativeRatherThanVerified
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+    parameters:
+      -
+        in: path
+        name: municipality_id
+        description: 'The ID of the municipality.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/v1/map/concerns:
+    get:
+      summary: "Community map markers: reports that MENRO verified, with coordinates\nrounded for privacy, plus the viewer's own reports in any status."
+      operationId: communityMapMarkersReportsThatMENROVerifiedWithCoordinatesRoundedForPrivacyPlusTheViewersOwnReportsInAnyStatus
+      description: 'Reporter identity, descriptions, and evidence are never included.'
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mine:
+                  type: boolean
+                  description: ''
+                  example: false
+                  nullable: true
+  /api/v1/map/risk-grid:
+    get:
+      summary: "Community risk grid: reports MENRO verified in the resident's\nmunicipality. The resident's own unverified reports are not counted."
+      operationId: communityRiskGridReportsMENROVerifiedInTheResidentsMunicipalityTheResidentsOwnUnverifiedReportsAreNotCounted
+      description: ''
+      parameters:
+        -
+          in: query
+          name: municipality_id
+          description: "Defaults to the resident's municipality."
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: "Defaults to the resident's municipality."
+            example: 1
+        -
+          in: query
+          name: category_id
+          description: 'Only one concern category.'
+          example: 2
+          required: false
+          schema:
+            type: integer
+            description: 'Only one concern category.'
+            example: 2
+        -
+          in: query
+          name: barangay_id
+          description: 'Only one barangay.'
+          example: 5
+          required: false
+          schema:
+            type: integer
+            description: 'Only one barangay.'
+            example: 5
+        -
+          in: query
+          name: from
+          description: 'date Reports submitted on or after this day.'
+          example: '2026-01-01'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or after this day.'
+            example: '2026-01-01'
+        -
+          in: query
+          name: to
+          description: 'date Reports submitted on or before this day.'
+          example: '2026-10-31'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or before this day.'
+            example: '2026-10-31'
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                category_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                from:
+                  type: string
+                  description: 'Must be a valid date.'
+                  example: '2026-11-14T09:27:25'
+                  nullable: true
+                to:
+                  type: string
+                  description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
+                  example: '2052-12-07'
+                  nullable: true
+  /api/v1/geocode/reverse:
+    get:
+      summary: ''
+      operationId: getApiV1GeocodeReverse
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lat:
+                  type: number
+                  description: 'Must be between -90 and 90.'
+                  example: -89
+                lng:
+                  type: number
+                  description: 'Must be between -180 and 180.'
+                  example: -179
+              required:
+                - lat
+                - lng
+  /api/v1/menro/map:
+    get:
+      summary: 'MENRO map: every report the user may open in the municipality.'
+      operationId: mENROMapEveryReportTheUserMayOpenInTheMunicipality
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+  /api/v1/menro/map/risk-grid:
+    get:
+      summary: "MENRO risk grid: every report the user may open in the municipality,\nat exact positions, except rejected and duplicate reports."
+      operationId: mENRORiskGridEveryReportTheUserMayOpenInTheMunicipalityAtExactPositionsExceptRejectedAndDuplicateReports
+      description: ''
+      parameters:
+        -
+          in: query
+          name: municipality_id
+          description: "A municipality in the user's jurisdiction."
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: "A municipality in the user's jurisdiction."
+            example: 1
+        -
+          in: query
+          name: status
+          description: 'Report statuses, comma-separated.'
+          example: 'verified,assigned'
+          required: false
+          schema:
+            type: string
+            description: 'Report statuses, comma-separated.'
+            example: 'verified,assigned'
+        -
+          in: query
+          name: category_id
+          description: 'Only one concern category.'
+          example: 2
+          required: false
+          schema:
+            type: integer
+            description: 'Only one concern category.'
+            example: 2
+        -
+          in: query
+          name: from
+          description: 'date Reports submitted on or after this day.'
+          example: '2026-01-01'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or after this day.'
+            example: '2026-01-01'
+        -
+          in: query
+          name: to
+          description: 'date Reports submitted on or before this day.'
+          example: '2026-10-31'
+          required: false
+          schema:
+            type: string
+            description: 'date Reports submitted on or before this day.'
+            example: '2026-10-31'
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Maps
+  /api/v1/notifications:
+    get:
+      summary: ''
+      operationId: getApiV1Notifications
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Notifications
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                unread:
+                  type: boolean
+                  description: ''
+                  example: false
+                  nullable: true
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 50.'
+                  example: 1
+                  nullable: true
+  /api/v1/notifications/unread-count:
+    get:
+      summary: ''
+      operationId: getApiV1NotificationsUnreadCount
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Notifications
+  /api/v1/notifications/read-all:
+    post:
+      summary: ''
+      operationId: postApiV1NotificationsReadAll
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Notifications
+  '/api/v1/notifications/{notification}/read':
+    post:
+      summary: ''
+      operationId: postApiV1NotificationsNotificationRead
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Notifications
+    parameters:
+      -
+        in: path
+        name: notification
+        description: 'The notification.'
+        example: architecto
+        required: true
+        schema:
+          type: string
+  '/api/v1/auth/email/change/{id}/{hash}':
+    post:
+      summary: "Confirm the new address with the signed link from the email. Works\nwithout signing in, so the link can be opened on any device. Other\ndevices are signed out, and the previous address is told."
+      operationId: confirmTheNewAddressWithTheSignedLinkFromTheEmailWorksWithoutSigningInSoTheLinkCanBeOpenedOnAnyDeviceOtherDevicesAreSignedOutAndThePreviousAddressIsTold
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Profile
+      security: []
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the change.'
+        example: '564'
+        required: true
+        schema:
+          type: string
+      -
+        in: path
+        name: hash
+        description: ''
+        example: architecto
+        required: true
+        schema:
+          type: string
+  /api/v1/profile:
+    patch:
+      summary: "Name, phone, and community. The email address is changed through\nPOST /profile/email, which confirms the new address first."
+      operationId: namePhoneAndCommunityTheEmailAddressIsChangedThroughPOSTprofileemailWhichConfirmsTheNewAddressFirst
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: b
+                email:
+                  type: string
+                  description: ''
+                  example: null
+                  enum:
+                    - null
+                phone:
+                  type: string
+                  description: 'Must match the regex /^[0-9+\-\s()]{7,40}$/. Must not be greater than 40 characters.'
+                  example: 'n'
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+              required:
+                - name
+  /api/v1/profile/email:
+    post:
+      summary: "Ask to change the email address. A link is sent to the new address;\nuntil it is opened the account keeps signing in with the current one."
+      operationId: askToChangeTheEmailAddressALinkIsSentToTheNewAddressUntilItIsOpenedTheAccountKeepsSigningInWithTheCurrentOne
+      description: 'Asking again replaces the earlier request.'
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: 'The new address. A confirmation link is sent to it; the account keeps its current address until the link is opened. Must be a valid email address. Must not be one of <code></code> Must not be greater than 255 characters.'
+                  example: ana.reyes@example.com
+              required:
+                - email
+    delete:
+      summary: 'Cancel a pending email change; the link already sent stops working.'
+      operationId: cancelAPendingEmailChangeTheLinkAlreadySentStopsWorking
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+  /api/v1/profile/google:
+    delete:
+      summary: "Stop signing in with Google. Needs a recent confirmation, and a\npassword, so the account can still be opened afterwards."
+      operationId: stopSigningInWithGoogleNeedsARecentConfirmationAndAPasswordSoTheAccountCanStillBeOpenedAfterwards
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+  /api/v1/profile/two-factor:
+    get:
+      summary: 'Whether two-factor is on, required, and how many recovery codes are left.'
+      operationId: whetherTwoFactorIsOnRequiredAndHowManyRecoveryCodesAreLeft
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+    post:
+      summary: "Start setting up: a new secret, as a QR code and as text for manual\nentry. Two-factor stays off until a code is confirmed."
+      operationId: startSettingUpANewSecretAsAQRCodeAndAsTextForManualEntryTwoFactorStaysOffUntilACodeIsConfirmed
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+    delete:
+      summary: 'Turn two-factor off. Not allowed for staff while it is required.'
+      operationId: turnTwoFactorOffNotAllowedForStaffWhileItIsRequired
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+  /api/v1/profile/two-factor/confirm:
+    post:
+      summary: "Finish setting up with a code from the app. The recovery codes in\nthe answer are shown only this once."
+      operationId: finishSettingUpWithACodeFromTheAppTheRecoveryCodesInTheAnswerAreShownOnlyThisOnce
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  description: 'Must not be greater than 10 characters.'
+                  example: bngzmi
+              required:
+                - code
+  /api/v1/profile/two-factor/recovery-codes:
+    post:
+      summary: 'New recovery codes; the old ones stop working. Shown only this once.'
+      operationId: newRecoveryCodesTheOldOnesStopWorkingShownOnlyThisOnce
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+  /api/v1/profile/sessions:
+    get:
+      summary: "Signed-in devices, most recently active first. `manageable` is false\nwhen the server keeps sessions where they cannot be listed."
+      operationId: signedInDevicesMostRecentlyActiveFirstmanageableIsFalseWhenTheServerKeepsSessionsWhereTheyCannotBeListed
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+    delete:
+      summary: 'Sign out every other device.'
+      operationId: signOutEveryOtherDevice
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+  '/api/v1/profile/sessions/{id}':
+    delete:
+      summary: 'Sign out one other device.'
+      operationId: signOutOneOtherDevice
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the session.'
+        example: architecto
+        required: true
+        schema:
+          type: string
+  /api/v1/profile/password:
+    put:
+      summary: "Change the password, or set a first one for an account that signs in\nwith Google (current_password is then not required). Every other\ndevice is signed out; this one stays signed in."
+      operationId: changeThePasswordOrSetAFirstOneForAnAccountThatSignsInWithGooglecurrentPasswordIsThenNotRequiredEveryOtherDeviceIsSignedOutThisOneStaysSignedIn
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                current_password:
+                  type: string
+                  description: ''
+                  example: architecto
+                  nullable: true
+                password:
+                  type: string
+                  description: ''
+                  example: architecto
+              required:
+                - password
+  /api/v1/profile/appearance:
+    patch:
+      summary: 'Light, dark, or system appearance; null returns to the platform default.'
+      operationId: lightDarkOrSystemAppearanceNullReturnsToThePlatformDefault
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appearance:
+                  type: string
+                  description: ''
+                  example: system
+                  enum:
+                    - light
+                    - dark
+                    - system
+                  nullable: true
+  /api/v1/profile/community:
+    put:
+      summary: "Set where a resident reports from: required once after signing up\nwith Google, and available later to move to another municipality."
+      operationId: setWhereAResidentReportsFromRequiredOnceAfterSigningUpWithGoogleAndAvailableLaterToMoveToAnotherMunicipality
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: b
+                phone:
+                  type: string
+                  description: 'Must match the regex /^[0-9+\-\s()]{7,40}$/. Must not be greater than 40 characters.'
+                  example: 'n'
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+              required:
+                - municipality_id
+  /api/v1/reports:
+    get:
+      summary: ''
+      operationId: getApiV1Reports
+      description: ''
+      parameters:
+        -
+          in: query
+          name: status
+          description: 'Report statuses, comma-separated.'
+          example: 'submitted,verified'
+          required: false
+          schema:
+            type: string
+            description: 'Report statuses, comma-separated.'
+            example: 'submitted,verified'
+        -
+          in: query
+          name: category_id
+          description: 'Concern category id.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Concern category id.'
+            example: 1
+        -
+          in: query
+          name: barangay_id
+          description: 'Barangay id.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Barangay id.'
+            example: 1
+        -
+          in: query
+          name: assigned_to
+          description: '"unassigned", or a staff member''s id.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: '"unassigned", or a staff member''s id.'
+            example: architecto
+        -
+          in: query
+          name: priority
+          description: 'normal or high.'
+          example: high
+          required: false
+          schema:
+            type: string
+            description: 'normal or high.'
+            example: high
+        -
+          in: query
+          name: from
+          description: 'Submitted on or after this date.'
+          example: '2026-10-01'
+          required: false
+          schema:
+            type: string
+            description: 'Submitted on or after this date.'
+            example: '2026-10-01'
+        -
+          in: query
+          name: to
+          description: 'Submitted on or before this date.'
+          example: '2026-10-31'
+          required: false
+          schema:
+            type: string
+            description: 'Submitted on or before this date.'
+            example: '2026-10-31'
+        -
+          in: query
+          name: search
+          description: 'Matches the reference, description, or location.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'Matches the reference, description, or location.'
+            example: architecto
+        -
+          in: query
+          name: attention
+          description: 'Only reports that need MENRO attention.'
+          example: false
+          required: false
+          schema:
+            type: boolean
+            description: 'Only reports that need MENRO attention.'
+            example: false
+        -
+          in: query
+          name: sort
+          description: 'newest, oldest, reference, or updated; or columns such as -submittedAt,reference.'
+          example: newest
+          required: false
+          schema:
+            type: string
+            description: 'newest, oldest, reference, or updated; or columns such as -submittedAt,reference.'
+            example: newest
+        -
+          in: query
+          name: per_page
+          description: 'Rows per page, 1 to 100.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Rows per page, 1 to 100.'
+            example: 16
+        -
+          in: query
+          name: page
+          description: 'The page number.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'The page number.'
+            example: 1
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Reports
+    post:
+      summary: ''
+      operationId: postApiV1Reports
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Reports
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                concern_category_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                description:
+                  type: string
+                  description: 'Must be at least 15 characters. Must not be greater than 2000 characters.'
+                  example: 'Et animi quos velit et fugiat.'
+                location_description:
+                  type: string
+                  description: 'Must not be greater than 160 characters.'
+                  example: d
+                  nullable: true
+                location_address:
+                  type: string
+                  description: 'Must not be greater than 255 characters.'
+                  example: l
+                  nullable: true
+                latitude:
+                  type: number
+                  description: 'This field is required when <code>longitude</code> is present. Must be between -90 and 90.'
+                  example: -89
+                longitude:
+                  type: number
+                  description: 'This field is required when <code>latitude</code> is present. Must be between -180 and 180.'
+                  example: -179
+                location_source:
+                  type: string
+                  description: ''
+                  example: manual
+                  enum:
+                    - gps
+                    - adjusted
+                    - manual
+                location_accuracy_m:
+                  type: number
+                  description: 'Must be between 0 and 100000.'
+                  example: 0
+                  nullable: true
+                accuracy_confirmed:
+                  type: boolean
+                  description: 'Must be accepted.'
+                  example: true
+                photos:
+                  type: array
+                  description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
+                  items:
+                    type: string
+                    format: binary
+              required:
+                - municipality_id
+                - concern_category_id
+                - description
+                - latitude
+                - longitude
+                - location_source
+                - accuracy_confirmed
+  /api/v1/reports/summary:
+    get:
+      summary: 'Counts for the community dashboard. Each report is counted once.'
+      operationId: countsForTheCommunityDashboardEachReportIsCountedOnce
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Reports
+  '/api/v1/reports/{concern_id}':
+    get:
+      summary: ''
+      operationId: getApiV1ReportsConcern_id
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Reports
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/reports/{concern_id}/follow-up':
+    post:
+      summary: "Tell MENRO a resolved concern persists. Once per resolution, within\n14 days of it; MENRO then reopens the report or replies."
+      operationId: tellMENROAResolvedConcernPersistsOncePerResolutionWithin14DaysOfItMENROThenReopensTheReportOrReplies
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Reports
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  description: 'Must be at least 10 characters. Must not be greater than 1000 characters.'
+                  example: b
+              required:
+                - note
+    parameters:
+      -
+        in: path
+        name: concern_id
+        description: 'The ID of the concern.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/evidence/{id}':
+    get:
+      summary: ''
+      operationId: getApiV1EvidenceId
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Reports
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the evidence.'
+        example: 1
+        required: true
+        schema:
+          type: integer
