@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
  * @group Profile
  *
  * Sign-in providers linked to the account. Linking happens through the
- * browser (/oauth/google/redirect?intent=link); removing is an API call.
+ * browser (Firebase popup, then POST /auth/google with intent=link); removing is an API call.
  */
 class LinkedAccountController extends ApiController
 {
