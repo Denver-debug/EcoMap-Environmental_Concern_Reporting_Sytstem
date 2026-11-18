@@ -25,6 +25,8 @@
         <env name="AUTH_PASSWORD_BREACH_CHECK" value="false"/>
         <env name="TURNSTILE_SITE_KEY" value=""/>
         <env name="TURNSTILE_SECRET_KEY" value=""/>
+        <env name="VAPID_PUBLIC_KEY" value=""/>
+        <env name="VAPID_PRIVATE_KEY" value=""/>
         <!-- Staff two-factor enrollment is switched on by the tests that cover it. -->
         <env name="ECOMAP_STAFF_TWO_FACTOR" value="false"/>
         <!-- Step-up confirmation is switched on by the tests that cover it (RecentAuthenticationTest). -->

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 import { clearAllDrafts } from '../hooks/useDraft'
 import { api, ensureCsrfCookie } from '../lib/api'
+import { disablePush } from '../lib/push'
 import { AuthContext } from './contexts'
 
 async function fetchCurrentUser() {
@@ -42,6 +43,8 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
+      // While still signed in: the next person on this device must not get these.
+      await disablePush({ quiet: true })
       await api.post('/auth/logout')
     } finally {
       // Keep the ['me'] query: clear() would detach the observer above and leave the old user showing.

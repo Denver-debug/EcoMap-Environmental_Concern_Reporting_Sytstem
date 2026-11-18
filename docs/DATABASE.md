@@ -107,6 +107,7 @@ erDiagram
 | Table | Purpose |
 |---|---|
 | `notifications` | Laravel database notifications (`data` JSON with kind, title, body, link) with read state |
+| `push_subscriptions` | Browsers and installed apps that receive push notifications: `user_id` (cascade on delete), push-service `endpoint`, its SHA-256 `endpoint_hash` (**unique**), encryption `public_key` and `auth_token`, `content_encoding`, `user_agent`, `last_sent_at`. Rows the push service reports gone (404/410) are deleted |
 | `activity_logs` | Append-only audit trail: actor, municipality, action, subject (polymorphic, because audit entries describe many entity types), safe metadata, IP address. Settings changes are logged as `settings.updated`, `settings.reset`, `settings.asset_uploaded`, and `settings.asset_removed` with old and new values (long text summarized) |
 | `system_settings` | Platform settings that differ from their defaults: unique `key` (for example `branding.name`, `theme.primary`), JSON `value`, `updated_by_id`, timestamps. Keys, defaults, and rules are defined in code (`App\Support\SettingsRegistry`); a stored value that no longer passes its rule falls back to the default. Uploaded images are referenced by private-disk path |
 

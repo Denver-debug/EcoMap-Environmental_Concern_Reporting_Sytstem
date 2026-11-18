@@ -1,15 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Award, Bell, CalendarDays, CheckCheck, ClipboardList, Flag } from 'lucide-react'
+import { Award, Bell, BellRing, CalendarDays, CheckCheck, ClipboardList, Flag } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { EmptyState, ErrorState, SkeletonList } from '../../components/ui/feedback'
+import { EmptyState, ErrorState, Notice, SkeletonList } from '../../components/ui/feedback'
 import { PageHeader, Pagination, Tabs } from '../../components/ui/navigation'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { api } from '../../lib/api'
 import { formatRelative } from '../../lib/format'
+import { enablePush, pushStateQuery } from '../../lib/push'
 
 function iconForKind(kind = '') {
   if (kind.startsWith('badge')) return Award
@@ -17,6 +18,30 @@ function iconForKind(kind = '') {
   if (kind.startsWith('concern')) return ClipboardList
   if (kind.startsWith('event')) return CalendarDays
   return Bell
+}
+
+/** Offered while this device could get push notifications but has not turned them on. */
+function PushPrompt() {
+  const queryClient = useQueryClient()
+  const state = useQuery(pushStateQuery)
+  const enable = useMutation({
+    mutationFn: enablePush,
+    onSuccess: (next) => queryClient.setQueryData(pushStateQuery.queryKey, next),
+  })
+
+  if (state.data !== 'available') return null
+
+  return (
+    <Notice tone="info" icon={BellRing} title="Get these on this device">
+      <span className="flex flex-wrap items-center justify-between gap-3">
+        <span>Turn on push notifications to hear about your reports even when EcoMap is closed.</span>
+        <Button size="sm" variant="secondary" loading={enable.isPending} onClick={() => enable.mutate()}>
+          Turn on
+        </Button>
+      </span>
+      {enable.error && <span className="mt-1 block">{enable.error.message}</span>}
+    </Notice>
+  )
 }
 
 export function NotificationsPage() {
@@ -54,6 +79,7 @@ export function NotificationsPage() {
           </Button>
         }
       />
+      <PushPrompt />
       <Tabs
         tabs={[
           { value: 'all', label: 'All' },

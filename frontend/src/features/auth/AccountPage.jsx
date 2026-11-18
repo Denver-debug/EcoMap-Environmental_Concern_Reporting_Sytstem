@@ -1,4 +1,4 @@
-import { KeyRound, Link2, Lock, Mail, MonitorSmartphone, Palette, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
+import { BellRing, KeyRound, Link2, Lock, Mail, MonitorSmartphone, Palette, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
 import { useId } from 'react'
 import { AppearanceOptions } from '../../components/layout/AppearanceMenu'
 import { Avatar } from '../../components/ui/brand'
@@ -8,6 +8,7 @@ import { Scenery } from '../../components/ui/Scenery'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { ROLE_LABELS, roleScope } from '../../lib/status'
+import { PushSettings } from '../notifications/PushSettings'
 import { PasswordForm, ProfileForm, RoleSummary } from './AccountForms'
 import { EmailChangeForm, LinkedAccounts, SignedInDevices, TwoFactorSettings } from './SecuritySettings'
 
@@ -98,6 +99,9 @@ export function AccountPage() {
         </SettingsSection>
         <SettingsSection icon={MonitorSmartphone} title="Signed-in devices" description="Sign out a device you no longer use or do not recognize.">
           <SignedInDevices />
+        </SettingsSection>
+        <SettingsSection icon={BellRing} title="Push notifications" description="New reports, status changes, and events on this phone or computer, even when EcoMap is closed.">
+          <PushSettings />
         </SettingsSection>
         <SettingsSection icon={Palette} title="Appearance" description="Light, dark, or matching your device. Saved to your account.">
           <AppearanceOptions />
