@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\Appearance;
+use App\Http\Requests\Api\V1\CompleteTourRequest;
 use App\Http\Requests\Api\V1\ReplaceCommunityRequest;
 use App\Http\Requests\Api\V1\ReplacePasswordRequest;
 use App\Http\Requests\Api\V1\UpdateAppearanceRequest;
@@ -73,6 +74,24 @@ class ProfileController extends ApiController
         /** @var User $user */
         $user = $request->user();
         $user->forceFill(['appearance' => $validated['appearance']])->save();
+
+        return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
+    }
+
+    /**
+     * Remember that the first-visit walkthrough of an area was finished or
+     * skipped, so it is not offered again on any device. Repeats are harmless.
+     */
+    public function completeTour(CompleteTourRequest $request): CurrentUserResource
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $tour = $request->validated('tour');
+        $tours = $user->completed_tours ?? [];
+
+        if (! in_array($tour, $tours, true)) {
+            $user->forceFill(['completed_tours' => [...$tours, $tour]])->save();
+        }
 
         return new CurrentUserResource($user->load(CurrentUserResource::RELATIONS));
     }

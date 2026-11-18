@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
+import { useWalkthrough } from '../../hooks/useWalkthrough'
 import { Logo } from '../ui/brand'
 import { PageLoader } from '../ui/feedback'
 import { AnnouncementBanner } from './AnnouncementBanner'
@@ -12,21 +13,24 @@ import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
 import { VerifyEmailBanner } from './VerifyEmailBanner'
+import { Walkthrough } from './Walkthrough'
+import { walkthroughSteps } from './walkthroughSteps'
 
+// `tour` names the walkthrough step that points at the link.
 const NAV = [
   { to: '/app', label: 'Home', icon: House, end: true },
-  { to: '/app/map', label: 'Map', icon: MapIcon },
-  { to: '/app/report', label: 'Report', icon: Plus, primary: true },
-  { to: '/app/missions', label: 'Missions', icon: Sparkles, missions: true },
+  { to: '/app/map', label: 'Map', icon: MapIcon, tour: 'map' },
+  { to: '/app/report', label: 'Report', icon: Plus, primary: true, tour: 'report' },
+  { to: '/app/missions', label: 'Missions', icon: Sparkles, missions: true, tour: 'missions' },
   { to: '/app/profile', label: 'Profile', icon: UserRound },
 ]
 
 const DESKTOP_NAV = [
   { to: '/app', label: 'Home', end: true },
-  { to: '/app/map', label: 'Map' },
-  { to: '/app/events', label: 'Events', events: true },
-  { to: '/app/reports', label: 'My reports' },
-  { to: '/app/missions', label: 'Missions', missions: true },
+  { to: '/app/map', label: 'Map', tour: 'map' },
+  { to: '/app/events', label: 'Events', events: true, tour: 'events' },
+  { to: '/app/reports', label: 'My reports', tour: 'my-reports' },
+  { to: '/app/missions', label: 'Missions', missions: true, tour: 'missions' },
   { to: '/app/profile', label: 'Profile' },
 ]
 
@@ -42,6 +46,7 @@ export function CommunityLayout() {
   const showMissions = features.challenges || features.gamification
   const nav = NAV.filter((item) => !item.missions || showMissions)
   const desktopNav = DESKTOP_NAV.filter((item) => (!item.missions || showMissions) && (!item.events || features.events))
+  const walkthrough = useWalkthrough('community')
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -62,6 +67,7 @@ export function CommunityLayout() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                data-tour={item.tour}
                 className={({ isActive }) =>
                   clsx(
                     'relative rounded-xl px-3 py-2 text-sm font-semibold transition-colors duration-200',
@@ -77,6 +83,7 @@ export function CommunityLayout() {
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <Link
               to="/app/report"
+              data-tour="report"
               className="group/report hidden min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary-alt px-3.5 text-sm font-semibold text-on-primary shadow-[var(--shadow-glow)] transition-transform duration-150 hover:-translate-y-px active:translate-y-0 lg:inline-flex"
             >
               <CirclePlus aria-hidden="true" className="size-4 transition-transform duration-300 group-hover/report:rotate-90" />
@@ -84,7 +91,7 @@ export function CommunityLayout() {
             </Link>
             <AppearanceMenu />
             <NotificationBell to="/app/notifications" />
-            <UserMenu links={areaLinks(user, 'community')} showDetails={false} />
+            <UserMenu links={areaLinks(user, 'community')} showDetails={false} onStartTour={walkthrough.start} />
           </div>
         </div>
       </header>
@@ -110,6 +117,7 @@ export function CommunityLayout() {
               <NavLink
                 to={item.to}
                 end={item.end}
+                data-tour={item.tour}
                 className={({ isActive }) =>
                   clsx(
                     'group flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors',
@@ -149,6 +157,8 @@ export function CommunityLayout() {
           ))}
         </ul>
       </nav>
+
+      {walkthrough.open && <Walkthrough steps={walkthroughSteps('community', { branding })} onClose={walkthrough.close} />}
     </div>
   )
 }

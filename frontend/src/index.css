@@ -942,6 +942,13 @@
   background: rgb(0 0 0 / 0.6);
 }
 
+/* The walkthrough dims the page with its spotlight, which leaves a hole for the highlighted element. */
+dialog.walkthrough::backdrop,
+[data-theme='dark'] dialog.walkthrough::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+
 [data-theme='dark'] .bg-dots:not(.palette-light .bg-dots) {
   background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0);
 }

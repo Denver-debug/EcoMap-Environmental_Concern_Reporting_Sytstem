@@ -49,6 +49,7 @@ export function NotificationBell({ to, tone = 'dark' }) {
   return (
     <Link
       to={to}
+      data-tour="notifications"
       className={clsx(
         'group relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors',
         tone === 'light' ? 'text-white/90 hover:bg-white/10' : 'text-brand-700 hover:bg-brand-50',

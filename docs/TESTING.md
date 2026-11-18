@@ -106,6 +106,7 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 | Branding uploads | `Settings/BrandingAssetTest` | Upload, public serving with `nosniff` and a restrictive CSP, URL in public settings, audit entry; large images scaled to 1024 px; replacing deletes the old file; removal falls back to the default; SVG, non-images, files over 2 MB, tiny images, non-square and JPEG favicons refused; unknown slots 404; only system administrators. |
 | Feature switches | `Settings/FeatureFlagTest` | Challenges and gamification hidden from community members (404) while staff keep access and points still accrue; notification toggles stop new-report and status notifications; default notifications still sent. |
 | Appearance | `Auth/AppearanceTest` | Null by default; saving light, dark, or system and returning to the default; a personal choice survives a change of the platform default; invalid modes and guests refused; not settable through the general profile update. |
+| Walkthroughs | `Auth/TourTest` | None completed by default; each finished area is remembered once; unknown areas and guests refused; not settable through the general profile update. |
 | Category colours | `Admin/CatalogAdministrationTest` (additions) | A colour that keeps white map symbols readable is accepted; malformed or too-light colours are refused. |
 
 ## Frontend unit tests
@@ -153,6 +154,8 @@ Feature tests (Pest) live in `backend/tests/Feature`.
 - **`map3d.spec.js`:** MapLibre is not downloaded until 3D is opened; the 3D view renders (live 3D style) with its controls and returns to 2D; an unreachable 3D style falls back to 2D with a notice; without WebGL no 3D option is offered.
 - **`settings.spec.js`:** a system administrator changes the tagline and primary colour, which persist after a reload and apply for signed-out visitors, then restores the default colours; unreadable colours cannot be saved; a logo uploads, appears in the sidebar, and is removed; a community member is redirected and the settings API refuses them (403), and the public settings contain no private keys.
 - **`appearance.spec.js`:** a signed-in choice is saved to the account and followed on another device; guests keep a device choice, and "match device" follows the system setting; the appearance menu works from the keyboard; a dark-mode pass over 18 key screens for guests, residents, MENRO administrators, and system administrators at 390 and 1440 px, with no page errors or horizontal overflow, and screenshots for review.
+
+- **`walkthrough.spec.js`:** a new resident gets the walkthrough on the first visit, moves through it with the buttons and arrow keys, and finishing it is saved to the account (not shown again after a reload); it can be replayed from the account menu and closed with Escape; at 320 px it points at the bottom navigation without horizontal overflow; MENRO staff can replay the workspace walkthrough. Seeded accounts have every walkthrough marked as seen in the global setup, so it never covers what other specs click.
 
 External map services are not called from e2e: geocoding is switched off, routing points at a closed local port, and specs mock those API routes. Map tiles and the 3D style still load from their public hosts.
 

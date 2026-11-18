@@ -84,7 +84,7 @@ erDiagram
 
 | Table | Purpose | Key constraints |
 |---|---|---|
-| `users` | Accounts: name, email, `pending_email` (a new address waiting for its confirmation link), bcrypt password (null until an invited person or a Google-only account sets one), `google_id`, status (`active`/`suspended`), phone, residence, `appearance` (`light`, `dark`, `system`, or null to follow the platform default), `is_demo`, `last_login_at`, and two-factor: `two_factor_secret` (encrypted), `two_factor_recovery_codes` (encrypted list of keyed hashes), `two_factor_confirmed_at`, `two_factor_last_step` (so each code works once) | `email` and `google_id` unique; composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)`. Secrets, recovery codes, the remember token, and `google_id` are hidden from every API response |
+| `users` | Accounts: name, email, `pending_email` (a new address waiting for its confirmation link), bcrypt password (null until an invited person or a Google-only account sets one), `google_id`, status (`active`/`suspended`), phone, residence, `appearance` (`light`, `dark`, `system`, or null to follow the platform default), `completed_tours` (JSON list of areas whose walkthrough was finished or skipped; null for none), `is_demo`, `last_login_at`, and two-factor: `two_factor_secret` (encrypted), `two_factor_recovery_codes` (encrypted list of keyed hashes), `two_factor_confirmed_at`, `two_factor_last_step` (so each code works once) | `email` and `google_id` unique; composite FK `(barangay_id, municipality_id) → barangays(id, municipality_id)`. Secrets, recovery codes, the remember token, and `google_id` are hidden from every API response |
 | `roles` | Fixed roles: `system_admin`, `district_admin`, `menro_admin`, `menro_staff`, `community` | `slug` unique |
 | `role_assignments` | A user's role, optionally scoped to a MENRO office or a district | unique `(user_id, role_id, office_scope, district_scope)`. The scope columns are generated as `COALESCE(id, 0)`, because unique indexes treat NULLs as distinct |
 | `personal_access_tokens`, `sessions`, `password_reset_tokens`, `cache`, `jobs` | Laravel framework tables | |
@@ -168,6 +168,14 @@ Reversible (`php artisan migrate:rollback`).
 | Migration | Change | Existing data |
 |---|---|---|
 | `2026_11_07_100000_create_eco_events_tables` | New `eco_events` and `eco_event_registrations` tables; nullable `eco_point_transactions.eco_event_id` | None needed; existing ledger entries keep a null event. The two event badges are added by `BadgeSeeder` (`php artisan db:seed --class=BadgeSeeder`), which leaves existing badges untouched |
+
+Reversible (`php artisan migrate:rollback`).
+
+## Migrations added for walkthroughs
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_18_110000_add_completed_tours_to_users_table` | Nullable `users.completed_tours` | None needed; existing accounts see each area's walkthrough once at their next visit |
 
 Reversible (`php artisan migrate:rollback`).
 

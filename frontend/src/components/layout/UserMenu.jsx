@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronDown, LogOut } from 'lucide-react'
+import { ChevronDown, Compass, LogOut } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
@@ -8,10 +8,10 @@ import { ROLE_LABELS } from '../../lib/status'
 import { Avatar } from '../ui/brand'
 
 /**
- * Account menu with links to the areas the user may open. Closes on
- * outside click and Escape.
+ * Account menu with links to the areas the user may open, and the area's
+ * walkthrough when `onStartTour` is given. Closes on outside click and Escape.
  */
-export function UserMenu({ links = [], showDetails = true }) {
+export function UserMenu({ links = [], showDetails = true, onStartTour }) {
   const { user, logout } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
@@ -51,7 +51,7 @@ export function UserMenu({ links = [], showDetails = true }) {
   }
 
   return (
-    <div ref={container} className="relative">
+    <div ref={container} data-tour="account" className="relative">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -95,6 +95,21 @@ export function UserMenu({ links = [], showDetails = true }) {
                 </Link>
               </li>
             ))}
+            {onStartTour && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    onStartTour()
+                  }}
+                  className="group flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-sm text-ink-soft transition-colors hover:bg-brand-50 hover:text-ink"
+                >
+                  <Compass aria-hidden="true" className="size-4 text-muted transition-colors group-hover:text-brand-600" />
+                  Take the tour
+                </button>
+              </li>
+            )}
             <li>
               <button
                 type="button"
