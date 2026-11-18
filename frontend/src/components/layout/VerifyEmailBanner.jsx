@@ -25,12 +25,14 @@ export function VerifyEmailBanner() {
 
   return (
     <section aria-label="Verify your email" className="border-b border-attention-100 bg-attention-50 text-attention-700">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-sm sm:px-6">
-        <MailWarning aria-hidden="true" className="size-4 shrink-0" />
-        <p className="min-w-0 flex-1 break-words">
-          Confirm <strong className="font-semibold">{user.email}</strong> to report concerns and join missions. Use the link we emailed you.
-        </p>
-        <div className="flex gap-1">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+          <MailWarning aria-hidden="true" className="mt-0.5 size-4 shrink-0 sm:mt-0" />
+          <p className="min-w-0 [overflow-wrap:anywhere]">
+            Confirm <strong className="font-semibold">{user.email}</strong> to report concerns and join missions. Use the link we emailed you.
+          </p>
+        </div>
+        <div className="-ml-2.5 flex flex-wrap gap-1 pl-7 sm:ml-0 sm:shrink-0 sm:pl-0">
           <button
             type="button"
             onClick={() => resend.mutate()}
