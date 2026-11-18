@@ -71,6 +71,18 @@ export default async function globalSetup(config) {
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.waitForURL((url) => !url.pathname.startsWith('/login'))
 
+    // Seeded accounts have seen every walkthrough, so none covers what a spec clicks.
+    await page.evaluate(async (tours) => {
+      const token = decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '')
+      for (const tour of tours) {
+        await fetch('/api/profile/tours', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+          body: JSON.stringify({ tour }),
+        })
+      }
+    }, ['community', 'menro', 'admin', 'district'])
+
     const file = authFile(role)
     if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true })
     await context.storageState({ path: file })

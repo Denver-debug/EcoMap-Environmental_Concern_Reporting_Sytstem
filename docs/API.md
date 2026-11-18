@@ -85,6 +85,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | GET | `/profile/sessions` | Signed-in devices: opaque `id`, `ip_address`, `user_agent`, `last_active_at`, `current`. `meta.manageable` is false unless sessions use the database driver |
 | DELETE | `/profile/sessions[/{id}]` | Sign out one other device, or every other device. Needs a recent confirmation |
 | PATCH | `/profile/appearance` | Body: `appearance` (`light`, `dark`, `system`, or `null` to follow the platform default). Returns the current user; `appearance` is also in `/auth/me` |
+| POST | `/profile/tours` | Body: `tour` (`community`, `menro`, `admin`, or `district`). Records that the first-visit walkthrough of that area was finished or skipped, so it does not open by itself again on any device. Repeats are harmless. Returns the current user; `completed_tours` is also in `/auth/me` |
 
 ## Community reporting
 

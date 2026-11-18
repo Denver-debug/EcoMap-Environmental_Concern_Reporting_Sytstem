@@ -27,6 +27,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { StaffMunicipalityProvider } from '../../app/StaffMunicipalityProvider'
 import { useAuth } from '../../hooks/useAuth'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
+import { useWalkthrough } from '../../hooks/useWalkthrough'
 import { formatDate } from '../../lib/format'
 import { BrandDetails, Logo } from '../ui/brand'
 import { PageLoader } from '../ui/feedback'
@@ -36,39 +37,42 @@ import { areaLinks } from './areaLinks'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
 import { VerifyEmailBanner } from './VerifyEmailBanner'
+import { Walkthrough } from './Walkthrough'
+import { walkthroughSteps } from './walkthroughSteps'
 
+// `tour` names the walkthrough step that points at the link.
 const NAVIGATION = {
   menro: [
     { to: '/menro', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/menro/concerns', label: 'Concern management', icon: ClipboardList },
-    { to: '/menro/verification', label: 'Verification queue', icon: ClipboardCheck, ability: 'manage_office' },
-    { to: '/menro/response', label: 'Response & resolution', icon: Wrench },
-    { to: '/menro/analytics', label: 'GIS & analytics', icon: ChartColumn, ability: 'view_analytics' },
+    { to: '/menro/concerns', label: 'Concern management', icon: ClipboardList, tour: 'concerns' },
+    { to: '/menro/verification', label: 'Verification queue', icon: ClipboardCheck, ability: 'manage_office', tour: 'verification' },
+    { to: '/menro/response', label: 'Response & resolution', icon: Wrench, tour: 'response' },
+    { to: '/menro/analytics', label: 'GIS & analytics', icon: ChartColumn, ability: 'view_analytics', tour: 'analytics' },
     { to: '/menro/municipality', label: 'Municipality & barangays', icon: Building2, ability: 'manage_office' },
     { to: '/menro/challenges', label: 'Challenge management', icon: Flag, ability: 'manage_challenges' },
-    { to: '/menro/events', label: 'Eco events', icon: CalendarDays },
+    { to: '/menro/events', label: 'Eco events', icon: CalendarDays, tour: 'events' },
     { to: '/menro/participation', label: 'Participation', icon: Medal, ability: 'manage_office' },
     { to: '/menro/notifications', label: 'Notifications', icon: Bell },
     { to: '/menro/account', label: 'Account settings', icon: Settings },
   ],
   admin: [
     { to: '/admin', label: 'Platform overview', icon: LayoutDashboard, end: true },
-    { to: '/admin/municipalities', label: 'Municipalities & offices', icon: Landmark },
-    { to: '/admin/users', label: 'Users & roles', icon: Users },
-    { to: '/admin/catalog', label: 'Categories & badges', icon: Award },
+    { to: '/admin/municipalities', label: 'Municipalities & offices', icon: Landmark, tour: 'municipalities' },
+    { to: '/admin/users', label: 'Users & roles', icon: Users, tour: 'users' },
+    { to: '/admin/catalog', label: 'Categories & badges', icon: Award, tour: 'catalog' },
     { to: '/admin/points', label: 'EcoPoints rules', icon: Coins },
     { to: '/admin/challenges', label: 'Challenges', icon: Flag },
     { to: '/admin/events', label: 'Eco events', icon: CalendarDays },
     { to: '/admin/district', label: 'Municipality comparison', icon: Globe },
-    { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
-    { to: '/admin/settings', label: 'System settings', icon: SlidersHorizontal },
-    { to: '/menro', label: 'MENRO workspace', icon: ClipboardList },
+    { to: '/admin/audit', label: 'Audit log', icon: ScrollText, tour: 'audit' },
+    { to: '/admin/settings', label: 'System settings', icon: SlidersHorizontal, tour: 'settings' },
+    { to: '/menro', label: 'MENRO workspace', icon: ClipboardList, tour: 'workspace' },
     { to: '/admin/notifications', label: 'Notifications', icon: Bell },
     { to: '/admin/account', label: 'Account settings', icon: Settings },
   ],
   district: [
-    { to: '/district', label: 'District overview', icon: Globe, end: true },
-    { to: '/district/analytics', label: 'GIS & analytics', icon: ChartColumn },
+    { to: '/district', label: 'District overview', icon: Globe, end: true, tour: 'overview' },
+    { to: '/district/analytics', label: 'GIS & analytics', icon: ChartColumn, tour: 'analytics' },
     { to: '/district/notifications', label: 'Notifications', icon: Bell },
     { to: '/district/account', label: 'Account settings', icon: Settings },
   ],
@@ -124,6 +128,7 @@ function SidebarContent({ area, onNavigate }) {
                 to={item.to}
                 end={item.end}
                 onClick={onNavigate}
+                data-tour={item.tour}
                 className={({ isActive }) =>
                   clsx(
                     'group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all duration-200',
@@ -162,7 +167,7 @@ function MunicipalitySwitcher() {
 
   if (municipalities.length <= 1) {
     return (
-      <p className="hidden items-center gap-1.5 text-sm text-muted sm:flex">
+      <p data-tour="municipality" className="hidden items-center gap-1.5 text-sm text-muted sm:flex">
         <Lock aria-hidden="true" className="size-3.5" />
         Locked to {municipality.name}
       </p>
@@ -170,7 +175,7 @@ function MunicipalitySwitcher() {
   }
 
   return (
-    <label className="flex min-w-0 items-center gap-2 text-sm">
+    <label data-tour="municipality" className="flex min-w-0 items-center gap-2 text-sm">
       <span className="sr-only">Municipality</span>
       <Lock aria-hidden="true" className="hidden size-3.5 text-muted sm:block" />
       <select
@@ -194,6 +199,7 @@ function StaffShell({ area }) {
   const { user } = useAuth()
   const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const walkthrough = useWalkthrough(area)
 
   useEffect(() => {
     if (!drawerOpen) return undefined
@@ -241,6 +247,7 @@ function StaffShell({ area }) {
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
+            data-tour="staff-menu"
             className="inline-flex size-10 items-center justify-center rounded-xl text-ink-soft hover:bg-brand-50 lg:hidden"
             aria-label="Open navigation"
             aria-expanded={drawerOpen}
@@ -254,7 +261,7 @@ function StaffShell({ area }) {
           <span className="hidden text-sm text-muted xl:inline">{formatDate(new Date())}</span>
           <AppearanceMenu />
           <NotificationBell to={notificationsPath} />
-          <UserMenu links={areaLinks(user, area)} />
+          <UserMenu links={areaLinks(user, area)} onStartTour={walkthrough.start} />
         </div>
       </header>
 
@@ -270,6 +277,8 @@ function StaffShell({ area }) {
           </div>
         </Suspense>
       </main>
+
+      {walkthrough.open && <Walkthrough steps={walkthroughSteps(area)} onClose={walkthrough.close} />}
     </div>
   )
 }

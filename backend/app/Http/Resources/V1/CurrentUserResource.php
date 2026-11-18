@@ -60,6 +60,8 @@ class CurrentUserResource extends JsonResource
             'profile_complete' => $this->hasCompleteProfile(),
             // null: follow the platform default appearance.
             'appearance' => $this->appearance?->value,
+            // Areas whose first-visit walkthrough was finished or skipped.
+            'completed_tours' => $this->completed_tours ?? [],
             'municipality' => $this->municipality ? [
                 'id' => $this->municipality->id,
                 'name' => $this->municipality->name,

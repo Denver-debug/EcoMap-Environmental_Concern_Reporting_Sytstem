@@ -101,6 +101,11 @@ test.describe('registration', () => {
     // A new account can browse, but must confirm its email before reporting.
     await expect(page.getByRole('region', { name: 'Verify your email' })).toContainText(email)
 
+    // The first visit starts the walkthrough; skipping it is remembered for the next sign-in.
+    const walkthrough = page.getByRole('dialog', { name: 'Welcome to EcoMap' })
+    await walkthrough.getByRole('button', { name: 'Skip tour' }).click()
+    await expect(walkthrough).toBeHidden()
+
     await signOut(page)
     await page.locator('input[name=email]').fill(email)
     await page.locator('input[name=password]').fill(NEW_PASSWORD)
@@ -110,6 +115,7 @@ test.describe('registration', () => {
     const me = await page.evaluate(async () => (await fetch('/api/auth/me', { headers: { Accept: 'application/json' } })).json())
     expect(me.data.municipality.id).toBe(gloria.id)
     expect(me.data.roles.map((role) => role.slug)).toEqual(['community'])
+    expect(me.data.completed_tours).toEqual(['community'])
   })
 
   test('shows loading, an error with a working retry, and an empty directory', async ({ page }) => {
