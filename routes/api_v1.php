@@ -150,6 +150,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::delete('/profile/sessions/{session}', [SessionDeviceController::class, 'destroy'])->where('session', '[0-9a-f]{32}')->name('api.profile.sessions.destroy');
     Route::put('/profile/password', [ProfileController::class, 'replacePassword'])->name('api.profile.password');
     Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->name('api.profile.appearance');
+    Route::post('/profile/tours', [ProfileController::class, 'completeTour'])->name('api.profile.tours.store');
     Route::put('/profile/community', [ProfileController::class, 'replaceCommunity'])->name('api.profile.community');
 
     // Community reporting: the signed-in user's own reports.

@@ -34,6 +34,7 @@ use Illuminate\Support\Str;
  * @property string|null $avatar_url
  * @property UserStatus $status
  * @property Appearance|null $appearance
+ * @property list<string>|null $completed_tours areas whose walkthrough was finished or skipped
  * @property bool $is_demo
  * @property CarbonImmutable|null $last_login_at
  * @property string|null $remember_token
@@ -75,6 +76,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'status' => UserStatus::class,
             'appearance' => Appearance::class,
+            'completed_tours' => 'array',
             'is_demo' => 'boolean',
             'last_login_at' => 'datetime',
             'two_factor_secret' => 'encrypted',
