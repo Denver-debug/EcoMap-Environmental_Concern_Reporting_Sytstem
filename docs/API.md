@@ -255,6 +255,11 @@ MENRO administrators plan their municipality's events; system administrators pla
 | GET | `/notifications/unread-count` | `{ data: { unread } }` |
 | POST | `/notifications/{id}/read` | Mark one notification read (404 for another user's notification) |
 | POST | `/notifications/read-all` | Mark all read |
+| GET | `/push-subscriptions/key` | `{ data: { enabled, public_key } }`: whether Web Push is on and the VAPID public key to subscribe with |
+| POST | `/push-subscriptions` | Register this browser for push. Body: `endpoint`, `keys.p256dh`, `keys.auth`, optional `content_encoding` (`aes128gcm` or `aesgcm`). The endpoint must be https on a known push service (Google, Mozilla, Apple, Microsoft). An endpoint already registered moves to the signed-in account. 404 while push is off |
+| DELETE | `/push-subscriptions` | Body: `endpoint`. Unregister this browser (only the signed-in user's own) |
+
+Every in-app notification is also pushed to the user's registered devices as `{ id, kind, title, body, link }`, after the response is sent.
 
 ## Administration
 

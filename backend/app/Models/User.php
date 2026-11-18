@@ -46,6 +46,7 @@ use Illuminate\Support\Str;
  * @property-read Municipality|null $municipality
  * @property-read Barangay|null $barangay
  * @property-read Collection<int, RoleAssignment> $roleAssignments
+ * @property-read Collection<int, PushSubscription> $pushSubscriptions
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'municipality_id', 'barangay_id', 'appearance'])]
 #[Hidden(['password', 'remember_token', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_last_step'])]
@@ -129,6 +130,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function pointTransactions(): HasMany
     {
         return $this->hasMany(EcoPointTransaction::class);
+    }
+
+    /**
+     * Browsers and installed apps that receive push notifications.
+     *
+     * @return HasMany<PushSubscription, $this>
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
     }
 
     /**

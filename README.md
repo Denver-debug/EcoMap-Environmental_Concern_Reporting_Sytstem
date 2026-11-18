@@ -252,7 +252,8 @@ PHP must accept uploads of at least 5 MB per photo with up to 5 photos per reque
 
 - No municipal or barangay boundary data is bundled. Location checks fall back to a radius around the configured map center until a boundary is imported, and maps label unverified boundaries as illustrative.
 - Barangay centroids are not seeded; pins are placed by the reporter (from GPS or by hand), and the barangay is chosen from the list rather than detected from the pin.
-- Notifications are in-app only (database channel). There is no email or SMS delivery.
+- Notifications are in-app, with Web Push to browsers and installed apps that turn it on (set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`; see `php artisan ecomap:vapid-keys`). There is no email or SMS delivery of notifications. On iPhone and iPad, push works only after EcoMap is added to the Home Screen (iOS 16.4 or later).
+- EcoMap installs as a Progressive Web App (Add to Home Screen, or Install in Chrome and Edge). There is no app-store build, and the app needs a connection: the service worker caches nothing.
 - Challenge progress counts reports verified while the challenge is active. Reports verified after the end date do not count, so offices should verify before a challenge ends.
 - Live navigation follows an officer's own position on their own screen only. Positions are never stored or shown to anyone else, and there is no fleet or staff tracking.
 - In-app directions use OSRM maneuver data or openrouteservice text. They are not voice-guided turn-by-turn navigation and ignore live traffic; staff can open Google Maps for that.

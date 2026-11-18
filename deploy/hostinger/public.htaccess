@@ -33,7 +33,14 @@ DirectoryIndex index.html index.php
     RewriteRule ^ index.html [L]
 </IfModule>
 
+# Installable app: browsers expect this type for the manifest (nosniff below).
+AddType application/manifest+json .webmanifest
+
 <IfModule mod_headers.c>
+    # The service worker is checked on every visit so a new release takes over.
+    <Files "sw.js">
+        Header set Cache-Control "no-cache"
+    </Files>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
