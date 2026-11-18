@@ -13,6 +13,7 @@ use App\Policies\V1\ConcernEvidencePolicy;
 use App\Policies\V1\EcoEventPolicy;
 use App\Policies\V1\EnvironmentalConcernPolicy;
 use App\Policies\V1\UserPolicy;
+use App\Services\PushNotifications;
 use App\Services\SignIn;
 use App\Services\SystemSettings;
 use App\Support\FrontendLinks;
@@ -39,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Settings are memoized per request; scoped keeps queue workers fresh.
         $this->app->scoped(SystemSettings::class);
+
+        // One outbox per request or job, sent after the response.
+        $this->app->scoped(PushNotifications::class);
     }
 
     /**

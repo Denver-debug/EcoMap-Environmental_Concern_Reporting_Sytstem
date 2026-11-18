@@ -53,4 +53,15 @@ return [
         'verify_url' => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
     ],
 
+    // Web Push (VAPID) for notifications on phones and desktops. Off until
+    // both keys are set; generate them with `php artisan ecomap:vapid-keys`.
+    // The public key goes to browsers; the private key signs each push.
+    // Changing the keys stops every existing subscription from working.
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        // A mailto: or https: contact for push services; defaults to MAIL_FROM_ADDRESS.
+        'subject' => env('VAPID_SUBJECT'),
+    ],
+
 ];
