@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router'
 import { queryClient } from '../lib/queryClient'
 import { AppearanceProvider } from './AppearanceProvider'
 import { AuthProvider } from './AuthProvider'
+import { CelebrationProvider } from './CelebrationProvider'
 import { ConfirmIdentityProvider } from './ConfirmIdentityProvider'
 import { router } from './router'
 import { SettingsProvider } from './SettingsProvider'
@@ -15,9 +16,11 @@ export function App() {
         <AuthProvider>
           <AppearanceProvider>
             <ToastProvider>
-              <ConfirmIdentityProvider>
-                <RouterProvider router={router} />
-              </ConfirmIdentityProvider>
+              <CelebrationProvider>
+                <ConfirmIdentityProvider>
+                  <RouterProvider router={router} />
+                </ConfirmIdentityProvider>
+              </CelebrationProvider>
             </ToastProvider>
           </AppearanceProvider>
         </AuthProvider>

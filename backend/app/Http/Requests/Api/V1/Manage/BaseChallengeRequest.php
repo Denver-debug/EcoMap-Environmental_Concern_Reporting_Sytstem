@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Manage;
 
+use App\Enums\ChallengeEntrant;
 use App\Enums\ChallengeMetric;
 use App\Enums\ChallengeScope;
 use App\Enums\ChallengeType;
@@ -80,6 +81,9 @@ abstract class BaseChallengeRequest extends ApiRequest
             'reward_badge_id' => ['nullable', 'integer', Rule::exists('badges', 'id')->where('is_active', true)],
             'max_rewarded_participants' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'per_user_daily_cap' => ['nullable', 'integer', 'min:1', 'max:50'],
+            // Photo contests only: who enters, and entries per entrant.
+            'entrant_type' => ['nullable', Rule::enum(ChallengeEntrant::class)],
+            'entry_limit' => ['nullable', 'integer', 'min:1', 'max:10'],
         ];
     }
 
@@ -106,6 +110,43 @@ abstract class BaseChallengeRequest extends ApiRequest
                 if ($this->input('scoring_method') === ScoringMethod::RankedBarangay->value
                     && $this->input('scope') === ChallengeScope::Platform->value) {
                     $validator->errors()->add('scoring_method', 'Barangay rankings need a municipality or barangay scope.');
+                }
+            },
+            function (Validator $validator) {
+                $contest = $this->input('type') === ChallengeType::PhotoContest->value;
+                $metric = ChallengeMetric::tryFrom($this->string('metric')->toString());
+
+                // A photo contest counts its entries and MENRO judges them; nothing else does.
+                if ($contest && $metric !== null && $metric !== ChallengeMetric::ContestEntries) {
+                    $validator->errors()->add('metric', 'A photo contest counts its approved entries.');
+                }
+
+                if (! $contest && $metric === ChallengeMetric::ContestEntries) {
+                    $validator->errors()->add('metric', 'Contest entries count only in photo contests.');
+                }
+
+                if ($contest && $this->filled('scoring_method') && $this->input('scoring_method') !== ScoringMethod::Judged->value) {
+                    $validator->errors()->add('scoring_method', 'MENRO picks the winners of a photo contest.');
+                }
+
+                if (! $contest && $this->input('scoring_method') === ScoringMethod::Judged->value) {
+                    $validator->errors()->add('scoring_method', 'Only photo contests are judged.');
+                }
+
+                if ($contest && (int) $this->input('max_rewarded_participants', 3) > (int) config('ecomap.gallery.max_contest_winners', 10)) {
+                    $validator->errors()->add('max_rewarded_participants', sprintf('A photo contest names at most %d winners.', (int) config('ecomap.gallery.max_contest_winners', 10)));
+                }
+
+                if ($this->input('entrant_type') === ChallengeEntrant::Barangay->value && ! $contest) {
+                    $validator->errors()->add('entrant_type', 'Only photo contests can be entered by barangays.');
+                }
+
+                if ($this->input('entrant_type') === ChallengeEntrant::Barangay->value && $this->input('scope') === ChallengeScope::Platform->value) {
+                    $validator->errors()->add('entrant_type', 'Barangay contests need a municipality or barangay scope.');
+                }
+
+                if ($metric !== null && ! $metric->countsReports() && (array) $this->input('category_ids', []) !== []) {
+                    $validator->errors()->add('category_ids', 'Categories filter reports, so they apply only to report metrics.');
                 }
             },
         ];

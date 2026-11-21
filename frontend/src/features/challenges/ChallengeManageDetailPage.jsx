@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowLeft, CircleCheck, Coins, Copy, Gift, Pause, Pencil, Play, Send, Square, Undo2, Users } from 'lucide-react'
+import { Archive, ArrowLeft, CircleCheck, Coins, Copy, Gift, Heart, Pause, Pencil, Play, Send, Square, Trophy, Undo2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
@@ -9,10 +9,13 @@ import { DemoBanner, EmptyState, ErrorState, Notice, PageLoader, SkeletonList } 
 import { ConfirmDialog } from '../../components/ui/Modal'
 import { PageHeader, Pagination, Tabs } from '../../components/ui/navigation'
 import { ResponsiveTable } from '../../components/ui/ResponsiveTable'
+import { useCelebration } from '../../hooks/useCelebration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatDateTime, formatNumber } from '../../lib/format'
+import { coverMedia, medalTone, ordinal } from '../../lib/gallery'
+import { AuthorChip } from '../gallery/AuthorChip'
 
 const ACTIONS = {
   publish: { label: 'Publish', icon: Send, message: 'Residents will see this challenge. It becomes active at its start time (or now if the start has passed). Rules lock once it is active.' },
@@ -20,7 +23,7 @@ const ACTIONS = {
   start: { label: 'Start now', icon: Play, message: 'The challenge starts immediately. The start time is moved to now and recorded in the revision history.' },
   pause: { label: 'Pause', icon: Pause, message: 'Reports verified while paused do not count. Existing progress and rewards are kept.' },
   resume: { label: 'Resume', icon: Play, message: 'Verified reports start counting again.' },
-  complete: { label: 'End challenge', icon: Square, tone: 'danger', message: 'The challenge ends now. Ranked rewards are issued and the final standings are frozen. This cannot be undone.' },
+  complete: { label: 'End challenge', icon: Square, tone: 'danger', message: 'The challenge ends now. Ranked rewards are issued and the final standings are frozen; for a photo contest, you then pick the winners. This cannot be undone.' },
   archive: { label: 'Archive', icon: Archive, message: 'Archived challenges are read-only and hidden from active lists. Results stay auditable.' },
 }
 
@@ -160,12 +163,164 @@ function RewardsTab({ challengeId, timeZone }) {
   )
 }
 
+/**
+ * A photo contest's approved entries. Once the contest has ended, tap
+ * entries in finishing order and announce the winners (once only).
+ */
+function EntriesTab({ challenge }) {
+  const toast = useToast()
+  const { celebrate } = useCelebration()
+  const queryClient = useQueryClient()
+  const [page, setPage] = useState(1)
+  const [picked, setPicked] = useState([])
+  const [confirm, setConfirm] = useState(false)
+  const judging = challenge.permissions.can_announce_winners
+  const limit = challenge.winner_limit ?? 3
+
+  const entries = useQuery({
+    queryKey: ['manage', 'challenge', challenge.id, 'entries', page],
+    queryFn: () => api.get(`/manage/challenges/${challenge.id}/entries`, { page, per_page: 24 }),
+    placeholderData: keepPreviousData,
+  })
+
+  const announce = useMutation({
+    mutationFn: () => api.post(`/manage/challenges/${challenge.id}/winners`, { winners: picked.map((post) => post.id) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['manage'] })
+      queryClient.invalidateQueries({ queryKey: ['challenges'] })
+      queryClient.invalidateQueries({ queryKey: ['gallery'] })
+      setConfirm(false)
+      setPicked([])
+      celebrate({
+        tone: 'trophy',
+        icon: Trophy,
+        eyebrow: challenge.title,
+        title: 'Winners announced!',
+        message: 'The winners were rewarded and every entrant was told. The winning photos are in the gallery now.',
+      })
+    },
+    onError: (error) => {
+      setConfirm(false)
+      toast.error(error.field?.('winners') ?? error.message)
+    },
+  })
+
+  const toggle = (post) =>
+    setPicked((current) => {
+      if (current.some((item) => item.id === post.id)) return current.filter((item) => item.id !== post.id)
+      if (current.length >= limit) {
+        toast.info(`This contest names up to ${limit} winners.`)
+        return current
+      }
+      return [...current, post]
+    })
+
+  if (challenge.winners?.length) {
+    return (
+      <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {challenge.winners.map((winner) => (
+          <li key={winner.rank} className="flex items-center gap-3 rounded-xl bg-canvas-raised p-3">
+            <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${medalTone(winner.rank)}`}>{ordinal(winner.rank)}</span>
+            {winner.post?.thumbnail_url && <img src={winner.post.thumbnail_url} alt="" className="size-12 shrink-0 rounded-lg object-cover" />}
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{winner.name}</span>
+              <span className="block truncate text-xs text-muted">{winner.post?.title ?? 'Entry no longer in the gallery'}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+
+  if (entries.isLoading) return <SkeletonList rows={3} />
+  if (!entries.data?.data?.length) return <EmptyState icon={Trophy} title="No approved entries yet" description="Approve entries in Gallery review; they appear here for judging." />
+
+  return (
+    <div className="space-y-4">
+      {judging ? (
+        <Notice tone="info" title="Pick the winners">
+          Tap entries in finishing order: first place first. Up to {limit}. Cheers show what residents liked; the decision is yours.
+        </Notice>
+      ) : (
+        challenge.status.value !== 'completed' && <Notice tone="info">Winners can be announced once the contest has ended.</Notice>
+      )}
+
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+        {entries.data.data.map((post) => {
+          const place = picked.findIndex((item) => item.id === post.id) + 1
+          const cover = coverMedia(post)
+          return (
+            <li key={post.id}>
+              <button
+                type="button"
+                disabled={!judging}
+                onClick={() => toggle(post)}
+                aria-pressed={judging ? place > 0 : undefined}
+                className={`group relative block w-full overflow-hidden rounded-xl text-left ring-1 transition ${place ? 'ring-4 ring-sun-400' : 'ring-line'} ${judging ? 'cursor-pointer hover:-translate-y-0.5' : 'cursor-default'}`}
+              >
+                {cover?.thumbnail_url ? (
+                  <img src={cover.thumbnail_url} alt={post.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                ) : (
+                  <span className="flex aspect-[4/3] items-center justify-center bg-canvas text-faint">
+                    <Trophy aria-hidden="true" className="size-6" />
+                  </span>
+                )}
+                {place > 0 && (
+                  <span className={`absolute top-2 left-2 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold shadow ${medalTone(place)}`}>{ordinal(place)}</span>
+                )}
+                <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-nav-deep/75 px-2 py-0.5 text-xs font-semibold text-white">
+                  <Heart aria-hidden="true" className="size-3" />
+                  {formatNumber(post.cheers_count)}
+                </span>
+                <span className="block bg-surface p-2.5">
+                  <span className="block truncate text-sm font-semibold">{post.title}</span>
+                  <AuthorChip author={post.author} className="mt-1.5" />
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <Pagination meta={entries.data.meta} onPageChange={setPage} />
+
+      {judging && (
+        <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted">{picked.length ? picked.map((post, index) => `${ordinal(index + 1)}: ${post.title}`).join(' · ') : 'No winners picked yet.'}</p>
+          <Button icon={Trophy} disabled={!picked.length} onClick={() => setConfirm(true)}>
+            Announce winners
+          </Button>
+        </div>
+      )}
+
+      {confirm && (
+        <ConfirmDialog
+          open
+          onClose={() => setConfirm(false)}
+          title="Announce these winners?"
+          message={`Each winner receives ${challenge.reward_points > 0 ? `+${formatNumber(challenge.reward_points)} EcoPoints` : 'recognition'}${challenge.reward_badge ? ` and the ${challenge.reward_badge.name} badge` : ''}, and every entrant is notified. Results cannot be changed afterwards.`}
+          confirmLabel="Announce winners"
+          loading={announce.isPending}
+          onConfirm={() => announce.mutate()}
+        >
+          <ol className="mt-3 space-y-1 text-sm">
+            {picked.map((post, index) => (
+              <li key={post.id}>
+                <strong>{ordinal(index + 1)}</strong> · {post.title} ({post.author.name})
+              </li>
+            ))}
+          </ol>
+        </ConfirmDialog>
+      )}
+    </div>
+  )
+}
+
 export function ChallengeManageDetailPage({ basePath }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState(null)
   const [pending, setPending] = useState(null)
 
   const challenge = useQuery({
@@ -204,6 +359,8 @@ export function ChallengeManageDetailPage({ basePath }) {
   const timeZone = data.municipality?.timezone ?? 'Asia/Manila'
   const canManage = data.permissions.can_manage
   const editable = canManage && !['completed', 'archived'].includes(data.status.value)
+  // A contest waiting for its winners opens on its entries.
+  const activeTab = tab ?? (data.permissions.can_announce_winners ? 'entries' : 'overview')
 
   return (
     <div className="space-y-5">
@@ -264,17 +421,18 @@ export function ChallengeManageDetailPage({ basePath }) {
       <Tabs
         tabs={[
           { value: 'overview', label: 'Overview' },
+          ...(data.is_contest ? [{ value: 'entries', label: data.winners?.length ? 'Winners' : 'Entries & winners' }] : []),
           { value: 'participants', label: 'Participants', count: data.participants_count },
           { value: 'revisions', label: 'Revision history' },
           { value: 'rewards', label: 'Rewards issued' },
         ]}
-        value={tab}
+        value={activeTab}
         onChange={setTab}
         label="Challenge details"
       />
 
       <Card>
-        {tab === 'overview' && (
+        {activeTab === 'overview' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div>
               <h2 className="text-sm font-semibold text-ink">Description</h2>
@@ -289,7 +447,7 @@ export function ChallengeManageDetailPage({ basePath }) {
             <dl className="grid grid-cols-1 gap-3 text-sm min-[420px]:grid-cols-2">
               {[
                 ['Schedule', `${formatDateTime(data.starts_at, timeZone, { withYear: true })} – ${formatDateTime(data.ends_at, timeZone, { withYear: true })}`],
-                ['What counts', `${data.target_value} ${data.metric.label.toLowerCase()}`],
+                ['What counts', data.is_contest ? `Up to ${data.entry_limit} ${data.entry_limit === 1 ? 'entry' : 'entries'} per ${data.entrant_type?.value === 'barangay' ? 'barangay' : 'resident'}` : `${data.target_value} ${data.metric.label.toLowerCase()}`],
                 ['Scoring', data.scoring_method.label],
                 ['Enrollment', data.requires_enrollment ? 'Required' : 'Automatic'],
                 ['Categories', data.categories?.length ? data.categories.map((item) => item.name).join(', ') : 'All categories'],
@@ -306,9 +464,10 @@ export function ChallengeManageDetailPage({ basePath }) {
             </dl>
           </div>
         )}
-        {tab === 'participants' && <ParticipantsTab challengeId={data.id} timeZone={timeZone} />}
-        {tab === 'revisions' && <RevisionsTab challengeId={data.id} timeZone={timeZone} />}
-        {tab === 'rewards' && <RewardsTab challengeId={data.id} timeZone={timeZone} />}
+        {activeTab === 'entries' && <EntriesTab challenge={data} />}
+        {activeTab === 'participants' && <ParticipantsTab challengeId={data.id} timeZone={timeZone} />}
+        {activeTab === 'revisions' && <RevisionsTab challengeId={data.id} timeZone={timeZone} />}
+        {activeTab === 'rewards' && <RewardsTab challengeId={data.id} timeZone={timeZone} />}
       </Card>
 
       {pending && (

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, MapPin, MessageSquareWarning } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, BadgeCheck, MapPin, MessageSquareWarning, PartyPopper } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { LocationFacts } from '../../components/map/LocationFacts'
 import { MapLegend } from '../../components/map/MapLegend'
@@ -11,10 +11,13 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DemoBanner, ErrorState, FormError, Notice, PageLoader } from '../../components/ui/feedback'
 import { TextareaField } from '../../components/ui/inputs'
+import { useAuth } from '../../hooks/useAuth'
+import { useCelebration } from '../../hooks/useCelebration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
+import { firstTime, happenedWithin } from '../../lib/celebrations'
 import { formatDate, formatDateTime, formatNumber } from '../../lib/format'
 import { toPoint } from '../../lib/geo'
 import { gamificationSummaryQuery, mapConfigQuery } from '../../lib/queries'
@@ -91,6 +94,41 @@ function FollowUpPanel({ report, timeZone }) {
   )
 }
 
+/**
+ * The first time a reporter opens their report after MENRO verified or
+ * resolved it (within two weeks), celebrate it once on this device.
+ */
+function useReportMilestones(report) {
+  const { user } = useAuth()
+  const { celebrate } = useCelebration()
+  const { features } = useSettings()
+
+  useEffect(() => {
+    if (!report || !user || !report.permissions?.own_report) return
+    const key = (milestone) => `${user.id}.report.${report.id}.${milestone}`
+
+    if (report.status?.value === 'resolved' && happenedWithin(report.resolved_at, 14) && firstTime(key('resolved'))) {
+      firstTime(key('verified'))
+      celebrate({
+        tone: 'success',
+        icon: PartyPopper,
+        eyebrow: report.reference,
+        title: 'Resolved, thanks to you!',
+        message: `MENRO cleared the ${report.category?.name?.toLowerCase() ?? 'concern'} you reported. Your report made this happen.`,
+      })
+    } else if (report.verified_at && ['verified', 'assigned', 'in_progress', 'resolved'].includes(report.status?.value) && happenedWithin(report.verified_at, 14) && firstTime(key('verified'))) {
+      celebrate({
+        tone: 'points',
+        icon: BadgeCheck,
+        eyebrow: report.reference,
+        title: 'Your report was verified!',
+        message: 'MENRO confirmed the concern and is acting on it.',
+        points: features.gamification ? (report.points_awarded ?? 0) : 0,
+      })
+    }
+  }, [report, user, celebrate, features.gamification])
+}
+
 export function ReportDetailPage() {
   const { id } = useParams()
   const report = useQuery({
@@ -101,6 +139,7 @@ export function ReportDetailPage() {
   const { features } = useSettings()
   const points = useQuery({ ...gamificationSummaryQuery(), enabled: features.gamification })
   useDocumentTitle(report.data?.reference ?? 'Report')
+  useReportMilestones(report.data)
 
   if (report.isLoading) return <PageLoader label="Loading report" />
   if (report.isError) return <ErrorState error={report.error} onRetry={report.refetch} />

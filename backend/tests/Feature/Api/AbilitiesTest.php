@@ -53,6 +53,8 @@ it('sends the SPA the same ability flags, keys, and order as before', function (
         'manage_challenges' => true,
         'manage_events' => true,
         'view_analytics' => true,
+        'moderate_gallery' => true,
+        'represent_barangay' => false,
     ]);
 
     $this->actingAs($users['community'])->getJson(route('api.auth.me'))
@@ -65,6 +67,8 @@ it('sends the SPA the same ability flags, keys, and order as before', function (
             'manage_challenges' => false,
             'manage_events' => false,
             'view_analytics' => false,
+            'moderate_gallery' => false,
+            'represent_barangay' => false,
         ]);
 });
 

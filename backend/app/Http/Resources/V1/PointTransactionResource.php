@@ -34,6 +34,10 @@ class PointTransactionResource extends JsonResource
                 'id' => $this->ecoEvent->id,
                 'title' => $this->ecoEvent->title,
             ] : null),
+            'gallery_post' => $this->whenLoaded('galleryPost', fn () => $this->galleryPost ? [
+                'id' => $this->galleryPost->id,
+                'title' => $this->galleryPost->title,
+            ] : null),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

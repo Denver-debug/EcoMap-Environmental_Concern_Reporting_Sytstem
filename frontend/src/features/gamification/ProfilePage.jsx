@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Award, BadgeCheck, Coins, Trophy } from 'lucide-react'
+import { Award, BadgeCheck, Coins, Sparkles, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Card, StatCard } from '../../components/ui/Card'
@@ -17,6 +17,8 @@ import { PasswordForm, ProfileForm } from '../auth/AccountForms'
 import { EmailChangeForm, LinkedAccounts, SignedInDevices, TwoFactorSettings } from '../auth/SecuritySettings'
 import { PushSettings } from '../notifications/PushSettings'
 import { BadgeGrid } from './BadgeGrid'
+import { LevelMeter } from './PointsPanel'
+import { useRewardMoments } from './useRewardMoments'
 
 export function PointsHistory({ timeZone }) {
   const [page, setPage] = useState(1)
@@ -48,6 +50,14 @@ export function PointsHistory({ timeZone }) {
                     </Link>
                   </>
                 )}
+                {entry.gallery_post && (
+                  <>
+                    {' · '}
+                    <Link to={`/app/gallery/${entry.gallery_post.id}`} className="text-brand-700 hover:underline">
+                      View post
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
             <span className={clsx('tabular shrink-0 text-sm font-bold', entry.points >= 0 ? 'text-brand-700' : 'text-danger-700')}>
@@ -69,6 +79,7 @@ export function ProfilePage() {
   const summary = useQuery({ ...gamificationSummaryQuery(), enabled: features.gamification })
   const timeZone = user?.municipality?.timezone
   const earned = (summary.data?.badges ?? []).filter((badge) => badge.earned_at).length
+  useRewardMoments(summary.data)
 
   return (
     <div className="space-y-5">
@@ -81,6 +92,12 @@ export function ProfilePage() {
             <StatCard label="Verified reports" value={formatNumber(summary.data?.verified_reports ?? 0)} icon={BadgeCheck} />
             <StatCard label="Challenges completed" value={formatNumber(summary.data?.challenges_completed ?? 0)} icon={Trophy} accent="coral" />
             <StatCard label="Badges" value={formatNumber(earned)} icon={Award} accent="sun" />
+            <StatCard label="Clean-ups approved" value={formatNumber(summary.data?.clean_ups ?? 0)} icon={Sparkles} accent="lagoon" />
+            <StatCard label="Contest wins" value={formatNumber(summary.data?.contest_wins ?? 0)} icon={Trophy} accent="sun" />
+            <section className="surface-sun col-span-2 rounded-[var(--radius-card)] p-4 shadow-[var(--shadow-card)] sm:p-5">
+              <p className="text-sm font-semibold text-sun-900">Eco level</p>
+              <LevelMeter level={summary.data?.level} />
+            </section>
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

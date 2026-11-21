@@ -38,6 +38,22 @@ class StoreRoleAssignmentRequest extends ApiRequest
             'role' => ['required', Rule::enum(RoleSlug::class)],
             'menro_office_id' => ['nullable', 'integer', 'exists:menro_offices,id'],
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
+            'barangay_id' => [
+                Rule::requiredIf($this->input('role') === RoleSlug::BarangayOfficial->value),
+                'nullable',
+                'integer',
+                Rule::exists('barangays', 'id')->where('is_active', true),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'barangay_id.required' => 'Choose the barangay this account represents.',
         ];
     }
 }

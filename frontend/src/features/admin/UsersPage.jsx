@@ -17,7 +17,7 @@ import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatRelative } from '../../lib/format'
 import { barangaysQuery, municipalitiesQuery } from '../../lib/queries'
-import { ROLE_LABELS } from '../../lib/status'
+import { ROLE_LABELS, roleScope } from '../../lib/status'
 
 const ALL_ROLES = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }))
 
@@ -25,7 +25,8 @@ function useGeography() {
   return useQuery({ queryKey: ['admin', 'geography'], queryFn: () => api.get('/admin/geography').then((response) => response.data) })
 }
 
-function RoleScopeFields({ role, values, setValues, geography, errors }) {
+function RoleScopeFields({ role, values, setValues, geography, errors, municipalityId }) {
+  const barangays = useQuery({ ...barangaysQuery(municipalityId), enabled: role === 'barangay_official' && Boolean(municipalityId) })
   const districts = (geography?.provinces ?? []).flatMap((province) => province.districts.map((district) => ({ value: district.id, label: `${district.name}, ${province.name}` })))
 
   if (role === 'menro_admin' || role === 'menro_staff') {
@@ -38,6 +39,22 @@ function RoleScopeFields({ role, values, setValues, geography, errors }) {
         onChange={(event) => setValues({ ...values, menro_office_id: event.target.value })}
         options={(geography?.offices ?? []).map((office) => ({ value: office.id, label: office.name }))}
         error={errors('menro_office_id')}
+      />
+    )
+  }
+
+  if (role === 'barangay_official' && municipalityId !== undefined) {
+    return (
+      <SelectField
+        label="Barangay represented"
+        required
+        placeholder={!municipalityId ? 'This person has no municipality' : 'Select barangay'}
+        disabled={!municipalityId}
+        value={values.barangay_id ?? ''}
+        onChange={(event) => setValues({ ...values, barangay_id: event.target.value })}
+        options={(barangays.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
+        error={errors('barangay_id')}
+        hint="A barangay official represents a barangay of their own municipality."
       />
     )
   }
@@ -60,7 +77,7 @@ function RoleScopeFields({ role, values, setValues, geography, errors }) {
 }
 
 /** Home municipality of a community account; only municipalities EcoMap serves are offered. */
-function ResidenceFields({ values, setValues, errors }) {
+function ResidenceFields({ values, setValues, errors, barangayRequired = false }) {
   const municipalities = useQuery(municipalitiesQuery())
   const barangays = useQuery(barangaysQuery(values.municipality_id))
 
@@ -100,7 +117,8 @@ function ResidenceFields({ values, setValues, errors }) {
         onChange={(event) => setValues({ ...values, barangay_id: event.target.value })}
         options={(barangays.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
         error={errors('barangay_id')}
-        hint="Optional."
+        required={barangayRequired}
+        hint={barangayRequired ? 'The barangay this account represents.' : 'Optional.'}
       />
     </>
   )
@@ -119,7 +137,8 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
     municipality_id: '',
     barangay_id: '',
   })
-  const resident = values.role === 'community'
+  // Barangay accounts live in, and represent, a barangay.
+  const resident = values.role === 'community' || values.role === 'barangay_official'
 
   const create = useMutation({
     mutationFn: () =>
@@ -165,7 +184,7 @@ function CreateUserModal({ onClose, roleOptions, geography, defaultOffice }) {
 
         <SelectField label="Role" required value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} options={roleOptions} error={errors('role')} />
         <RoleScopeFields role={values.role} values={values} setValues={setValues} geography={geography} errors={errors} />
-        {resident && <ResidenceFields values={values} setValues={setValues} errors={errors} />}
+        {resident && <ResidenceFields values={values} setValues={setValues} errors={errors} barangayRequired={values.role === 'barangay_official'} />}
       </div>
     </Modal>
   )
@@ -299,7 +318,7 @@ function AccountAccess({ user, currentUserId }) {
 function RolesModal({ user, onClose, roleOptions, geography, defaultOffice }) {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [values, setValues] = useState({ role: roleOptions[0]?.value ?? 'menro_staff', menro_office_id: defaultOffice ?? '', district_id: '' })
+  const [values, setValues] = useState({ role: roleOptions[0]?.value ?? 'menro_staff', menro_office_id: defaultOffice ?? '', district_id: '', barangay_id: '' })
   const [revoking, setRevoking] = useState(null)
   const [roles, setRoles] = useState(user.roles)
 
@@ -309,6 +328,7 @@ function RolesModal({ user, onClose, roleOptions, geography, defaultOffice }) {
         role: values.role,
         menro_office_id: values.menro_office_id ? Number(values.menro_office_id) : null,
         district_id: values.district_id ? Number(values.district_id) : null,
+        barangay_id: values.role === 'barangay_official' && values.barangay_id ? Number(values.barangay_id) : null,
       }),
     onSuccess: (response) => {
       setRoles(response.data.roles)
@@ -339,7 +359,7 @@ function RolesModal({ user, onClose, roleOptions, geography, defaultOffice }) {
           <li key={role.id} className="flex items-center justify-between gap-3 rounded-lg bg-canvas-raised px-3 py-2 text-sm">
             <span className="min-w-0">
               <span className="block font-semibold">{role.label}</span>
-              <span className="block text-xs text-muted">{role.office?.name ?? (role.district_id ? 'District scope' : role.slug === 'system_admin' ? 'All municipalities' : 'Personal')}</span>
+              <span className="block text-xs text-muted">{roleScope(role)}</span>
             </span>
             <button type="button" onClick={() => setRevoking(role)} className="inline-flex size-9 items-center justify-center rounded-md text-danger-700 hover:bg-danger-50" aria-label={`Remove ${role.label}`}>
               <Trash2 aria-hidden="true" className="size-4" />
@@ -353,7 +373,7 @@ function RolesModal({ user, onClose, roleOptions, geography, defaultOffice }) {
         <h3 className="text-sm font-semibold">Grant a role</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SelectField label="Role" value={values.role} onChange={(event) => setValues({ ...values, role: event.target.value })} options={roleOptions} error={errors('role')} />
-          <RoleScopeFields role={values.role} values={values} setValues={setValues} geography={geography} errors={errors} />
+          <RoleScopeFields role={values.role} values={values} setValues={setValues} geography={geography} errors={errors} municipalityId={user.municipality?.id ?? null} />
         </div>
         <Button icon={ShieldPlus} loading={grant.isPending} onClick={() => grant.mutate()}>
           Grant role
@@ -455,7 +475,7 @@ export function UsersPage() {
                       {row.roles.map((role) => (
                         <Badge key={role.id} tone={role.slug === 'community' ? 'neutral' : 'brand'}>
                           {role.label}
-                          {role.office ? ` · ${role.office.name.replace('MENRO ', '')}` : ''}
+                          {role.office ? ` · ${role.office.name.replace('MENRO ', '')}` : role.barangay ? ` · ${role.barangay.name}` : ''}
                         </Badge>
                       ))}
                     </span>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RoleSlug;
 use Carbon\CarbonImmutable;
 use Database\Factories\BarangayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -68,6 +69,17 @@ class Barangay extends Model
     public function concerns(): HasMany
     {
         return $this->hasMany(EnvironmentalConcern::class);
+    }
+
+    /**
+     * Role assignments of the accounts that represent this barangay.
+     *
+     * @return HasMany<RoleAssignment, $this>
+     */
+    public function officialAssignments(): HasMany
+    {
+        return $this->hasMany(RoleAssignment::class)
+            ->whereHas('role', fn (Builder $role) => $role->where('slug', RoleSlug::BarangayOfficial));
     }
 
     /**

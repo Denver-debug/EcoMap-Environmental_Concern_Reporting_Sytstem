@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus } from 'lucide-react'
+import { Landmark, Pencil, Plus, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { SkeletonList } from '../../components/ui/feedback'
+import { FormError, SkeletonList } from '../../components/ui/feedback'
 import { Checkbox, TextareaField, TextField } from '../../components/ui/inputs'
 import { Modal } from '../../components/ui/Modal'
 import { Pagination, SearchInput } from '../../components/ui/navigation'
@@ -88,6 +88,81 @@ function BarangayEditor({ barangay, onClose }) {
 }
 
 /**
+ * The accounts that represent a barangay, and a form to invite another.
+ * The person chooses their own password from the emailed invitation.
+ */
+function BarangayAccounts({ barangay, onClose }) {
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const [values, setValues] = useState({ name: '', email: '', phone: '' })
+  const officials = barangay.officials ?? []
+
+  const create = useMutation({
+    mutationFn: () =>
+      api.post('/admin/users', {
+        ...values,
+        phone: values.phone || null,
+        role: 'barangay_official',
+        municipality_id: barangay.municipality_id,
+        barangay_id: barangay.id,
+      }),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'barangays'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      toast.success(`Barangay account created. We emailed ${response.data.email} an invitation to choose a password.`)
+      onClose()
+    },
+  })
+  const fieldError = (name) => create.error?.field?.(name)
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Barangay ${barangay.name} accounts`}
+      description="A barangay account posts the barangay's clean-ups, enters barangay contests, and follows its standing. It cannot see private report details."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          <Button icon={UserPlus} loading={create.isPending} onClick={() => create.mutate()} disabled={!values.name.trim() || !values.email.trim()}>
+            Create account
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {officials.length ? (
+          <ul className="space-y-2">
+            {officials.map((official) => (
+              <li key={official.id} className="flex items-center justify-between gap-3 rounded-lg bg-canvas-raised px-3 py-2 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{official.name}</span>
+                  <span className="block truncate text-xs text-muted">{official.email}</span>
+                </span>
+                {official.invitation_pending ? <Badge tone="attention">Invitation sent</Badge> : official.status !== 'active' ? <Badge tone="danger">Suspended</Badge> : <Badge tone="success">Active</Badge>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">No account represents this barangay yet.</p>
+        )}
+
+        <div className="space-y-3 border-t border-line pt-4">
+          <h3 className="text-sm font-semibold">Add an account</h3>
+          <FormError error={create.error?.status === 403 ? create.error : null} />
+          <TextField label="Name" required placeholder="e.g. Barangay captain or council" value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} error={fieldError('name')} />
+          <TextField label="Email" type="email" required value={values.email} onChange={(event) => setValues({ ...values, email: event.target.value })} error={fieldError('email')} />
+          <TextField label="Mobile number" type="tel" value={values.phone} onChange={(event) => setValues({ ...values, phone: event.target.value })} error={fieldError('phone')} />
+          {fieldError('barangay_id') && <p className="text-xs font-medium text-danger-700">{fieldError('barangay_id')}</p>}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/**
  * Barangay list for one municipality with bulk add and edit. Barangays are
  * deactivated rather than deleted so historical reports stay intact.
  */
@@ -98,6 +173,7 @@ export function BarangayManager({ municipalityId }) {
   const [adding, setAdding] = useState(false)
   const [names, setNames] = useState('')
   const [editing, setEditing] = useState(null)
+  const [accounts, setAccounts] = useState(null)
 
   const barangays = useQuery({
     queryKey: ['admin', 'barangays', municipalityId],
@@ -151,9 +227,13 @@ export function BarangayManager({ municipalityId }) {
                   <span className="block text-xs text-muted">
                     {formatNumber(barangay.concerns_count ?? 0)} reports
                     {barangay.has_boundary ? ' · boundary set' : ''}
+                    {` · ${formatNumber(barangay.officials?.length ?? 0)} ${barangay.officials?.length === 1 ? 'account' : 'accounts'}`}
                   </span>
                 </span>
                 {!barangay.is_active && <Badge>Inactive</Badge>}
+                <button type="button" onClick={() => setAccounts(barangay)} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-ink" aria-label={`Accounts of ${barangay.name}`}>
+                  <Landmark aria-hidden="true" className="size-4" />
+                </button>
                 <button type="button" onClick={() => setEditing(barangay)} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-ink" aria-label={`Edit ${barangay.name}`}>
                   <Pencil aria-hidden="true" className="size-4" />
                 </button>
@@ -184,6 +264,7 @@ export function BarangayManager({ municipalityId }) {
       </Modal>
 
       {editing && <BarangayEditor barangay={editing} onClose={() => setEditing(null)} />}
+      {accounts && <BarangayAccounts barangay={accounts} onClose={() => setAccounts(null)} />}
     </Card>
   )
 }

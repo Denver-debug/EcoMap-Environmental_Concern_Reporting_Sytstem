@@ -37,6 +37,8 @@ class AdminUserResource extends JsonResource
                 'label' => $assignment->role->slug->label(),
                 'office' => $assignment->office ? ['id' => $assignment->office->id, 'name' => $assignment->office->name, 'municipality_id' => $assignment->office->municipality_id] : null,
                 'district_id' => $assignment->district_id,
+                // Only barangay officials have one; null otherwise, without a query.
+                'barangay' => $assignment->barangay ? ['id' => $assignment->barangay->id, 'name' => $assignment->barangay->name, 'municipality_id' => $assignment->barangay->municipality_id] : null,
             ])->values()->all(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),

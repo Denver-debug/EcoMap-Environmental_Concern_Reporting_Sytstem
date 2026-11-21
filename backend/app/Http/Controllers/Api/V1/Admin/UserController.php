@@ -11,6 +11,7 @@ use App\Http\Requests\Api\V1\Admin\ReplaceUserRequest;
 use App\Http\Requests\Api\V1\Admin\StoreRoleAssignmentRequest;
 use App\Http\Requests\Api\V1\Admin\StoreUserRequest;
 use App\Http\Resources\V1\AdminUserResource;
+use App\Models\Barangay;
 use App\Models\District;
 use App\Models\MenroOffice;
 use App\Models\RoleAssignment;
@@ -36,7 +37,8 @@ use Illuminate\Validation\ValidationException;
  * @group Administration
  *
  * Account and role management. System administrators manage everyone;
- * MENRO administrators manage the staff of their own office.
+ * MENRO administrators manage the staff of their own office and the
+ * barangay official accounts of their municipality.
  */
 class UserController extends ApiController
 {
@@ -61,9 +63,12 @@ class UserController extends ApiController
 
         $query = User::query()
             ->with(['municipality:id,name', 'barangay:id,name', 'roleAssignments.role', 'roleAssignments.office'])
+            // MENRO administrators: their office's staff and their municipality's barangay officials.
             ->when(! $actor->isSystemAdmin(), fn (Builder $scoped) => $scoped->whereHas(
                 'roleAssignments',
-                fn (Builder $assignment) => $assignment->whereIn('menro_office_id', $actor->officeIdsFor(RoleSlug::MenroAdmin)),
+                fn (Builder $assignment) => $assignment->where(fn (Builder $mine) => $mine
+                    ->whereIn('menro_office_id', $actor->officeIdsFor(RoleSlug::MenroAdmin))
+                    ->orWhereIn('barangay_id', Barangay::query()->whereIn('municipality_id', $actor->officeMunicipalityIdsFor(RoleSlug::MenroAdmin))->select('id'))),
             ))
             ->filter($filters);
 
@@ -83,10 +88,12 @@ class UserController extends ApiController
         $role = RoleSlug::from($validated['role']);
         $office = $request->filled('menro_office_id') ? MenroOffice::query()->find($request->integer('menro_office_id')) : null;
         $district = $request->filled('district_id') ? District::query()->find($request->integer('district_id')) : null;
+        // A barangay account represents the barangay it lives in.
+        $barangay = $role === RoleSlug::BarangayOfficial && $request->filled('barangay_id') ? Barangay::query()->find($request->integer('barangay_id')) : null;
 
-        abort_unless($this->roles->canGrant($actor, $role, $office), 403, 'You are not allowed to create accounts with this role.');
+        abort_unless($this->roles->canGrant($actor, $role, $office, $barangay), 403, 'You are not allowed to create accounts with this role.');
 
-        $user = DB::transaction(function () use ($validated, $actor, $role, $office, $district, $activity) {
+        $user = DB::transaction(function () use ($validated, $actor, $role, $office, $district, $barangay, $activity) {
             // No password and an unconfirmed address until the invitation is accepted.
             $user = User::query()->create([
                 'name' => $validated['name'],
@@ -97,7 +104,7 @@ class UserController extends ApiController
                 'barangay_id' => $validated['barangay_id'] ?? null,
             ]);
 
-            $this->roles->grant($actor, $user, $role, $office, $district);
+            $this->roles->grant($actor, $user, $role, $office, $district, $barangay);
             $activity->log('user.created', $user, ['role' => $role->value], $actor, $office->municipality_id ?? $user->municipality_id);
 
             return $user;
@@ -252,6 +259,7 @@ class UserController extends ApiController
             RoleSlug::from($validated['role']),
             $request->filled('menro_office_id') ? MenroOffice::query()->find($request->integer('menro_office_id')) : null,
             $request->filled('district_id') ? District::query()->find($request->integer('district_id')) : null,
+            $request->filled('barangay_id') ? Barangay::query()->find($request->integer('barangay_id')) : null,
         );
 
         return new AdminUserResource($user->fresh(['municipality:id,name', 'barangay:id,name']) ?? $user);

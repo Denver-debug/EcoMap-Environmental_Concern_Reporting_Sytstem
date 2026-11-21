@@ -2,8 +2,10 @@
 
 namespace App\Services\Challenges;
 
+use App\Enums\ChallengeEntrant;
 use App\Enums\ChallengeScope;
 use App\Enums\ChallengeStatus;
+use App\Enums\ChallengeType;
 use App\Models\Challenge;
 use App\Models\ChallengeRevision;
 use App\Models\User;
@@ -133,7 +135,7 @@ class ChallengeService
         $attributes = $challenge->only([
             'description', 'instructions', 'type', 'scope', 'municipality_id', 'starts_at', 'ends_at',
             'requires_enrollment', 'metric', 'target_value', 'scoring_method', 'reward_points', 'reward_badge_id',
-            'max_rewarded_participants', 'per_user_daily_cap',
+            'max_rewarded_participants', 'per_user_daily_cap', 'entrant_type', 'entry_limit',
         ]);
         $attributes['title'] = mb_substr('Copy of '.$challenge->title, 0, 160);
 
@@ -153,6 +155,16 @@ class ChallengeService
     {
         if (($attributes['scope'] ?? null) === ChallengeScope::Platform->value || ($attributes['scope'] ?? null) === ChallengeScope::Platform) {
             $attributes['municipality_id'] = null;
+        }
+
+        // Who enters and how often applies to photo contests only.
+        if (array_key_exists('type', $attributes)) {
+            $type = $attributes['type'] instanceof ChallengeType ? $attributes['type'] : ChallengeType::tryFrom((string) $attributes['type']);
+
+            if ($type !== ChallengeType::PhotoContest) {
+                $attributes['entrant_type'] = ChallengeEntrant::Individual->value;
+                $attributes['entry_limit'] = null;
+            }
         }
 
         return $attributes;

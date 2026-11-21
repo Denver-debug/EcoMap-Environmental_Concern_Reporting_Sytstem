@@ -269,7 +269,7 @@ endpoints:
       groupDescription: |-
 
         Sign-in providers linked to the account. Linking happens through the
-        browser (/oauth/google/redirect?intent=link); removing is an API call.
+        browser (Firebase popup, then POST /auth/google with intent=link); removing is an API call.
       subgroup: ''
       subgroupDescription: ''
       title: |-
@@ -736,7 +736,7 @@ endpoints:
         name: appearance
         description: ''
         required: false
-        example: system
+        example: light
         type: string
         enumValues:
           - light
@@ -746,7 +746,60 @@ endpoints:
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      appearance: system
+      appearance: light
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/v1/profile/tours
+    metadata:
+      custom: []
+      groupName: Profile
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Remember that the first-visit walkthrough of an area was finished or
+        skipped, so it is not offered again on any device. Repeats are harmless.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      tour:
+        custom: []
+        name: tour
+        description: ''
+        required: true
+        example: district
+        type: string
+        enumValues:
+          - community
+          - menro
+          - admin
+          - district
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      tour: district
     fileParameters: []
     responses: []
     responseFields: []

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ArrowRight, TriangleAlert } from 'lucide-react'
+import { ArrowRight, MapPin, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { LocationPicker } from '../../components/map/LocationPicker'
@@ -11,12 +11,12 @@ import { DemoBanner, FormError, Notice, Skeleton } from '../../components/ui/fee
 import { Checkbox, SelectField, TextareaField, TextField } from '../../components/ui/inputs'
 import { PageHeader } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
+import { useCelebration } from '../../hooks/useCelebration'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useDraft } from '../../hooks/useDraft'
 import { useReverseGeocode } from '../../hooks/useReverseGeocode'
 import { useSettings } from '../../hooks/useSettings'
-import { useToast } from '../../hooks/useToast'
 import { api, toFormData } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 import { toPoint } from '../../lib/geo'
@@ -65,7 +65,7 @@ export function ReportFormPage() {
   const { user } = useAuth()
   // The API refuses reports until the email is verified.
   const unverified = user?.email_verified === false
-  const toast = useToast()
+  const { celebrate } = useCelebration()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { reports: rules } = useSettings()
@@ -131,7 +131,18 @@ export function ReportFormPage() {
       clearDraft()
       queryClient.invalidateQueries({ queryKey: ['reports'] })
       queryClient.invalidateQueries({ queryKey: ['map'] })
-      toast.success(`Report ${response.data.reference} submitted. MENRO will review it.`)
+      celebrate({
+        tone: 'water',
+        icon: MapPin,
+        eyebrow: response.data.reference,
+        title: 'Report sent!',
+        message: `Thank you for looking out for ${municipalityName ?? 'your community'}. ${officeName ?? 'MENRO'} will review it, and you will be notified at every step.`,
+        points: 0,
+        detail: config.data?.verification_points > 0 && (
+          <p className="text-sm font-semibold text-brand-700">+{config.data.verification_points} EcoPoints once MENRO verifies it.</p>
+        ),
+        actions: [{ label: 'Track my report' }],
+      })
       navigate(`/app/reports/${response.data.id}`, { replace: true })
     },
   })

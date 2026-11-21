@@ -1,8 +1,10 @@
 import clsx from 'clsx'
-import { Camera, X } from 'lucide-react'
+import { Camera, Play, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
+import { isVideoFile } from '../../lib/media'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp'
+const VIDEO_ACCEPT = 'video/mp4,video/quicktime'
 const MAX_EDGE = 1600
 
 /**
@@ -32,10 +34,16 @@ async function prepareImage(file) {
   }
 }
 
-export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label = 'Photos', hint, error, required }) {
+/**
+ * Photo picker with previews. `allowVideo` also takes one MP4 or MOV video
+ * of up to `maxVideoMegabytes`; videos are uploaded as they are (the
+ * server removes their location metadata).
+ */
+export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label = 'Photos', hint, error, required, allowVideo = false, maxVideoMegabytes = 30 }) {
   const id = useId()
   const [busy, setBusy] = useState(false)
-  const previews = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file) })), [files])
+  const [notice, setNotice] = useState(null)
+  const previews = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file), video: isVideoFile(file) })), [files])
 
   useEffect(() => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)), [previews])
 
@@ -44,11 +52,33 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
     event.target.value = ''
     if (!selected.length) return
 
+    setNotice(null)
+    let hasVideo = files.some(isVideoFile)
+    const accepted = []
+
+    for (const file of selected.slice(0, Math.max(0, max - files.length))) {
+      if (!isVideoFile(file)) {
+        accepted.push(file)
+      } else if (!allowVideo) {
+        setNotice('Add photos only here.')
+      } else if (hasVideo) {
+        setNotice('Add one video at most.')
+      } else if (file.size > maxVideoMegabytes * 1024 * 1024) {
+        setNotice(`Videos must be ${maxVideoMegabytes} MB or smaller. Trim it on your phone and try again.`)
+      } else {
+        hasVideo = true
+        accepted.push(file)
+      }
+    }
+
     setBusy(true)
-    const prepared = await Promise.all(selected.slice(0, Math.max(0, max - files.length)).map(prepareImage))
+    const prepared = await Promise.all(accepted.map((file) => (isVideoFile(file) ? file : prepareImage(file))))
     setBusy(false)
     onChange([...files, ...prepared].slice(0, max))
   }
+
+  const message = error ?? notice
+  const what = allowVideo ? 'photo or video' : 'photo'
 
   return (
     <div className="min-w-0 space-y-2">
@@ -70,12 +100,21 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {previews.map((preview, index) => (
           <figure key={preview.url} className="relative aspect-square overflow-hidden rounded-lg bg-canvas ring-1 ring-line">
-            <img src={preview.url} alt={`Selected photo ${index + 1}`} className="size-full object-cover" />
+            {preview.video ? (
+              <>
+                <video src={preview.url} muted playsInline preload="metadata" aria-label={`Selected video ${index + 1}`} className="size-full object-cover" />
+                <span aria-hidden="true" className="absolute bottom-1 left-1 inline-flex size-7 items-center justify-center rounded-full bg-nav-deep/75 text-white">
+                  <Play className="size-3.5 fill-current" />
+                </span>
+              </>
+            ) : (
+              <img src={preview.url} alt={`Selected photo ${index + 1}`} className="size-full object-cover" />
+            )}
             <button
               type="button"
               onClick={() => onChange(files.filter((_, position) => position !== index))}
               className="absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-full bg-nav-deep/75 text-white hover:bg-nav-deep"
-              aria-label={`Remove photo ${index + 1}`}
+              aria-label={`Remove ${preview.video ? 'video' : 'photo'} ${index + 1}`}
             >
               <X aria-hidden="true" className="size-4" />
             </button>
@@ -87,11 +126,11 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
             htmlFor={id}
             className={clsx(
               'flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-2 text-center text-xs font-semibold transition-colors',
-              error ? 'border-danger-600 text-danger-700' : 'border-line-strong text-brand-700 hover:border-brand-500 hover:bg-brand-50',
+              message ? 'border-danger-600 text-danger-700' : 'border-line-strong text-brand-700 hover:border-brand-500 hover:bg-brand-50',
             )}
           >
             <Camera aria-hidden="true" className="size-6" />
-            {busy ? 'Preparing…' : 'Add photo'}
+            {busy ? 'Preparing…' : `Add ${what}`}
           </label>
         )}
       </div>
@@ -99,20 +138,23 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
       <input
         id={id}
         type="file"
-        accept={ACCEPT}
-        multiple
+        accept={allowVideo ? `${ACCEPT},${VIDEO_ACCEPT}` : ACCEPT}
+        multiple={max > 1}
         onChange={handleSelect}
         className="sr-only"
-        aria-describedby={error ? `${id}-error` : `${id}-hint`}
+        aria-describedby={message ? `${id}-error` : `${id}-hint`}
       />
 
-      {error ? (
+      {message ? (
         <p id={`${id}-error`} className="text-xs font-medium text-danger-700">
-          {error}
+          {message}
         </p>
       ) : (
         <p id={`${id}-hint`} className="text-xs text-muted">
-          {hint ?? `JPG, PNG, or WebP. Up to ${max} ${max === 1 ? 'photo' : 'photos'}, ${maxMegabytes} MB each. Location data in photos is removed.`}
+          {hint ??
+            (allowVideo
+              ? `JPG, PNG, or WebP photos (${maxMegabytes} MB each) and one MP4 or MOV video (${maxVideoMegabytes} MB). Location data is removed.`
+              : `JPG, PNG, or WebP. Up to ${max} ${max === 1 ? 'photo' : 'photos'}, ${maxMegabytes} MB each. Location data in photos is removed.`)}
         </p>
       )}
     </div>

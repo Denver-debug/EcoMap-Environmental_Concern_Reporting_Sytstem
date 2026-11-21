@@ -8,6 +8,7 @@ import { Card } from '../../components/ui/Card'
 import { DemoBanner, ErrorState, Notice, PageLoader } from '../../components/ui/feedback'
 import { ConfirmDialog } from '../../components/ui/Modal'
 import { useAuth } from '../../hooks/useAuth'
+import { useCelebration } from '../../hooks/useCelebration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
@@ -96,6 +97,7 @@ export function EventDetailPage() {
   const { user } = useAuth()
   const { features } = useSettings()
   const toast = useToast()
+  const { celebrate } = useCelebration()
   const queryClient = useQueryClient()
   const [confirmWithdraw, setConfirmWithdraw] = useState(false)
   // The API refuses registering until the email is verified.
@@ -112,7 +114,16 @@ export function EventDetailPage() {
   const register = useMutation({
     mutationFn: () => api.post(`/events/${id}/registration`),
     onSuccess: () => {
-      toast.success('You are registered. Your check-in ticket is ready.')
+      celebrate({
+        tone: 'success',
+        icon: Ticket,
+        eyebrow: event.data?.title,
+        title: "You're going!",
+        message: 'Your check-in ticket is ready on this page. Show it at the event so MENRO staff can scan it.',
+        points: 0,
+        detail: features.gamification && event.data?.points > 0 && <p className="text-sm font-semibold text-brand-700">+{formatNumber(event.data.points)} EcoPoints when you are checked in.</p>,
+        actions: [{ label: 'See my ticket' }],
+      })
       refresh()
     },
     onError: (error) => toast.error(error.field?.('event') ?? error.message),

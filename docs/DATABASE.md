@@ -179,13 +179,27 @@ Reversible (`php artisan migrate:rollback`).
 
 Reversible (`php artisan migrate:rollback`).
 
+## Migrations added for the gallery, barangay accounts, and photo contests
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_21_100000_add_barangay_to_role_assignments_table` | Nullable `role_assignments.barangay_id`, virtual `barangay_scope`, and a unique key over user, role, and all three scopes (replacing `role_assignments_unique_scope`) | None needed |
+| `2026_11_21_110000_create_gallery_tables` | New `gallery_posts`, `gallery_media`, `gallery_post_cheers`; nullable `eco_point_transactions.gallery_post_id` | None needed. The clean-up badges are added by `BadgeSeeder` |
+| `2026_11_21_120000_add_contests_to_challenges_tables` | `challenges.entrant_type` (default `individual`) and `entry_limit`; new `challenge_winners`; `challenge_progress_events.environmental_concern_id` becomes nullable, with nullable `gallery_post_id` and `eco_event_id` and their unique keys | None needed; existing challenges keep individual entrants and existing progress keeps its report |
+
+Reversible (`php artisan migrate:rollback`). `barangay_scope` is virtual rather than stored because SQLite cannot add a stored generated column.
+
+- **gallery_posts:** `kind` (clean_up, contest_entry), `author_type` (resident, barangay, menro), `status` (pending, approved, rejected, removed), review fields, `featured_at`, `contest_rank`; composite foreign key `(barangay_id, municipality_id)` like reports.
+- **gallery_media:** one photo or video per row, `role` before, after, or photo; private disk paths are never exposed.
+- **challenge_winners:** podium places: a winning entry (with its author, and its barangay in barangay contests) or a leading barangay of a barangay challenge. Unique per challenge and post, and per challenge and barangay.
+
 ## Delete behaviour
 
 - **Restrict:**
   - Municipalities, offices, and barangays are deactivated, never deleted (`restrictOnDelete`), so historical reports keep their references.
   - Reporters, ledger users, responders, and resolvers use `restrictOnDelete` as well; accounts are suspended rather than deleted.
-- **Cascade:** child records of a report (history, assignments, responses, resolutions, evidence, follow-ups), of a challenge (filters, participations, events, revisions), and of an eco event (registrations) cascade, because they have no meaning without their parent.
-- **Set null:** optional actor references (`changed_by_id`, `assigned_by_id`, `created_by_id`) use `nullOnDelete`.
+- **Cascade:** child records of a report (history, assignments, responses, resolutions, evidence, follow-ups), of a challenge (filters, participations, events, revisions, winners), of an eco event (registrations), and of a gallery post (media, cheers) cascade, because they have no meaning without their parent.
+- **Set null:** optional actor references (`changed_by_id`, `assigned_by_id`, `created_by_id`) use `nullOnDelete`, as do the ledger's and progress events' references to a deleted gallery post, so credited points and counted progress stay.
 
 ## Normalization and justified denormalization
 
@@ -208,7 +222,7 @@ EcoPoints balances are **not** stored; they are always `SUM(points)` over the le
 
 ## Demonstration data
 
-`DemoSeeder` flags every record it creates with `is_demo`: users, reports, challenges, eco events (a finished mangrove planting with attendance, two upcoming events with registrations, and a draft), and the fictional *Demo Town* municipality. Reference data carries no flag:
+`DemoSeeder` flags every record it creates with `is_demo`: users (including three barangay accounts), reports, challenges (including clean-up and attendance missions, an open photo contest, and a finished barangay contest with its winners), gallery posts with generated placeholder photos labelled as samples, eco events (a finished mangrove planting with attendance, two upcoming events with registrations, and a draft), and the fictional *Demo Town* municipality. Reference data carries no flag:
 - Oriental Mindoro, its 2nd District, and Gloria's barangays (PSGC names).
 - The other district municipalities, marked as not onboarded.
 - Categories, badges, and point rules.

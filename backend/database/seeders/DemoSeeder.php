@@ -23,8 +23,10 @@ use App\Models\Province;
 use App\Models\User;
 use App\Services\Challenges\ChallengeLifecycleService;
 use App\Services\Challenges\ChallengeService;
+use App\Services\Challenges\ContestService;
 use App\Services\ConcernWorkflowService;
 use App\Services\EcoEventService;
+use App\Services\GalleryService;
 use App\Services\PointLedger;
 use Carbon\CarbonImmutable;
 use GdImage;
@@ -188,6 +190,17 @@ class DemoSeeder extends Seeder
             return $user;
         })->all();
 
+        // Barangay accounts: each speaks for its barangay in contests and clean-ups.
+        $officials = collect([['Rodel Aquino', 'Maligaya'], ['Teresa Lim', 'Malamig'], ['Nestor Pascual', 'Agos']])
+            ->mapWithKeys(function (array $person) use ($gloria, $barangays) {
+                $barangay = $barangays->get($person[1]);
+                $official = $this->user($person[0], 'brgy.'.str($person[1])->lower()->replace(' ', '-').'@ecomap.test', $gloria, $barangay);
+                $official->assignRole(RoleSlug::Community);
+                $official->assignRole(RoleSlug::BarangayOfficial, barangay: $barangay);
+
+                return [$person[1] => $official];
+            });
+
         [$demoTown, $demoOffice] = $this->demoTenant();
         $dana = $this->user('Dana Cruz', 'demo.admin@ecomap.test', $demoTown);
         $dana->assignRole(RoleSlug::MenroAdmin, $demoOffice);
@@ -302,6 +315,8 @@ class DemoSeeder extends Seeder
         $lifecycle->syncDue();
 
         $this->ecoEvents($events, $ledger, $gloria, $barangays, $maria, $joel, [$ana, ...$residents]);
+
+        $this->gallery($challenges, $lifecycle, $gloria, $maria, $joel, $ana, $residents, $officials);
 
         $this->cleanup();
 
@@ -687,10 +702,100 @@ class DemoSeeder extends Seeder
     }
 
     /**
+     * The gallery for MENRO Gloria: approved, featured, and waiting
+     * clean-ups (Ana's with before and after photos), a MENRO update, a
+     * barangay clean-up, missions that count clean-ups and event check-ins
+     * instead of reports, an open photo contest, and a finished barangay
+     * contest with its winners announced.
+     *
+     * @param  list<User>  $residents
+     * @param  \Illuminate\Support\Collection<string, User>  $officials  keyed by barangay name
+     */
+    private function gallery(ChallengeService $challenges, ChallengeLifecycleService $lifecycle, Municipality $gloria, User $maria, User $joel, User $ana, array $residents, $officials): void
+    {
+        $gallery = app(GalleryService::class);
+        $photo = fn (string $subject, string $variant = 'after') => $this->samplePhoto($subject, $variant, 'SAMPLE GALLERY PHOTO - DEMONSTRATION DATA - NOT A REAL PHOTO');
+        $post = fn (User $author, array $attributes, string $subject, bool $before = false) => $gallery->create(
+            $author,
+            [
+                'kind' => 'clean_up', 'author_type' => 'resident', 'municipality_id' => $gloria->id, 'barangay_id' => $author->barangay_id,
+                'challenge_id' => null, 'caption' => null, 'location_name' => null, ...$attributes,
+            ],
+            [$photo($subject)],
+            $before ? $photo($subject, 'before') : null,
+            isDemo: true,
+        );
+        $mission = fn (array $attributes) => tap($challenges->create([
+            'scope' => 'municipality', 'municipality_id' => $gloria->id, 'requires_enrollment' => false, 'scoring_method' => 'goal_completion', ...$attributes,
+        ], [], [], $maria, true), fn (Challenge $challenge) => $lifecycle->apply($challenge, 'publish', $maria));
+
+        // Missions that count something other than reports (created first so approvals count).
+        $mission([
+            'title' => 'Clean-Up Month', 'description' => 'Clean a spot in your barangay and share it in the gallery. Two clean-ups that MENRO approves complete the mission.',
+            'instructions' => 'Post a clean-up with an after photo, and a before photo if you have one.', 'type' => 'time_bound_mission',
+            'starts_at' => $this->now->subDays(3), 'ends_at' => $this->now->addDays(27), 'metric' => 'approved_cleanups', 'target_value' => 2, 'reward_points' => 40,
+        ]);
+        $mission([
+            'title' => 'Bayanihan Regular', 'description' => 'Join two MENRO eco events. Attendance counts when MENRO staff scan your ticket.',
+            'instructions' => 'Register for upcoming clean-ups and tree planting, then show your ticket at the event.', 'type' => 'community_participation',
+            'starts_at' => $this->now->subDays(2), 'ends_at' => $this->now->addDays(45), 'metric' => 'events_attended', 'target_value' => 2, 'reward_points' => 30,
+        ]);
+
+        $canal = $post($ana, ['title' => 'Cleared the drainage canal near the chapel', 'caption' => 'Our street spent Saturday morning clearing plastic from the canal. Eight sacks, sorted for recycling.', 'location_name' => 'Drainage canal beside the chapel'], 'clean-up', before: true);
+        $gallery->review($canal, 'approve', $maria);
+        $gallery->review($canal, 'feature', $maria);
+
+        foreach ([[0, 'Picked up litter along the river trail'], [1, 'Weeded and swept the plaza garden'], [2, 'Cleared bottles from the shoreline']] as [$index, $title]) {
+            $gallery->review($post($residents[$index], ['title' => $title], 'clean-up'), 'approve', $maria);
+        }
+        $post($residents[3], ['title' => 'Collected plastic from the school grounds', 'caption' => 'Waiting for MENRO review.'], 'clean-up');
+
+        $post($joel, ['author_type' => 'menro', 'title' => 'MENRO crew cleared the illegal dumpsite on the coastal road', 'caption' => 'Reported by residents last week; the site is now fenced and signposted.', 'location_name' => 'Coastal road, km 3'], 'illegal-dumping', before: true);
+
+        $maligaya = $officials->get('Maligaya');
+        $gallery->review($post($maligaya, ['author_type' => 'barangay', 'barangay_id' => $maligaya->barangay_id, 'title' => 'Barangay clean-up day along the main road'], 'clean-up'), 'approve', $maria);
+
+        // An open photo contest for residents.
+        $street = $mission([
+            'title' => 'Cleanest Street Photo Contest', 'description' => 'Show us the cleanest street in Gloria. MENRO picks three winners when the contest ends.',
+            'instructions' => 'Submit one photo of a street you keep clean. Photos only; no people in the frame, please.', 'type' => 'photo_contest',
+            'starts_at' => $this->now->subDays(5), 'ends_at' => $this->now->addDays(16), 'metric' => 'contest_entries', 'scoring_method' => 'judged',
+            'target_value' => 1, 'reward_points' => 75, 'max_rewarded_participants' => 3, 'entry_limit' => 1,
+        ]);
+
+        foreach ([[4, 'Rizal Street at sunrise'], [5, 'Our lane after the morning sweep'], [6, 'Flower-lined path to the market']] as [$index, $title]) {
+            $entry = $post($residents[$index], ['kind' => 'contest_entry', 'challenge_id' => $street->id, 'title' => $title], 'street');
+            $gallery->review($entry, 'approve', $maria);
+
+            foreach (array_slice([$ana, ...$residents], 0, 2 + $index % 3) as $fan) {
+                if ($fan->id !== $entry->user_id) {
+                    $gallery->cheer($entry, $fan, true);
+                }
+            }
+        }
+
+        // A barangay contest that has ended, with its winners announced.
+        $grounds = $mission([
+            'title' => 'Cleanest Barangay Grounds', 'description' => 'Barangays show their cleanest public grounds. Barangay accounts submit one photo each.',
+            'instructions' => 'Barangay officials: submit one photo of your barangay hall or plaza grounds.', 'type' => 'photo_contest',
+            'starts_at' => $this->now->subDays(30), 'ends_at' => $this->now->addDays(1), 'metric' => 'contest_entries', 'scoring_method' => 'judged',
+            'target_value' => 1, 'reward_points' => 50, 'max_rewarded_participants' => 3, 'entry_limit' => 1, 'entrant_type' => 'barangay',
+        ]);
+        $entries = $officials->map(function (User $official, string $name) use ($post, $gallery, $grounds, $maria) {
+            $entry = $post($official, ['kind' => 'contest_entry', 'author_type' => 'barangay', 'challenge_id' => $grounds->id, 'title' => "Barangay {$name} plaza grounds"], 'plaza');
+            $gallery->review($entry, 'approve', $maria);
+
+            return $entry->id;
+        });
+        $lifecycle->apply($grounds, 'complete', $maria);
+        app(ContestService::class)->announceWinners($grounds, array_values([$entries['Malamig'], $entries['Maligaya'], $entries['Agos']]), $maria);
+    }
+
+    /**
      * Generated placeholder image labelled as sample evidence. Not a
      * photograph of a real site.
      */
-    private function samplePhoto(string $categorySlug, string $variant): UploadedFile
+    private function samplePhoto(string $categorySlug, string $variant, string $label = 'SAMPLE EVIDENCE - DEMONSTRATION DATA - NOT A REAL PHOTO'): UploadedFile
     {
         $image = imagecreatetruecolor(960, 640);
 
@@ -715,7 +820,7 @@ class DemoSeeder extends Seeder
         $banner = (int) imagecolorallocate($image, 16, 61, 48);
         $white = (int) imagecolorallocate($image, 255, 255, 255);
         imagefilledrectangle($image, 0, 560, 960, 640, $banner);
-        imagestring($image, 5, 70, 572, 'SAMPLE EVIDENCE - DEMONSTRATION DATA - NOT A REAL PHOTO', $white);
+        imagestring($image, 5, 70, 572, $label, $white);
         imagestring($image, 4, 70, 600, strtoupper(str_replace('-', ' ', $categorySlug)).' / '.strtoupper($variant), $white);
 
         $path = tempnam(sys_get_temp_dir(), 'ecomap-demo-');

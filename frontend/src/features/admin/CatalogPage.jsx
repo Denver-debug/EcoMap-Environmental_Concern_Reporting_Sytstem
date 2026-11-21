@@ -25,6 +25,8 @@ const CRITERIA = [
   { value: 'points_earned', label: 'EcoPoints earned' },
   { value: 'challenges_completed', label: 'Challenges completed' },
   { value: 'events_attended', label: 'Eco events attended' },
+  { value: 'cleanups_approved', label: 'Clean-up posts approved by MENRO' },
+  { value: 'contest_wins', label: 'Photo contest wins' },
   { value: 'manual', label: 'Challenge reward only' },
 ]
 

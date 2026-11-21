@@ -186,17 +186,33 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/gamification/summary` | Balance, verified, resolved, challenge, and event-attendance counts, badges with progress and `earned_at`, and the five latest ledger entries |
+| GET | `/gamification/summary` | Balance, eco `level` (name, progress to the next), verified, resolved, challenge, event-attendance, approved clean-up, and contest-win counts, badges with progress and `earned_at`, and the five latest ledger entries |
 | GET | `/gamification/transactions` | Paginated ledger history |
 | GET | `/badges` | Active badges |
-| GET | `/leaderboard` | Query: `type` (`individual` or `barangay`), `period` (`week`, `month`, `year`, `all`), `municipality_id`, `page`, `per_page` (default 10, max 50). Ranks cover the whole period; `meta` pages them. `data.me` is the viewer's own rank on every page. Individual entries use public display names only |
+| GET | `/leaderboard` | Query: `type` (`individual` or `barangay`), `period` (`week`, `month`, `year`, `all`), `municipality_id`, `page`, `per_page` (default 10, max 50). Ranks cover the whole period; `meta` pages them. `data.me` is the viewer's own rank on every page. Individual entries use public display names only. Barangay entries carry the eco `score` and its parts: `verified_reports`, `clean_ups`, `event_check_ins`, `contributors` |
+| GET | `/barangays` | Every active barangay of a municipality ranked by eco score. Query: `municipality_id` (default the user's), `period` (`week`, `month` (default), `year`, `all`). Rows add `trophies`, `wins`, `is_mine`, and `represented` |
+| GET | `/barangays/{id}` | A barangay's page: `standing` (`month`, `all`), `trophies`, `officials` (public names), `residents` count, six `recent_posts`, open `challenges` it can take part in. 404 for inactive barangays |
+
+## Gallery
+
+Photos and videos of cleaned places, and photo contest entries. Resident and barangay posts are `pending` until a MENRO administrator approves them; MENRO posts are published directly. Turned off for residents by `features.gallery` (404).
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/gallery` | Published posts of a municipality (default the user's). Query: `view` (`all`, `featured`, `winners`, `mine`: the user's own posts in every state), `kind` (`clean_up`, `contest_entry`), `barangay_id`, `challenge_id` (a contest's entries, wherever their entrants live), `sort` (`latest`, `popular`), `per_page` (max 48) |
+| POST | `/gallery` | Multipart, verified email required, 12 per hour. `kind`; `author_type` (`resident` (default), `barangay` with a represented `barangay_id`, `menro` with a `municipality_id` the person works in); `barangay_id`; `challenge_id` (contest entries); `title`; `caption`; `location_name`; `media[]` (1 to 4 files: JPG, PNG, WebP up to 5 MB, and at most one MP4 or MOV video up to `ecomap.gallery.max_video_kilobytes`; contests take photos only); `before_photo` (clean-ups); `video_poster` (a still for the video) |
+| GET | `/gallery/{id}` | One post: author (public name, level, recent badges), media URLs, `cheers_count`, `cheered`, contest place, and `permissions`. 404 unless published, the viewer's own, or the viewer works in its municipality |
+| DELETE | `/gallery/{id}` | The author deletes their post and its files. Winning contest entries cannot be deleted (403). Credited EcoPoints stay |
+| POST | `/gallery/{id}/cheer` | Cheer a published post (not your own). Returns `cheers_count` and `cheered` |
+| DELETE | `/gallery/{id}/cheer` | Take the cheer back |
+| GET | `/gallery-media/{id}` | Stream a photo or video after the post's visibility check (404 otherwise). `?size=thumb` returns the preview or video still. Videos honour `Range` (206) |
 
 ## Challenges (community)
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/challenges` | Published challenges open to the user's municipality (platform challenges plus local ones). Query: `filter` (`active`, `upcoming`, `completed`, `mine`, `all`), `type` |
-| GET | `/challenges/{id}` | Detail with `my_participation`, `leaderboard`, `barangay_standings`, and `my_contributions` (404 for drafts or other municipalities) |
+| GET | `/challenges/{id}` | Detail with `my_participation`, `leaderboard`, `barangay_standings`, `winners`, and `my_contributions` (each with `kind`: `report`, `clean_up`, or `event`). Photo contests add `entries_count`, `my_entries`, and `entry` (`open`, `message`, `as`, `barangay`, `remaining`). 404 for drafts or other municipalities |
 | POST | `/challenges/{id}/participation` | Enroll (scheduled or active challenges only) |
 | DELETE | `/challenges/{id}/participation` | Leave, allowed only before any progress |
 
@@ -214,6 +230,8 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 | POST | `/manage/challenges/{id}/duplicate` | Copy into a new draft |
 | GET | `/manage/challenges/{id}/participants` | Paginated participants with progress, rank, and reward time |
 | GET | `/manage/challenges/{id}/revisions` | Paginated revision history (newest first, `per_page` default 10), including the completion snapshot |
+| GET | `/manage/challenges/{id}/entries` | A photo contest's approved entries for judging, most cheered first |
+| POST | `/manage/challenges/{id}/winners` | Body: `winners[]`, approved entry ids in finishing order (1 to `max_rewarded_participants`, at most 10). Only after the contest ended, once, one place per person (per barangay in barangay contests), never by someone who entered. Rewards and notifies the winners and notifies the other entrants |
 | GET | `/manage/challenges/{id}/rewards` | Points and badges issued, paged independently with `points_page` and `badges_page` (`per_page` default 10); `meta.points` and `meta.badges` carry each list's pagination, and `data.points_total` sums every reward |
 
 `POST /manage/challenges` fields:
@@ -222,6 +240,17 @@ System administrators manage all scopes. MENRO administrators manage municipalit
 - **Schedule:** `starts_at`, `ends_at`.
 - **Rules:** `requires_enrollment`, `metric`, `target_value`, `scoring_method`.
 - **Rewards and limits:** `reward_points`, `reward_badge_id`, `max_rewarded_participants`, `per_user_daily_cap`.
+- **Photo contests:** `type` `photo_contest` requires `metric` `contest_entries` and `scoring_method` `judged` (and only contests use them); `entrant_type` (`individual`, `barangay`); `entry_limit` (1 to 10); `max_rewarded_participants` is the number of winners (default 3, at most 10).
+- **Metrics:** `verified_reports`, `verified_reports_with_evidence`, `resolved_reports`, `distinct_categories`, `approved_cleanups`, `events_attended`, `contest_entries`. `category_ids` apply to report metrics only.
+
+## Gallery review
+
+MENRO administrators and staff see their municipalities' posts; administrators decide (system administrators: every municipality).
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/manage/gallery` | Query: `status` (`pending` (default, oldest first), `approved`, `rejected`, `removed`), `kind`, `municipality_id`, `challenge_id`, `search` |
+| POST | `/manage/gallery/{id}/review` | Body: `action` (`approve`, `reject`, `remove`, `feature`, `unfeature`), `note` (required to reject or remove; the author reads it). Approving a clean-up pays the `cleanup_approved` rule (up to three a day per person) and counts toward clean-up missions; nobody reviews their own post. Returns `meta.points_awarded`. 404 for other municipalities, 403 for staff |
 
 ## Eco events (community)
 
@@ -276,12 +305,12 @@ Every in-app notification is also pushed to the user's registered devices as `{ 
 | POST / DELETE | `/admin/municipalities/{id}/boundary` | System admin | Import (`geojson` text or `file`, `source`, `verified`) or remove a boundary |
 | GET / POST | `/admin/municipalities/{id}/barangays` | System admin, or that municipality's MENRO admin | List, or bulk add (`names[]`; existing names are skipped) |
 | PUT | `/admin/barangays/{id}` | Same | Edit name, PSGC code, centroid, active flag, boundary |
-| GET / POST | `/admin/users` | System admin (all); MENRO admin (own office staff) | List or create accounts with an initial role. MENRO administrators may only create MENRO Staff for their own office. New accounts have no password: the person gets an invitation email (`password` is refused) |
+| GET / POST | `/admin/users` | System admin (all); MENRO admin (own office staff and own municipality's barangay officials) | List or create accounts with an initial role. MENRO administrators may only create MENRO Staff for their own office and Barangay Officials (`role` `barangay_official` with `municipality_id` and the represented `barangay_id`) for their municipality. New accounts have no password: the person gets an invitation email (`password` is refused) |
 | GET / PUT | `/admin/users/{id}` | Same | Edit details and status. Self-suspension is refused. Suspending signs the account out everywhere. A new email address must confirm, and the old one is told. `password` is refused |
 | POST | `/admin/users/{id}/invitation` | Same | Resend the invitation while it is pending |
 | POST | `/admin/users/{id}/password-reset` | Same | Email the person a reset code |
 | POST | `/admin/users/{id}/two-factor/reset` | Same | Turn off two-factor for someone who lost their phone; signs them out everywhere. Not for your own account |
-| POST / DELETE | `/admin/users/{id}/roles[/{assignment}]` | Same | Grant or revoke roles under the escalation rules in [ARCHITECTURE.md](ARCHITECTURE.md) |
+| POST / DELETE | `/admin/users/{id}/roles[/{assignment}]` | Same | Grant or revoke roles under the escalation rules in [ARCHITECTURE.md](ARCHITECTURE.md). Granting `barangay_official` needs `barangay_id`, a barangay of the person's own municipality |
 | GET / POST / PUT | `/admin/categories[/{id}]` | System admin | Concern categories |
 | GET / POST / PUT | `/admin/badges[/{id}]` | System admin (MENRO admins can list) | Badges |
 | GET / PUT | `/admin/point-rules` | System admin (platform); MENRO admin (own municipality) | Rules per event with effective values; upsert by `municipality_id` and `event` |

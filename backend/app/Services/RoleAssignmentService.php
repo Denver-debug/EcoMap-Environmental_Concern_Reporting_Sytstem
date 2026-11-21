@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\RoleSlug;
+use App\Models\Barangay;
 use App\Models\District;
 use App\Models\MenroOffice;
 use App\Models\Role;
@@ -14,26 +15,31 @@ use Illuminate\Validation\ValidationException;
 /**
  * Grants and revokes roles with privilege-escalation guards:
  *  - system administrators may grant any role
- *  - MENRO administrators may grant only MENRO Staff, only in their office
+ *  - MENRO administrators may grant only MENRO Staff in their office and
+ *    Barangay Official for barangays of their municipality
  *  - nobody else may grant roles
  */
 class RoleAssignmentService
 {
     public function __construct(private readonly ActivityLogger $activity) {}
 
-    public function canGrant(User $actor, RoleSlug $role, ?MenroOffice $office): bool
+    public function canGrant(User $actor, RoleSlug $role, ?MenroOffice $office, ?Barangay $barangay = null): bool
     {
         if ($actor->isSystemAdmin()) {
             return true;
         }
 
-        return $role === RoleSlug::MenroStaff
-            && $office !== null
-            && in_array($office->id, $actor->officeIdsFor(RoleSlug::MenroAdmin), true);
+        return match ($role) {
+            RoleSlug::MenroStaff => $office !== null && in_array($office->id, $actor->officeIdsFor(RoleSlug::MenroAdmin), true),
+            RoleSlug::BarangayOfficial => $barangay !== null && in_array($barangay->municipality_id, $actor->officeMunicipalityIdsFor(RoleSlug::MenroAdmin), true),
+            default => false,
+        };
     }
 
     /**
-     * Whether the actor may edit the target's account details and status.
+     * Whether the actor may edit the target's account details and status:
+     * MENRO administrators manage their office's staff and their
+     * municipality's barangay officials, never other administrators.
      */
     public function canManageUser(User $actor, User $target): bool
     {
@@ -47,11 +53,26 @@ class RoleAssignmentService
             return false;
         }
 
-        return array_intersect($target->officeIdsFor(RoleSlug::MenroStaff), $adminOffices) !== [];
+        if (array_intersect($target->officeIdsFor(RoleSlug::MenroStaff), $adminOffices) !== []) {
+            return true;
+        }
+
+        $represented = $target->representedBarangayIds();
+
+        return $represented !== [] && Barangay::query()
+            ->whereKey($represented)
+            ->whereIn('municipality_id', $actor->officeMunicipalityIdsFor(RoleSlug::MenroAdmin))
+            ->exists();
     }
 
-    public function grant(User $actor, User $target, RoleSlug $role, ?MenroOffice $office = null, ?District $district = null): RoleAssignment
-    {
+    public function grant(
+        User $actor,
+        User $target,
+        RoleSlug $role,
+        ?MenroOffice $office = null,
+        ?District $district = null,
+        ?Barangay $barangay = null,
+    ): RoleAssignment {
         if ($role->isOfficeRole() && $office === null) {
             throw ValidationException::withMessages(['menro_office_id' => 'Choose the MENRO office for this role.']);
         }
@@ -60,18 +81,30 @@ class RoleAssignmentService
             throw ValidationException::withMessages(['district_id' => 'Choose the district for this role.']);
         }
 
-        if (! $this->canGrant($actor, $role, $office)) {
+        if ($role === RoleSlug::BarangayOfficial) {
+            if ($barangay === null) {
+                throw ValidationException::withMessages(['barangay_id' => 'Choose the barangay this account represents.']);
+            }
+
+            // The account takes part in that municipality's challenges and events.
+            if ($target->municipality_id !== $barangay->municipality_id) {
+                throw ValidationException::withMessages(['barangay_id' => 'A barangay official must belong to the municipality of the barangay they represent.']);
+            }
+        }
+
+        if (! $this->canGrant($actor, $role, $office, $barangay)) {
             throw new AuthorizationException('You are not allowed to grant this role.');
         }
 
-        $assignment = $target->assignRole($role, $office, $district, $actor);
+        $assignment = $target->assignRole($role, $office, $district, $actor, $barangay);
 
         if ($assignment->wasRecentlyCreated) {
             $this->activity->log('role.granted', $target, [
                 'role' => $role->value,
                 'menro_office_id' => $office?->id,
                 'district_id' => $district?->id,
-            ], $actor, $office?->municipality_id);
+                'barangay_id' => $barangay?->id,
+            ], $actor, $office->municipality_id ?? $barangay?->municipality_id);
         }
 
         return $assignment;
@@ -79,10 +112,10 @@ class RoleAssignmentService
 
     public function revoke(User $actor, RoleAssignment $assignment): void
     {
-        $assignment->loadMissing(['role', 'office', 'user']);
+        $assignment->loadMissing(['role', 'office', 'barangay', 'user']);
         $role = $assignment->role->slug;
 
-        if (! $this->canGrant($actor, $role, $assignment->office)) {
+        if (! $this->canGrant($actor, $role, $assignment->office, $assignment->barangay)) {
             throw new AuthorizationException('You are not allowed to revoke this role.');
         }
 
@@ -105,6 +138,7 @@ class RoleAssignmentService
             'role' => $role->value,
             'menro_office_id' => $assignment->menro_office_id,
             'district_id' => $assignment->district_id,
-        ], $actor, $assignment->office?->municipality_id);
+            'barangay_id' => $assignment->barangay_id,
+        ], $actor, $assignment->office->municipality_id ?? $assignment->barangay?->municipality_id);
     }
 }

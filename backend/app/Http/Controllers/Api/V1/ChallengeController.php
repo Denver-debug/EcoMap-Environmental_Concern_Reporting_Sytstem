@@ -5,14 +5,19 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\ChallengeScope;
 use App\Enums\ChallengeStatus;
 use App\Enums\ChallengeType;
+use App\Enums\GalleryAuthorType;
+use App\Enums\GalleryPostStatus;
 use App\Enums\ScoringMethod;
 use App\Http\Resources\V1\ChallengeResource;
+use App\Models\Barangay;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
 use App\Models\ChallengeProgressEvent;
+use App\Models\GalleryPost;
 use App\Models\User;
 use App\Services\Challenges\ChallengeLifecycleService;
 use App\Services\Challenges\ChallengeRewardService;
+use App\Services\GalleryService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,7 +71,7 @@ class ChallengeController extends ApiController
         );
     }
 
-    public function show(Request $request, Challenge $challenge, ChallengeLifecycleService $lifecycle, ChallengeRewardService $rewards): JsonResponse
+    public function show(Request $request, Challenge $challenge, ChallengeLifecycleService $lifecycle, ChallengeRewardService $rewards, GalleryService $gallery): JsonResponse
     {
         $lifecycle->syncDue();
         $challenge->refresh();
@@ -75,7 +80,7 @@ class ChallengeController extends ApiController
         $user = $request->user();
         abort_unless($this->isAble('participate', $challenge), 404);
 
-        $challenge->load(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'participations' => fn ($participation) => $participation->where('user_id', $user->id)])
+        $challenge->load(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'participations' => fn ($participation) => $participation->where('user_id', $user->id), ...ChallengeResource::WINNER_RELATIONS])
             ->loadCount('participations');
 
         $leaders = $challenge->participations()
@@ -94,26 +99,81 @@ class ChallengeController extends ApiController
                 'completed' => $participation->completed_at !== null,
             ]);
 
+        // What counted: a report, an approved clean-up post, or an event check-in.
         $myEvents = ChallengeProgressEvent::query()
             ->where('challenge_id', $challenge->id)
             ->where('user_id', $user->id)
-            ->with('concern:id,reference')
+            ->with(['concern:id,reference', 'post:id,title', 'event:id,title'])
             ->orderByDesc('occurred_at')
             ->get()
             ->map(fn (ChallengeProgressEvent $event) => [
+                'kind' => match (true) {
+                    $event->gallery_post_id !== null => 'clean_up',
+                    $event->eco_event_id !== null => 'event',
+                    default => 'report',
+                },
                 'concern_id' => $event->environmental_concern_id,
-                'reference' => $event->concern->reference,
+                'reference' => $event->concern?->reference,
+                'gallery_post_id' => $event->gallery_post_id,
+                'eco_event_id' => $event->eco_event_id,
+                'label' => $event->concern?->reference ?? $event->post?->title ?? $event->event?->title ?? 'Removed record',
                 'occurred_at' => $event->occurred_at->toIso8601String(),
             ]);
 
         return response()->json(['data' => [
             ...(new ChallengeResource($challenge))->resolve($request),
-            'leaderboard' => $leaders,
+            'leaderboard' => $challenge->isContest() ? [] : $leaders,
             'barangay_standings' => $challenge->scoring_method === ScoringMethod::RankedBarangay || $challenge->type === ChallengeType::BarangayEco
                 ? $rewards->barangayStandings($challenge)
                 : [],
             'my_contributions' => $myEvents,
+            ...($challenge->isContest() ? $this->contestDetails($challenge, $user, $gallery) : []),
         ]]);
+    }
+
+    /**
+     * How many entries the contest has, the viewer's own entries, and
+     * whether (and as whom) they can enter now.
+     *
+     * @return array<string, mixed>
+     */
+    private function contestDetails(Challenge $challenge, User $user, GalleryService $gallery): array
+    {
+        // Barangay contests: the first barangay of the contest's municipality the viewer represents.
+        $representing = $challenge->isBarangayContest()
+            ? Barangay::query()->whereKey($user->representedBarangayIds())
+                ->when($challenge->municipality_id !== null, fn (Builder $local) => $local->where('municipality_id', $challenge->municipality_id))
+                ->orderBy('name')
+                ->first(['id', 'name', 'municipality_id'])
+            : null;
+
+        $as = $challenge->isBarangayContest() ? GalleryAuthorType::Barangay : GalleryAuthorType::Resident;
+        $municipalityId = $representing->municipality_id ?? $user->municipality_id;
+        $barangayId = $representing->id ?? $user->barangay_id;
+        $problem = $gallery->entryProblem($challenge, $user, $as, $municipalityId, $barangayId);
+
+        return [
+            'entries_count' => $challenge->entries()->where('status', GalleryPostStatus::Approved)->count(),
+            'my_entries' => $challenge->entries()
+                ->where('user_id', $user->id)
+                ->latest('created_at')
+                ->get(['id', 'title', 'status', 'contest_rank', 'review_note', 'created_at'])
+                ->map(fn (GalleryPost $post) => [
+                    'id' => $post->id,
+                    'title' => $post->title,
+                    'status' => ['value' => $post->status->value, 'label' => $post->status->label()],
+                    'contest_rank' => $post->contest_rank,
+                    'review_note' => $post->review_note,
+                    'created_at' => $post->created_at?->toIso8601String(),
+                ]),
+            'entry' => [
+                'open' => $problem === null,
+                'message' => $problem,
+                'as' => $as->value,
+                'barangay' => $representing ? ['id' => $representing->id, 'name' => $representing->name] : null,
+                'remaining' => max(0, $challenge->entryLimit() - $gallery->entriesUsed($challenge, $user, $barangayId)),
+            ],
+        ];
     }
 
     public function enroll(Request $request, Challenge $challenge): JsonResponse

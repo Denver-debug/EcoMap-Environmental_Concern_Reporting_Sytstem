@@ -9,6 +9,8 @@ enum BadgeCriteria: string
     case PointsEarned = 'points_earned';
     case ChallengesCompleted = 'challenges_completed';
     case EventsAttended = 'events_attended';
+    case CleanupsApproved = 'cleanups_approved';
+    case ContestWins = 'contest_wins';
     // Awarded only as a challenge reward, never automatically.
     case Manual = 'manual';
 
@@ -20,6 +22,8 @@ enum BadgeCriteria: string
             self::PointsEarned => 'EcoPoints earned',
             self::ChallengesCompleted => 'Challenges completed',
             self::EventsAttended => 'Eco events attended',
+            self::CleanupsApproved => 'Clean-up posts approved by MENRO',
+            self::ContestWins => 'Photo contest wins',
             self::Manual => 'Challenge reward only',
         };
     }

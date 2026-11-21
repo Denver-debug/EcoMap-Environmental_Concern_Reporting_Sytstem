@@ -34,6 +34,22 @@ class OfficeDirectory
     }
 
     /**
+     * Active accounts that represent any of the given barangays.
+     *
+     * @param  list<int>  $barangayIds
+     * @return Collection<int, User>
+     */
+    public function barangayOfficials(array $barangayIds): Collection
+    {
+        return User::query()
+            ->where('status', UserStatus::Active)
+            ->whereHas('roleAssignments', fn (Builder $assignment) => $assignment
+                ->whereIn('barangay_id', $barangayIds)
+                ->whereHas('role', fn (Builder $role) => $role->where('slug', RoleSlug::BarangayOfficial)))
+            ->get();
+    }
+
+    /**
      * @param  list<RoleSlug>  $roles
      * @return Builder<User>
      */

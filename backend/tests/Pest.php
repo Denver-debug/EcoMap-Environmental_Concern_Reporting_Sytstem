@@ -82,6 +82,29 @@ function spaHeaders(): array
 }
 
 /**
+ * One ISO base media box: 32-bit size, four-character type, payload.
+ */
+function isoBox(string $type, string $payload = ''): string
+{
+    return pack('N', 8 + strlen($payload)).$type.$payload;
+}
+
+/**
+ * A minimal MP4 that records where it was filmed, as phones do: Android
+ * in moov/udta (©xyz), iPhone in moov/meta, plus a track-level udta.
+ */
+function mp4WithLocation(string $location = '+12.9876+121.4567/'): string
+{
+    return isoBox('ftyp', 'isom'.pack('N', 512).'isomiso2mp41')
+        .isoBox('moov',
+            isoBox('mvhd', str_repeat("\1", 100))
+            .isoBox('udta', isoBox("\xA9xyz", pack('n', strlen($location)).pack('n', 0x15C7).$location))
+            .isoBox('meta', pack('N', 0).isoBox('keys', 'com.apple.quicktime.location.ISO6709').isoBox('ilst', $location))
+            .isoBox('trak', isoBox('tkhd', str_repeat("\2", 84)).isoBox('udta', isoBox('name', 'Recorded at '.$location))))
+        .isoBox('mdat', str_repeat("\x42", 256));
+}
+
+/**
  * Turns Google sign-in on and makes the next POST /auth/google report this
  * Google account, as if Firebase had verified its ID token.
  */

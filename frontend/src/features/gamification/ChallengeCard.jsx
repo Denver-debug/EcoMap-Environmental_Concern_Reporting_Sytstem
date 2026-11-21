@@ -44,14 +44,19 @@ export function ChallengeCard({ challenge, to, timeZone }) {
     <Link to={to} className="card card-interactive flex min-w-0 flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={challenge.status} />
-        <Badge tone={challenge.is_mission ? 'water' : 'neutral'}>{challenge.is_mission ? 'Mission' : challenge.type.label}</Badge>
+        <Badge tone={challenge.is_contest ? 'sun' : challenge.is_mission ? 'water' : 'neutral'}>{challenge.is_mission ? 'Mission' : challenge.type.label}</Badge>
         {challenge.is_demo && <Badge tone="neutral">Demo</Badge>}
       </div>
       <div className="min-w-0">
         <h3 className="font-semibold break-words text-ink">{challenge.title}</h3>
         <p className="mt-1 line-clamp-2 text-sm text-muted">{challenge.description}</p>
       </div>
-      {mine ? (
+      {challenge.is_contest ? (
+        <p className="text-xs text-muted">
+          Photo contest · {challenge.entrant_type?.value === 'barangay' ? 'barangays enter' : 'residents enter'} · up to {formatNumber(challenge.winner_limit ?? 3)} winners
+          {mine ? ` · you entered ${formatNumber(mine.progress)} approved` : ''}
+        </p>
+      ) : mine ? (
         <ProgressBar value={mine.progress} max={challenge.target_value} label={challenge.metric.label} />
       ) : (
         <p className="text-xs text-muted">
@@ -66,7 +71,7 @@ export function ChallengeCard({ challenge, to, timeZone }) {
         <span className="inline-flex items-center gap-1">
           <Gift aria-hidden="true" className="size-3.5" />
           {challenge.reward_points > 0 ? `+${formatNumber(challenge.reward_points)} EcoPoints` : 'Recognition'}
-          {ranked ? ' · ranked' : ''}
+          {challenge.is_contest ? ' per winner' : ranked ? ' · ranked' : ''}
         </span>
         {challenge.participants_count !== undefined && (
           <span className="inline-flex items-center gap-1">
