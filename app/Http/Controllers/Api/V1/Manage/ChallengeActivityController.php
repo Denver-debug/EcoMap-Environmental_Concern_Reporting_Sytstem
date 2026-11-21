@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api\V1\Manage;
 
 use App\Enums\ChallengeScope;
+use App\Enums\GalleryPostStatus;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Api\V1\Manage\StoreChallengeTransitionRequest;
+use App\Http\Requests\Api\V1\Manage\StoreChallengeWinnersRequest;
 use App\Http\Resources\V1\ChallengeResource;
+use App\Http\Resources\V1\GalleryPostResource;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
 use App\Models\ChallengeRevision;
@@ -13,10 +16,12 @@ use App\Models\EcoPointTransaction;
 use App\Models\User;
 use App\Services\Challenges\ChallengeLifecycleService;
 use App\Services\Challenges\ChallengeService;
+use App\Services\Challenges\ContestService;
 use App\Services\Jurisdiction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +42,41 @@ class ChallengeActivityController extends ApiController
         $lifecycle->apply($challenge, $validated['action'], $user);
 
         return new ChallengeResource($challenge->fresh(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge']));
+    }
+
+    /**
+     * A photo contest's approved entries for judging, most cheered first.
+     *
+     * @queryParam per_page integer Entries per page, 1 to 48. Example: 24
+     */
+    public function entries(Request $request, Challenge $challenge): AnonymousResourceCollection
+    {
+        $this->authorize('view', $challenge);
+        $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:48']]);
+
+        $entries = $challenge->entries()
+            ->where('status', GalleryPostStatus::Approved)
+            ->with([...GalleryPostResource::RELATIONS, 'user:id,name'])
+            ->withCount('cheeredBy as cheers_count')
+            ->orderByDesc('cheers_count')
+            ->orderBy('published_at')
+            ->orderBy('id')
+            ->paginate($request->integer('per_page', 24));
+
+        return GalleryPostResource::collection($entries);
+    }
+
+    /**
+     * Announce a photo contest's winners, first place first. Once only:
+     * winners are rewarded and notified, and the result is recorded.
+     */
+    public function announceWinners(StoreChallengeWinnersRequest $request, Challenge $challenge, ContestService $contests): ChallengeResource
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $contests->announceWinners($challenge, $request->postIds(), $user);
+
+        return new ChallengeResource($challenge->fresh(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', ...ChallengeResource::WINNER_RELATIONS]));
     }
 
     public function duplicate(Request $request, Challenge $challenge, ChallengeService $challenges): JsonResponse

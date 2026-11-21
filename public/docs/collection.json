@@ -10,7 +10,7 @@
     ],
     "info": {
         "name": "EcoMap API Documentation",
-        "_postman_id": "8b7c4b7e-8978-47ca-a157-228cf814e3fd",
+        "_postman_id": "62245ed1-9722-4001-b001-2b0224aa7da4",
         "description": "Environmental concern reporting, MENRO response workflow, GIS, EcoPoints, and challenges.",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
@@ -172,7 +172,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":false,\"is_demo\":true,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
+                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":false,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
                         },
                         "description": ""
                     },
@@ -241,7 +241,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":true,\"is_demo\":false,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
+                            "raw": "{\"province_id\":16,\"district_id\":16,\"name\":\"n\",\"psgc_code\":\"gzmiyvdljnikhway\",\"timezone\":\"Europe\\\/Paris\",\"center_lat\":-90,\"center_lng\":-180,\"default_zoom\":5,\"is_active\":false,\"is_demo\":true,\"office\":{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"address\":\"y\"},\"barangays\":[\"v\"]}"
                         },
                         "description": ""
                     },
@@ -439,7 +439,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"psgc_code\":\"ngzmiyvdljnikhwa\",\"centroid_lat\":-90,\"centroid_lng\":-180,\"is_active\":false,\"boundary_geojson\":\"c\"}"
+                            "raw": "{\"name\":\"b\",\"psgc_code\":\"ngzmiyvdljnikhwa\",\"centroid_lat\":-90,\"centroid_lng\":-180,\"is_active\":true,\"boundary_geojson\":\"c\"}"
                         },
                         "description": ""
                     },
@@ -535,7 +535,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"municipality_id\":16,\"barangay_id\":16,\"role\":\"system_admin\",\"menro_office_id\":16,\"district_id\":16}"
+                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"municipality_id\":16,\"barangay_id\":16,\"role\":\"menro_staff\",\"menro_office_id\":16,\"district_id\":16}"
                         },
                         "description": ""
                     },
@@ -739,7 +739,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"role\":\"community\",\"menro_office_id\":16,\"district_id\":16}"
+                            "raw": "{\"role\":\"district_admin\",\"menro_office_id\":16,\"district_id\":16,\"barangay_id\":16}"
                         },
                         "description": ""
                     },
@@ -831,7 +831,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":false}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":true}"
                         },
                         "description": ""
                     },
@@ -867,7 +867,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":true}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"color\":\"#FeeEdB\",\"sort_order\":5,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -920,7 +920,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"manual\",\"threshold\":5,\"is_active\":true}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"verified_reports\",\"threshold\":5,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -956,7 +956,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"events_attended\",\"threshold\":5,\"is_active\":true}"
+                            "raw": "{\"name\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"icon\":\"d\",\"criteria_type\":\"manual\",\"threshold\":5,\"is_active\":true}"
                         },
                         "description": ""
                     },
@@ -1009,7 +1009,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"event\":\"report_verified\",\"points\":22,\"is_active\":false}"
+                            "raw": "{\"municipality_id\":16,\"event\":\"cleanup_approved\",\"points\":22,\"is_active\":false}"
                         },
                         "description": ""
                     },
@@ -1103,7 +1103,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-14T09:27:26\",\"to\":\"2052-12-07\",\"per_page\":22}"
+                            "raw": "{\"action\":\"b\",\"municipality_id\":16,\"actor_id\":16,\"from\":\"2026-11-21T08:46:13\",\"to\":\"2052-12-14\",\"per_page\":22}"
                         },
                         "description": ""
                     },
@@ -1156,7 +1156,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"dark\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"street\",\"satellite_enabled\":false,\"topo_enabled\":true,\"enable_3d\":true},\"navigation\":{\"routing_enabled\":true,\"live_enabled\":true,\"default_profile\":\"walking\"},\"reports\":{\"require_photo\":true,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":false,\"gamification\":false,\"events\":true,\"public_risk_map\":false},\"announcement\":{\"enabled\":false,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":true,\"notify_reporter_on_status_change\":false}}"
+                            "raw": "{\"branding\":{\"name\":\"b\",\"short_name\":\"ngzmiyvdljnikhwa\",\"tagline\":\"y\",\"description\":\"Quo omnis nostrum aut adipisci.\",\"browser_title\":\"p\",\"organization\":\"w\",\"footer_text\":\"l\",\"contact_email\":\"wleuschke@example.net\",\"contact_phone\":\"1-05051s8795157s0701490032946\",\"welcome_message\":\"g\"},\"appearance\":{\"default_mode\":\"system\"},\"map\":{\"default_center_lat\":-89,\"default_center_lng\":-179,\"default_zoom\":4,\"default_layer\":\"topo\",\"satellite_enabled\":true,\"topo_enabled\":false,\"enable_3d\":false},\"navigation\":{\"routing_enabled\":true,\"live_enabled\":true,\"default_profile\":\"walking\"},\"reports\":{\"require_photo\":true,\"max_photos\":1,\"max_photo_mb\":2,\"min_description_length\":10},\"features\":{\"challenges\":true,\"gamification\":true,\"events\":true,\"gallery\":true,\"public_risk_map\":true},\"announcement\":{\"enabled\":false,\"message\":\"s\",\"tone\":\"info\"},\"pagination\":{\"per_page\":11},\"theme\":{\"primary\":\"#FeeEdB\",\"secondary\":\"#FeeEdB\",\"accent\":\"#FeeEdB\",\"background\":\"#FeeEdB\",\"surface\":\"#FeeEdB\",\"text\":\"#FeeEdB\",\"muted\":\"#FeeEdB\",\"border\":\"#FeeEdB\",\"success\":\"#FeeEdB\",\"warning\":\"#FeeEdB\",\"danger\":\"#FeeEdB\",\"link\":\"#FeeEdB\"},\"notifications\":{\"notify_admins_on_submission\":true,\"notify_reporter_on_status_change\":true}}"
                         },
                         "description": ""
                     },
@@ -1269,7 +1269,7 @@
         },
         {
             "name": "Authentication",
-            "description": "\nStep-up confirmation. Sensitive actions (email address, linked Google\naccount, two-factor, signed-in devices, accounts, roles, platform\nsettings) answer 423 unless the user signed in or confirmed within the\nlast auth.password_timeout seconds (15 minutes by default).",
+            "description": "\n\"Continue with Google\". The browser signs in with Google through Firebase\nAuthentication (a popup), then posts the Firebase ID token here. Every\noutcome is a path inside the frontend for the browser to open, the same\nplaces the sign-in, confirmation, and linking screens already handle.\n\nSigned-in users also post here with intent=confirm (prove it is them\nbefore a sensitive action, for accounts without a password) or\nintent=link (add Google sign-in to their account).",
             "item": [
                 {
                     "name": "Register a community account and sign it in. A link to confirm the\nemail address is sent after the response, so a mail server outage\ncannot fail a registration that was already saved.",
@@ -1293,7 +1293,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"password\":\"architecto\",\"municipality_id\":16,\"barangay_id\":16}"
+                            "raw": "{\"name\":\"b\",\"email\":\"zbailey@example.net\",\"phone\":\"i\",\"password\":\"architecto\",\"captcha_token\":\"architecto\",\"municipality_id\":16,\"barangay_id\":16}"
                         },
                         "description": "",
                         "auth": {
@@ -1324,7 +1324,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":true,\"captcha_token\":\"v\"}"
+                            "raw": "{\"email\":\"gbailey@example.net\",\"password\":\"|]|{+-\",\"remember\":false,\"captcha_token\":\"v\"}"
                         },
                         "description": "When the account uses two-factor authentication, the answer is\n{\"data\": {\"two_factor\": true}} and nobody is signed in yet: send the\nauthenticator code to POST \/auth\/two-factor-challenge.\n\nAfter 5 failed attempts for one address (from any device) within 15\nminutes, `captcha_token` from Cloudflare Turnstile is required when\nit is configured; after 20, sign-in is refused until the window passes.",
                         "auth": {
@@ -1390,6 +1390,50 @@
                     "response": []
                 },
                 {
+                    "name": "Sign in, confirm, or link with a Google account.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/auth\/google",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/auth\/google"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"id_token\":\"eyJhbGciOiJSUzI1NiIs...\",\"redirect\":\"\\\/app\\\/reports\",\"remember\":false}"
+                        },
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"redirect\": \"\/welcome\"}",
+                            "name": ""
+                        },
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\"redirect\": \"\/login?error=google_email_unverified\"}",
+                            "name": "Refused"
+                        }
+                    ]
+                },
+                {
                     "name": "Email a six-digit code for choosing a new password. The answer is the\nsame whether or not an account uses the address, and the email is\nsent after the response, so neither the message nor the timing\nreveals who has an account. Asking again within a minute does not\nsend another code.",
                     "request": {
                         "url": {
@@ -1411,7 +1455,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"email\":\"gbailey@example.net\"}"
+                            "raw": "{\"email\":\"gbailey@example.net\",\"captcha_token\":\"architecto\"}"
                         },
                         "description": "",
                         "auth": {
@@ -1631,7 +1675,7 @@
                     "response": []
                 },
                 {
-                    "name": "Confirm it is you with your password. Accounts without a password\nconfirm by signing in with Google again (\/oauth\/google\/redirect?intent=confirm).",
+                    "name": "Confirm it is you with your password. Accounts without a password\nconfirm by signing in with Google again (POST \/auth\/google with intent=confirm).",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -1668,6 +1712,86 @@
                             "raw": "{{baseUrl}}\/api\/v1\/auth\/email\/verification-notification"
                         },
                         "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Barangays",
+            "description": "\nBarangay pages: how each barangay of a municipality is doing (eco score\nfrom verified reports, approved clean-ups, and event check-ins), its\ntrophies from barangay challenges and contests, and its recent\nclean-ups. Only aggregate figures and public display names are shown.",
+            "item": [
+                {
+                    "name": "Every active barangay of a municipality (the user's own by default),\nranked by eco score for the period. Barangays with no activity yet\nare listed after the ranked ones.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/barangays",
+                            "query": [
+                                {
+                                    "key": "municipality_id",
+                                    "value": "1",
+                                    "description": "An active municipality.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "month",
+                                    "description": "week, month, year, or all. Defaults to month.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/barangays?municipality_id=1&period=month"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"municipality_id\":16}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "One barangay's page: standing this month and overall, trophies,\nbarangay officials (public names), recent approved clean-ups, and the\nchallenges it can take part in.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/barangays\/:id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/barangays\/:id",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": 1,
+                                    "description": "The ID of the barangay."
+                                }
+                            ]
+                        },
+                        "method": "GET",
                         "header": [
                             {
                                 "key": "Content-Type",
@@ -1785,7 +1909,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"community_participation\",\"scope\":\"barangay\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"requires_enrollment\":false,\"metric\":\"verified_reports_with_evidence\",\"target_value\":22,\"scoring_method\":\"ranked_barangay\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"time_bound_mission\",\"scope\":\"platform\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-21T08:46:13\",\"ends_at\":\"2052-12-14\",\"requires_enrollment\":true,\"metric\":\"verified_reports\",\"target_value\":22,\"scoring_method\":\"ranked_individual\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7,\"entrant_type\":\"individual\",\"entry_limit\":6}"
                         },
                         "description": ""
                     },
@@ -1854,7 +1978,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"barangay_eco\",\"scope\":\"municipality\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"requires_enrollment\":false,\"metric\":\"distinct_categories\",\"target_value\":22,\"scoring_method\":\"goal_completion\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"instructions\":\"d\",\"type\":\"custom\",\"scope\":\"municipality\",\"municipality_id\":16,\"barangay_ids\":[16],\"category_ids\":[16],\"starts_at\":\"2026-11-21T08:46:13\",\"ends_at\":\"2052-12-14\",\"requires_enrollment\":false,\"metric\":\"resolved_reports\",\"target_value\":22,\"scoring_method\":\"ranked_individual\",\"reward_points\":7,\"reward_badge_id\":16,\"max_rewarded_participants\":22,\"per_user_daily_cap\":7,\"entrant_type\":\"barangay\",\"entry_limit\":6}"
                         },
                         "description": ""
                     },
@@ -1890,7 +2014,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"action\":\"archive\"}"
+                            "raw": "{\"action\":\"pause\"}"
                         },
                         "description": ""
                     },
@@ -2062,6 +2186,85 @@
                         "description": ""
                     },
                     "response": []
+                },
+                {
+                    "name": "A photo contest's approved entries for judging, most cheered first.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/challenges\/:challenge_id\/entries",
+                            "query": [
+                                {
+                                    "key": "per_page",
+                                    "value": "24",
+                                    "description": "Entries per page, 1 to 48.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/challenges\/:challenge_id\/entries?per_page=24",
+                            "variable": [
+                                {
+                                    "id": "challenge_id",
+                                    "key": "challenge_id",
+                                    "value": 1,
+                                    "description": "The ID of the challenge."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"per_page\":1}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Announce a photo contest's winners, first place first. Once only:\nwinners are rewarded and notified, and the result is recorded.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/challenges\/:challenge_id\/winners",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/challenges\/:challenge_id\/winners",
+                            "variable": [
+                                {
+                                    "id": "challenge_id",
+                                    "key": "challenge_id",
+                                    "value": 1,
+                                    "description": "The ID of the challenge."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"winners\":[16]}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
                 }
             ]
         },
@@ -2091,7 +2294,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"type\":\"custom\",\"per_page\":1}"
+                            "raw": "{\"type\":\"barangay_eco\",\"per_page\":1}"
                         },
                         "description": ""
                     },
@@ -2386,7 +2589,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"from\":\"2026-11-14T09:27:25\",\"to\":\"2052-12-07\"}"
+                            "raw": "{\"from\":\"2026-11-21T08:46:13\",\"to\":\"2052-12-14\"}"
                         },
                         "description": ""
                     },
@@ -2494,7 +2697,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"type\":\"tree_planting\",\"municipality_id\":16,\"barangay_id\":16,\"location_name\":\"n\",\"latitude\":-90,\"longitude\":-179,\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"capacity\":22,\"points\":7,\"what_to_bring\":\"z\"}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"type\":\"seminar\",\"municipality_id\":16,\"barangay_id\":16,\"location_name\":\"n\",\"latitude\":-90,\"longitude\":-179,\"starts_at\":\"2026-11-21T08:46:14\",\"ends_at\":\"2052-12-14\",\"capacity\":22,\"points\":7,\"what_to_bring\":\"z\"}"
                         },
                         "description": ""
                     },
@@ -2563,7 +2766,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"type\":\"clean_up\",\"municipality_id\":16,\"barangay_id\":16,\"location_name\":\"n\",\"latitude\":-90,\"longitude\":-179,\"starts_at\":\"2026-11-14T09:27:26\",\"ends_at\":\"2052-12-07\",\"capacity\":22,\"points\":7,\"what_to_bring\":\"z\"}"
+                            "raw": "{\"title\":\"b\",\"description\":\"Et animi quos velit et fugiat.\",\"type\":\"other\",\"municipality_id\":16,\"barangay_id\":16,\"location_name\":\"n\",\"latitude\":-90,\"longitude\":-179,\"starts_at\":\"2026-11-21T08:46:14\",\"ends_at\":\"2052-12-14\",\"capacity\":22,\"points\":7,\"what_to_bring\":\"z\"}"
                         },
                         "description": ""
                     },
@@ -3022,6 +3225,447 @@
             ]
         },
         {
+            "name": "Gallery",
+            "description": "\nPhotos and videos of places residents, barangays, and MENRO cleaned,\nand photo contest entries. Resident and barangay posts appear once MENRO\napproves them; approved clean-ups earn EcoPoints. Everyone signed in can\nbrowse and cheer them.",
+            "item": [
+                {
+                    "name": "Published posts of a municipality (the user's own by default), or the\nuser's own posts in every state (view=mine).",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/gallery",
+                            "query": [
+                                {
+                                    "key": "view",
+                                    "value": "all",
+                                    "description": "all, featured, winners, or mine.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "kind",
+                                    "value": "clean_up",
+                                    "description": "clean_up or contest_entry.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "municipality_id",
+                                    "value": "16",
+                                    "description": "An active municipality. Defaults to the user's own.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "barangay_id",
+                                    "value": "16",
+                                    "description": "Posts from one barangay.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "challenge_id",
+                                    "value": "16",
+                                    "description": "Entries of one photo contest.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "sort",
+                                    "value": "latest",
+                                    "description": "latest or popular (most cheered).",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "12",
+                                    "description": "Posts per page, 1 to 48.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/gallery?view=all&kind=clean_up&municipality_id=16&barangay_id=16&challenge_id=16&sort=latest&per_page=12"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"kind\":\"clean_up\",\"municipality_id\":16,\"barangay_id\":16,\"challenge_id\":16,\"per_page\":22}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Share photos or a video. Resident and barangay posts wait for MENRO\nreview; MENRO personnel's posts are published directly.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/gallery",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/gallery"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "multipart\/form-data"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "kind",
+                                    "value": "clean_up",
+                                    "type": "text",
+                                    "description": ""
+                                },
+                                {
+                                    "key": "author_type",
+                                    "value": "resident",
+                                    "type": "text",
+                                    "description": ""
+                                },
+                                {
+                                    "key": "municipality_id",
+                                    "value": "16",
+                                    "type": "text",
+                                    "description": "Must match an existing stored value."
+                                },
+                                {
+                                    "key": "barangay_id",
+                                    "value": "16",
+                                    "type": "text",
+                                    "description": "Must match an existing stored value."
+                                },
+                                {
+                                    "key": "challenge_id",
+                                    "value": "16",
+                                    "type": "text",
+                                    "description": "Must match an existing stored value."
+                                },
+                                {
+                                    "key": "title",
+                                    "value": "n",
+                                    "type": "text",
+                                    "description": "Must not be greater than 120 characters."
+                                },
+                                {
+                                    "key": "caption",
+                                    "value": "g",
+                                    "type": "text",
+                                    "description": "Must not be greater than 1000 characters."
+                                },
+                                {
+                                    "key": "location_name",
+                                    "value": "z",
+                                    "type": "text",
+                                    "description": "Must not be greater than 160 characters."
+                                },
+                                {
+                                    "key": "media[]",
+                                    "src": [],
+                                    "type": "file"
+                                },
+                                {
+                                    "key": "before_photo",
+                                    "src": [],
+                                    "type": "file"
+                                },
+                                {
+                                    "key": "video_poster",
+                                    "src": [],
+                                    "type": "file"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET api\/v1\/gallery\/{post_id}",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/gallery\/:post_id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/gallery\/:post_id",
+                            "variable": [
+                                {
+                                    "id": "post_id",
+                                    "key": "post_id",
+                                    "value": 16,
+                                    "description": "The ID of the post."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Delete your own post. Winning contest entries stay.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/gallery\/:post_id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/gallery\/:post_id",
+                            "variable": [
+                                {
+                                    "id": "post_id",
+                                    "key": "post_id",
+                                    "value": 16,
+                                    "description": "The ID of the post."
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Cheer a post (once per person; not your own).",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/gallery\/:post_id\/cheer",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/gallery\/:post_id\/cheer",
+                            "variable": [
+                                {
+                                    "id": "post_id",
+                                    "key": "post_id",
+                                    "value": 16,
+                                    "description": "The ID of the post."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "DELETE api\/v1\/gallery\/{post_id}\/cheer",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/gallery\/:post_id\/cheer",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/gallery\/:post_id\/cheer",
+                            "variable": [
+                                {
+                                    "id": "post_id",
+                                    "key": "post_id",
+                                    "value": 16,
+                                    "description": "The ID of the post."
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Stream a photo or video. `?size=thumb` returns the preview (a video's\nstill frame). Videos support byte ranges.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/gallery-media\/:media_id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/gallery-media\/:media_id",
+                            "variable": [
+                                {
+                                    "id": "media_id",
+                                    "key": "media_id",
+                                    "value": 16,
+                                    "description": "The ID of the media."
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Gallery Moderation",
+            "description": "\nMENRO review of gallery posts. Administrators and staff see the posts of\nthe municipalities they work in; administrators approve (paying the\nclean-up point rule), reject, remove, and feature them.",
+            "item": [
+                {
+                    "name": "GET api\/v1\/manage\/gallery",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/gallery",
+                            "query": [
+                                {
+                                    "key": "status",
+                                    "value": "pending",
+                                    "description": "pending (default), approved, rejected, or removed.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "kind",
+                                    "value": "architecto",
+                                    "description": "clean_up or contest_entry.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "municipality_id",
+                                    "value": "16",
+                                    "description": "Municipality id.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "challenge_id",
+                                    "value": "16",
+                                    "description": "Entries of one photo contest.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "architecto",
+                                    "description": "Matches the title or place.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "16",
+                                    "description": "Rows per page, 1 to 50.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/gallery?status=pending&kind=architecto&municipality_id=16&challenge_id=16&search=architecto&per_page=16"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"status\":\"removed\",\"kind\":\"clean_up\",\"municipality_id\":16,\"challenge_id\":16,\"search\":\"n\",\"per_page\":7}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "POST api\/v1\/manage\/gallery\/{post_id}\/review",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/manage\/gallery\/:post_id\/review",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/manage\/gallery\/:post_id\/review",
+                            "variable": [
+                                {
+                                    "id": "post_id",
+                                    "key": "post_id",
+                                    "value": 16,
+                                    "description": "The ID of the post."
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"action\":\"reject\",\"note\":\"b\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
             "name": "MENRO",
             "description": "\nReport management for MENRO personnel. Administrators see every report\nof their municipality; staff see the reports assigned to them.",
             "item": [
@@ -3333,7 +3977,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-12-07\",\"note\":\"n\"}"
+                            "raw": "{\"assigned_to_id\":16,\"target_date\":\"2052-12-14\",\"note\":\"n\"}"
                         },
                         "description": ""
                     },
@@ -3690,7 +4334,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-14T09:27:26\",\"to\":\"2052-12-07\",\"category_id\":16,\"barangay_id\":16}"
+                            "raw": "{\"municipality_id\":16,\"from\":\"2026-11-21T08:46:14\",\"to\":\"2052-12-14\",\"category_id\":16,\"barangay_id\":16}"
                         },
                         "description": ""
                     },
@@ -3877,7 +4521,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"municipality_id\":16,\"category_id\":16,\"barangay_id\":16,\"from\":\"2026-11-14T09:27:25\",\"to\":\"2052-12-07\"}"
+                            "raw": "{\"municipality_id\":16,\"category_id\":16,\"barangay_id\":16,\"from\":\"2026-11-21T08:46:13\",\"to\":\"2052-12-14\"}"
                         },
                         "description": ""
                     },
@@ -3996,7 +4640,7 @@
         },
         {
             "name": "Notifications",
-            "description": "",
+            "description": "\nPush notifications on this browser or installed app. The SPA subscribes\nthrough the browser's Push API and registers the result here; every\nin-app notification is then also pushed to it.",
             "item": [
                 {
                     "name": "GET api\/v1\/notifications",
@@ -4105,6 +4749,87 @@
                             }
                         ],
                         "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Whether push is available and the VAPID public key browsers subscribe\nwith. `public_key` is null when the server has push turned off.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/push-subscriptions\/key",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/push-subscriptions\/key"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Register this device. Re-registering an endpoint updates it, and moves\nit to the signed-in account if another account used this browser.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/push-subscriptions",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/push-subscriptions"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"endpoint\":\"b\",\"keys\":{\"p256dh\":\"n\",\"auth\":\"g\"},\"content_encoding\":\"aesgcm\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Unregister this device: when push is turned off, or before signing out.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/push-subscriptions",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/push-subscriptions"
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"endpoint\":\"b\"}"
+                        },
                         "description": ""
                     },
                     "response": []
@@ -4524,7 +5249,35 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"appearance\":\"system\"}"
+                            "raw": "{\"appearance\":\"light\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Remember that the first-visit walkthrough of an area was finished or\nskipped, so it is not offered again on any device. Repeats are harmless.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/v1\/profile\/tours",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/v1\/profile\/tours"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"tour\":\"district\"}"
                         },
                         "description": ""
                     },

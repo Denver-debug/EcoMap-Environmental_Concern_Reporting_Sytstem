@@ -13,6 +13,7 @@ use App\Notifications\EcoEventAttended;
 use App\Notifications\EcoEventCancelled;
 use App\Notifications\EcoEventReminder;
 use App\Notifications\EcoEventRescheduled;
+use App\Services\Challenges\ChallengeProgressService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -44,6 +45,7 @@ class EcoEventService
         private readonly PointLedger $ledger,
         private readonly BadgeEvaluator $badges,
         private readonly ActivityLogger $activity,
+        private readonly ChallengeProgressService $progress,
     ) {}
 
     /**
@@ -230,6 +232,8 @@ class EcoEventService
             if ($transaction === null) {
                 $this->badges->evaluate($attendee);
             }
+
+            $this->progress->recordEventAttendance($event, $registration, $attendee, $registration->checked_in_at ?? now());
 
             $points = $transaction->points ?? 0;
             $attendee->notify(new EcoEventAttended($event, $points));

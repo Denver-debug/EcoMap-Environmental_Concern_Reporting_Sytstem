@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-WkwZ5CU-.js";import{d as t,o as n}from"./createLucideIcon-eoahgZxx.js";var r=e(t(),1);function i(){let e=(0,r.useContext)(n);if(!e)throw Error(`useCelebration must be used inside <CelebrationProvider>.`);return e}export{i as t};

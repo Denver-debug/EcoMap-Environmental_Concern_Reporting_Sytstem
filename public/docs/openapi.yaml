@@ -12,7 +12,10 @@ tags:
     description: "\nPlatform-wide aggregates for system administrators."
   -
     name: Authentication
-    description: "\nStep-up confirmation. Sensitive actions (email address, linked Google\naccount, two-factor, signed-in devices, accounts, roles, platform\nsettings) answer 423 unless the user signed in or confirmed within the\nlast auth.password_timeout seconds (15 minutes by default)."
+    description: "\n\"Continue with Google\". The browser signs in with Google through Firebase\nAuthentication (a popup), then posts the Firebase ID token here. Every\noutcome is a path inside the frontend for the browser to open, the same\nplaces the sign-in, confirmation, and linking screens already handle.\n\nSigned-in users also post here with intent=confirm (prove it is them\nbefore a sensitive action, for accounts without a password) or\nintent=link (add Google sign-in to their account)."
+  -
+    name: Barangays
+    description: "\nBarangay pages: how each barangay of a municipality is doing (eco score\nfrom verified reports, approved clean-ups, and event check-ins), its\ntrophies from barangay challenges and contests, and its recent\nclean-ups. Only aggregate figures and public display names are shown."
   -
     name: 'Challenge Management'
     description: "\nChallenge administration for system administrators (all scopes) and\nMENRO administrators (their municipality)."
@@ -38,6 +41,12 @@ tags:
     name: Endpoints
     description: ''
   -
+    name: Gallery
+    description: "\nPhotos and videos of places residents, barangays, and MENRO cleaned,\nand photo contest entries. Resident and barangay posts appear once MENRO\napproves them; approved clean-ups earn EcoPoints. Everyone signed in can\nbrowse and cheer them."
+  -
+    name: 'Gallery Moderation'
+    description: "\nMENRO review of gallery posts. Administrators and staff see the posts of\nthe municipalities they work in; administrators approve (paying the\nclean-up point rule), reject, remove, and feature them."
+  -
     name: MENRO
     description: "\nReport management for MENRO personnel. Administrators see every report\nof their municipality; staff see the reports assigned to them."
   -
@@ -45,7 +54,7 @@ tags:
     description: "\nEnvironmental risk grid: reports scored per ~250 m cell for a choropleth\nmap. Each report adds 1, plus 1 while unresolved (plus 0.5 when MENRO\nmarked it high priority, staff view only). Levels: low below 2,\nmoderate from 2, high from 5, severe from 8. Cells are aggregates: they\ncarry counts, never report references, reporters, or descriptions."
   -
     name: Notifications
-    description: ''
+    description: "\nPush notifications on this browser or installed app. The SPA subscribes\nthrough the browser's Push API and registers the result here; every\nin-app notification is then also pushed to it."
   -
     name: Profile
     description: "\nMoving an account to another email address. The new address must\nconfirm through an emailed link before the account uses it, and the old\naddress is told once it has."
@@ -240,11 +249,11 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 is_demo:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 office:
                   type: object
                   description: ''
@@ -362,11 +371,11 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 is_demo:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 office:
                   type: object
                   description: ''
@@ -585,7 +594,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 boundary_geojson:
                   type: string
                   description: 'Must not be greater than 2000000 characters.'
@@ -741,12 +750,13 @@ paths:
                 role:
                   type: string
                   description: ''
-                  example: system_admin
+                  example: menro_staff
                   enum:
                     - system_admin
                     - district_admin
                     - menro_admin
                     - menro_staff
+                    - barangay_official
                     - community
                 menro_office_id:
                   type: integer
@@ -948,12 +958,13 @@ paths:
                 role:
                   type: string
                   description: ''
-                  example: community
+                  example: district_admin
                   enum:
                     - system_admin
                     - district_admin
                     - menro_admin
                     - menro_staff
+                    - barangay_official
                     - community
                 menro_office_id:
                   type: integer
@@ -961,6 +972,11 @@ paths:
                   example: 16
                   nullable: true
                 district_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                barangay_id:
                   type: integer
                   description: 'Must match an existing stored value.'
                   example: 16
@@ -1073,7 +1089,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
               required:
                 - name
                 - sort_order
@@ -1127,7 +1143,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
               required:
                 - name
                 - sort_order
@@ -1195,13 +1211,15 @@ paths:
                 criteria_type:
                   type: string
                   description: ''
-                  example: manual
+                  example: verified_reports
                   enum:
                     - verified_reports
                     - resolved_reports
                     - points_earned
                     - challenges_completed
                     - events_attended
+                    - cleanups_approved
+                    - contest_wins
                     - manual
                 threshold:
                   type: integer
@@ -1210,7 +1228,7 @@ paths:
                 is_active:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
               required:
                 - name
                 - description
@@ -1256,13 +1274,15 @@ paths:
                 criteria_type:
                   type: string
                   description: ''
-                  example: events_attended
+                  example: manual
                   enum:
                     - verified_reports
                     - resolved_reports
                     - points_earned
                     - challenges_completed
                     - events_attended
+                    - cleanups_approved
+                    - contest_wins
                     - manual
                 threshold:
                   type: integer
@@ -1333,10 +1353,11 @@ paths:
                 event:
                   type: string
                   description: ''
-                  example: report_verified
+                  example: cleanup_approved
                   enum:
                     - report_verified
                     - report_resolved
+                    - cleanup_approved
                 points:
                   type: integer
                   description: 'Must be at least 0. Must not be greater than 500.'
@@ -1465,12 +1486,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:26'
+                  example: '2026-11-21T08:46:13'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                   nullable: true
                 per_page:
                   type: integer
@@ -1576,7 +1597,7 @@ paths:
                     default_mode:
                       type: string
                       description: ''
-                      example: dark
+                      example: system
                       enum:
                         - light
                         - dark
@@ -1601,7 +1622,7 @@ paths:
                     default_layer:
                       type: string
                       description: ''
-                      example: street
+                      example: topo
                       enum:
                         - street
                         - satellite
@@ -1609,15 +1630,15 @@ paths:
                     satellite_enabled:
                       type: boolean
                       description: ''
-                      example: false
+                      example: true
                     topo_enabled:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                     enable_3d:
                       type: boolean
                       description: ''
-                      example: true
+                      example: false
                 navigation:
                   type: object
                   description: ''
@@ -1667,19 +1688,23 @@ paths:
                     challenges:
                       type: boolean
                       description: ''
-                      example: false
+                      example: true
                     gamification:
                       type: boolean
                       description: ''
-                      example: false
+                      example: true
                     events:
+                      type: boolean
+                      description: ''
+                      example: true
+                    gallery:
                       type: boolean
                       description: ''
                       example: true
                     public_risk_map:
                       type: boolean
                       description: ''
-                      example: false
+                      example: true
                 announcement:
                   type: object
                   description: ''
@@ -1787,7 +1812,7 @@ paths:
                     notify_reporter_on_status_change:
                       type: boolean
                       description: ''
-                      example: false
+                      example: true
   /api/v1/admin/settings/reset:
     post:
       summary: ''
@@ -1917,8 +1942,7 @@ paths:
                 captcha_token:
                   type: string
                   description: ''
-                  example: null
-                  nullable: true
+                  example: architecto
                 municipality_id:
                   type: integer
                   description: 'Must match an existing stored value.'
@@ -1932,6 +1956,7 @@ paths:
                 - name
                 - email
                 - password
+                - captcha_token
                 - municipality_id
       security: []
   /api/v1/auth/login:
@@ -1961,7 +1986,7 @@ paths:
                 remember:
                   type: boolean
                   description: ''
-                  example: true
+                  example: false
                 captcha_token:
                   type: string
                   description: 'Must not be greater than 2048 characters.'
@@ -2014,6 +2039,71 @@ paths:
                   example: abcde-fghij
                   nullable: true
       security: []
+  /api/v1/auth/google:
+    post:
+      summary: 'Sign in, confirm, or link with a Google account.'
+      operationId: signInConfirmOrLinkWithAGoogleAccount
+      description: ''
+      parameters: []
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  -
+                    description: ''
+                    type: object
+                    example:
+                      redirect: /welcome
+                    properties:
+                      redirect:
+                        type: string
+                        example: /welcome
+                  -
+                    description: Refused
+                    type: object
+                    example:
+                      redirect: '/login?error=google_email_unverified'
+                    properties:
+                      redirect:
+                        type: string
+                        example: '/login?error=google_email_unverified'
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id_token:
+                  type: string
+                  description: 'The Firebase Authentication ID token from signing in with Google in the browser. Must not be greater than 8192 characters.'
+                  example: eyJhbGciOiJSUzI1NiIs...
+                intent:
+                  type: string
+                  description: 'Signed-in users only: "confirm" (prove it is them before a sensitive action) or "link" (add Google sign-in). Omit to sign in.'
+                  example: null
+                  enum:
+                    - confirm
+                    - link
+                  nullable: true
+                redirect:
+                  type: string
+                  description: 'A path inside the frontend to return to afterwards. Must not be greater than 2048 characters.'
+                  example: /app/reports
+                  nullable: true
+                remember:
+                  type: boolean
+                  description: 'Keep me signed in (sign-in only).'
+                  example: false
+                  nullable: true
+              required:
+                - id_token
+      security: []
   /api/v1/auth/forgot-password:
     post:
       summary: "Email a six-digit code for choosing a new password. The answer is the\nsame whether or not an account uses the address, and the email is\nsent after the response, so neither the message nor the timing\nreveals who has an account. Asking again within a minute does not\nsend another code."
@@ -2037,10 +2127,10 @@ paths:
                 captcha_token:
                   type: string
                   description: ''
-                  example: null
-                  nullable: true
+                  example: architecto
               required:
                 - email
+                - captcha_token
       security: []
   /api/v1/auth/reset-password:
     post:
@@ -2184,8 +2274,8 @@ paths:
       tags:
         - Authentication
     post:
-      summary: "Confirm it is you with your password. Accounts without a password\nconfirm by signing in with Google again (/oauth/google/redirect?intent=confirm)."
-      operationId: confirmItIsYouWithYourPasswordAccountsWithoutAPasswordConfirmBySigningInWithGoogleAgainoauthgoogleredirectintentconfirm
+      summary: "Confirm it is you with your password. Accounts without a password\nconfirm by signing in with Google again (POST /auth/google with intent=confirm)."
+      operationId: confirmItIsYouWithYourPasswordAccountsWithoutAPasswordConfirmBySigningInWithGoogleAgainPOSTauthgoogleWithIntentconfirm
       description: ''
       parameters:
         -
@@ -2231,6 +2321,84 @@ paths:
       responses: {}
       tags:
         - Authentication
+  /api/v1/barangays:
+    get:
+      summary: "Every active barangay of a municipality (the user's own by default),\nranked by eco score for the period. Barangays with no activity yet\nare listed after the ranked ones."
+      operationId: everyActiveBarangayOfAMunicipalitytheUsersOwnByDefaultRankedByEcoScoreForThePeriodBarangaysWithNoActivityYetAreListedAfterTheRankedOnes
+      description: ''
+      parameters:
+        -
+          in: query
+          name: municipality_id
+          description: 'An active municipality.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'An active municipality.'
+            example: 1
+        -
+          in: query
+          name: period
+          description: 'week, month, year, or all. Defaults to month.'
+          example: month
+          required: false
+          schema:
+            type: string
+            description: 'week, month, year, or all. Defaults to month.'
+            example: month
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Barangays
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                period:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+  '/api/v1/barangays/{id}':
+    get:
+      summary: "One barangay's page: standing this month and overall, trophies,\nbarangay officials (public names), recent approved clean-ups, and the\nchallenges it can take part in."
+      operationId: oneBarangaysPageStandingThisMonthAndOverallTrophiesBarangayOfficialspublicNamesRecentApprovedCleanUpsAndTheChallengesItCanTakePartIn
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Barangays
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the barangay.'
+        example: 1
+        required: true
+        schema:
+          type: integer
   /api/v1/manage/challenges:
     get:
       summary: ''
@@ -2365,17 +2533,18 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: community_participation
+                  example: time_bound_mission
                   enum:
                     - verified_reporting
                     - community_participation
                     - barangay_eco
                     - time_bound_mission
+                    - photo_contest
                     - custom
                 scope:
                   type: string
                   description: ''
-                  example: barangay
+                  example: platform
                   enum:
                     - platform
                     - municipality
@@ -2401,24 +2570,27 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:26'
+                  example: '2026-11-21T08:46:13'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                 requires_enrollment:
                   type: boolean
                   description: ''
-                  example: false
+                  example: true
                 metric:
                   type: string
                   description: ''
-                  example: verified_reports_with_evidence
+                  example: verified_reports
                   enum:
                     - verified_reports
                     - verified_reports_with_evidence
                     - resolved_reports
                     - distinct_categories
+                    - approved_cleanups
+                    - events_attended
+                    - contest_entries
                 target_value:
                   type: integer
                   description: 'Must be at least 1. Must not be greater than 1000.'
@@ -2426,11 +2598,12 @@ paths:
                 scoring_method:
                   type: string
                   description: ''
-                  example: ranked_barangay
+                  example: ranked_individual
                   enum:
                     - goal_completion
                     - ranked_individual
                     - ranked_barangay
+                    - judged
                 reward_points:
                   type: integer
                   description: 'Must be at least 0. Must not be greater than 1000.'
@@ -2449,6 +2622,19 @@ paths:
                   type: integer
                   description: 'Must be at least 1. Must not be greater than 50.'
                   example: 7
+                  nullable: true
+                entrant_type:
+                  type: string
+                  description: ''
+                  example: individual
+                  enum:
+                    - individual
+                    - barangay
+                  nullable: true
+                entry_limit:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 10.'
+                  example: 6
                   nullable: true
               required:
                 - title
@@ -2517,12 +2703,13 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: barangay_eco
+                  example: custom
                   enum:
                     - verified_reporting
                     - community_participation
                     - barangay_eco
                     - time_bound_mission
+                    - photo_contest
                     - custom
                 scope:
                   type: string
@@ -2553,11 +2740,11 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:26'
+                  example: '2026-11-21T08:46:13'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                 requires_enrollment:
                   type: boolean
                   description: ''
@@ -2565,12 +2752,15 @@ paths:
                 metric:
                   type: string
                   description: ''
-                  example: distinct_categories
+                  example: resolved_reports
                   enum:
                     - verified_reports
                     - verified_reports_with_evidence
                     - resolved_reports
                     - distinct_categories
+                    - approved_cleanups
+                    - events_attended
+                    - contest_entries
                 target_value:
                   type: integer
                   description: 'Must be at least 1. Must not be greater than 1000.'
@@ -2578,11 +2768,12 @@ paths:
                 scoring_method:
                   type: string
                   description: ''
-                  example: goal_completion
+                  example: ranked_individual
                   enum:
                     - goal_completion
                     - ranked_individual
                     - ranked_barangay
+                    - judged
                 reward_points:
                   type: integer
                   description: 'Must be at least 0. Must not be greater than 1000.'
@@ -2601,6 +2792,19 @@ paths:
                   type: integer
                   description: 'Must be at least 1. Must not be greater than 50.'
                   example: 7
+                  nullable: true
+                entrant_type:
+                  type: string
+                  description: ''
+                  example: barangay
+                  enum:
+                    - individual
+                    - barangay
+                  nullable: true
+                entry_limit:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 10.'
+                  example: 6
                   nullable: true
               required:
                 - title
@@ -2650,7 +2854,7 @@ paths:
                 action:
                   type: string
                   description: ''
-                  example: archive
+                  example: pause
                   enum:
                     - publish
                     - unpublish
@@ -2836,6 +3040,94 @@ paths:
         required: true
         schema:
           type: integer
+  '/api/v1/manage/challenges/{challenge_id}/entries':
+    get:
+      summary: "A photo contest's approved entries for judging, most cheered first."
+      operationId: aPhotoContestsApprovedEntriesForJudgingMostCheeredFirst
+      description: ''
+      parameters:
+        -
+          in: query
+          name: per_page
+          description: 'Entries per page, 1 to 48.'
+          example: 24
+          required: false
+          schema:
+            type: integer
+            description: 'Entries per page, 1 to 48.'
+            example: 24
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 48.'
+                  example: 1
+                  nullable: true
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/v1/manage/challenges/{challenge_id}/winners':
+    post:
+      summary: "Announce a photo contest's winners, first place first. Once only:\nwinners are rewarded and notified, and the result is recorded."
+      operationId: announceAPhotoContestsWinnersFirstPlaceFirstOnceOnlyWinnersAreRewardedAndNotifiedAndTheResultIsRecorded
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Challenge Management'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                winners:
+                  type: array
+                  description: ''
+                  example:
+                    - 16
+                  items:
+                    type: integer
+              required:
+                - winners
+    parameters:
+      -
+        in: path
+        name: challenge_id
+        description: 'The ID of the challenge.'
+        example: 1
+        required: true
+        schema:
+          type: integer
   /api/v1/challenges:
     get:
       summary: ''
@@ -2867,12 +3159,13 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: custom
+                  example: barangay_eco
                   enum:
                     - verified_reporting
                     - community_participation
                     - barangay_eco
                     - time_bound_mission
+                    - photo_contest
                     - custom
                   nullable: true
                 per_page:
@@ -3039,12 +3332,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:25'
+                  example: '2026-11-21T08:46:13'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                   nullable: true
   /api/v1/manage/events:
     get:
@@ -3175,7 +3468,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: tree_planting
+                  example: seminar
                   enum:
                     - clean_up
                     - coastal_clean_up
@@ -3209,11 +3502,11 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:26'
+                  example: '2026-11-21T08:46:14'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>. Must be a date after <code>now</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                 capacity:
                   type: integer
                   description: 'Must be at least 1. Must not be greater than 100000.'
@@ -3286,7 +3579,7 @@ paths:
                 type:
                   type: string
                   description: ''
-                  example: clean_up
+                  example: other
                   enum:
                     - clean_up
                     - coastal_clean_up
@@ -3320,11 +3613,11 @@ paths:
                 starts_at:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:26'
+                  example: '2026-11-21T08:46:14'
                 ends_at:
                   type: string
                   description: 'Must be a valid date. Must be a date after <code>starts_at</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                 capacity:
                   type: integer
                   description: 'Must be at least 1. Must not be greater than 100000.'
@@ -3797,6 +4090,499 @@ paths:
       responses: {}
       tags:
         - Endpoints
+  /api/v1/gallery:
+    get:
+      summary: "Published posts of a municipality (the user's own by default), or the\nuser's own posts in every state (view=mine)."
+      operationId: publishedPostsOfAMunicipalitytheUsersOwnByDefaultOrTheUsersOwnPostsInEveryStateviewmine
+      description: ''
+      parameters:
+        -
+          in: query
+          name: view
+          description: 'all, featured, winners, or mine.'
+          example: all
+          required: false
+          schema:
+            type: string
+            description: 'all, featured, winners, or mine.'
+            example: all
+        -
+          in: query
+          name: kind
+          description: 'clean_up or contest_entry.'
+          example: clean_up
+          required: false
+          schema:
+            type: string
+            description: 'clean_up or contest_entry.'
+            example: clean_up
+        -
+          in: query
+          name: municipality_id
+          description: "An active municipality. Defaults to the user's own."
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: "An active municipality. Defaults to the user's own."
+            example: 16
+        -
+          in: query
+          name: barangay_id
+          description: 'Posts from one barangay.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Posts from one barangay.'
+            example: 16
+        -
+          in: query
+          name: challenge_id
+          description: 'Entries of one photo contest.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Entries of one photo contest.'
+            example: 16
+        -
+          in: query
+          name: sort
+          description: 'latest or popular (most cheered).'
+          example: latest
+          required: false
+          schema:
+            type: string
+            description: 'latest or popular (most cheered).'
+            example: latest
+        -
+          in: query
+          name: per_page
+          description: 'Posts per page, 1 to 48.'
+          example: 12
+          required: false
+          schema:
+            type: integer
+            description: 'Posts per page, 1 to 48.'
+            example: 12
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Gallery
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                view:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+                kind:
+                  type: string
+                  description: ''
+                  example: clean_up
+                  enum:
+                    - clean_up
+                    - contest_entry
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                challenge_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                sort:
+                  type: string
+                  description: ''
+                  example: null
+                  nullable: true
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 48.'
+                  example: 22
+                  nullable: true
+    post:
+      summary: "Share photos or a video. Resident and barangay posts wait for MENRO\nreview; MENRO personnel's posts are published directly."
+      operationId: sharePhotosOrAVideoResidentAndBarangayPostsWaitForMENROReviewMENROPersonnelsPostsArePublishedDirectly
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Gallery
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  description: ''
+                  example: clean_up
+                  enum:
+                    - clean_up
+                    - contest_entry
+                author_type:
+                  type: string
+                  description: ''
+                  example: resident
+                  enum:
+                    - resident
+                    - barangay
+                    - menro
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                barangay_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                challenge_id:
+                  type: integer
+                  description: 'Must match an existing stored value.'
+                  example: 16
+                  nullable: true
+                title:
+                  type: string
+                  description: 'Must not be greater than 120 characters.'
+                  example: 'n'
+                caption:
+                  type: string
+                  description: 'Must not be greater than 1000 characters.'
+                  example: g
+                  nullable: true
+                location_name:
+                  type: string
+                  description: 'Must not be greater than 160 characters.'
+                  example: z
+                  nullable: true
+                media:
+                  type: array
+                  description: 'Must be a file.'
+                  items:
+                    type: string
+                    format: binary
+                before_photo:
+                  type: string
+                  format: binary
+                  description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
+                  nullable: true
+                video_poster:
+                  type: string
+                  format: binary
+                  description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
+                  nullable: true
+              required:
+                - kind
+                - title
+                - media
+  '/api/v1/gallery/{post_id}':
+    get:
+      summary: ''
+      operationId: getApiV1GalleryPost_id
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Gallery
+    delete:
+      summary: 'Delete your own post. Winning contest entries stay.'
+      operationId: deleteYourOwnPostWinningContestEntriesStay
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Gallery
+    parameters:
+      -
+        in: path
+        name: post_id
+        description: 'The ID of the post.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  '/api/v1/gallery/{post_id}/cheer':
+    post:
+      summary: 'Cheer a post (once per person; not your own).'
+      operationId: cheerAPostoncePerPersonNotYourOwn
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Gallery
+    delete:
+      summary: ''
+      operationId: deleteApiV1GalleryPost_idCheer
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Gallery
+    parameters:
+      -
+        in: path
+        name: post_id
+        description: 'The ID of the post.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  '/api/v1/gallery-media/{media_id}':
+    get:
+      summary: "Stream a photo or video. `?size=thumb` returns the preview (a video's\nstill frame). Videos support byte ranges."
+      operationId: streamAPhotoOrVideosizethumbReturnsThePreviewaVideosStillFrameVideosSupportByteRanges
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Gallery
+    parameters:
+      -
+        in: path
+        name: media_id
+        description: 'The ID of the media.'
+        example: 16
+        required: true
+        schema:
+          type: integer
+  /api/v1/manage/gallery:
+    get:
+      summary: ''
+      operationId: getApiV1ManageGallery
+      description: ''
+      parameters:
+        -
+          in: query
+          name: status
+          description: 'pending (default), approved, rejected, or removed.'
+          example: pending
+          required: false
+          schema:
+            type: string
+            description: 'pending (default), approved, rejected, or removed.'
+            example: pending
+        -
+          in: query
+          name: kind
+          description: 'clean_up or contest_entry.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'clean_up or contest_entry.'
+            example: architecto
+        -
+          in: query
+          name: municipality_id
+          description: 'Municipality id.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Municipality id.'
+            example: 16
+        -
+          in: query
+          name: challenge_id
+          description: 'Entries of one photo contest.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Entries of one photo contest.'
+            example: 16
+        -
+          in: query
+          name: search
+          description: 'Matches the title or place.'
+          example: architecto
+          required: false
+          schema:
+            type: string
+            description: 'Matches the title or place.'
+            example: architecto
+        -
+          in: query
+          name: per_page
+          description: 'Rows per page, 1 to 50.'
+          example: 16
+          required: false
+          schema:
+            type: integer
+            description: 'Rows per page, 1 to 50.'
+            example: 16
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Gallery Moderation'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: ''
+                  example: removed
+                  enum:
+                    - pending
+                    - approved
+                    - rejected
+                    - removed
+                  nullable: true
+                kind:
+                  type: string
+                  description: ''
+                  example: clean_up
+                  enum:
+                    - clean_up
+                    - contest_entry
+                  nullable: true
+                municipality_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                challenge_id:
+                  type: integer
+                  description: ''
+                  example: 16
+                  nullable: true
+                search:
+                  type: string
+                  description: 'Must not be greater than 100 characters.'
+                  example: 'n'
+                  nullable: true
+                per_page:
+                  type: integer
+                  description: 'Must be at least 1. Must not be greater than 50.'
+                  example: 7
+                  nullable: true
+  '/api/v1/manage/gallery/{post_id}/review':
+    post:
+      summary: ''
+      operationId: postApiV1ManageGalleryPost_idReview
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - 'Gallery Moderation'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  description: ''
+                  example: reject
+                  enum:
+                    - approve
+                    - reject
+                    - remove
+                    - feature
+                    - unfeature
+                note:
+                  type: string
+                  description: 'Must not be greater than 500 characters.'
+                  example: b
+                  nullable: true
+              required:
+                - action
+    parameters:
+      -
+        in: path
+        name: post_id
+        description: 'The ID of the post.'
+        example: 16
+        required: true
+        schema:
+          type: integer
   /api/v1/menro/concerns:
     get:
       summary: ''
@@ -4161,7 +4947,7 @@ paths:
                 target_date:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>today</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                   nullable: true
                 note:
                   type: string
@@ -4544,12 +5330,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:26'
+                  example: '2026-11-21T08:46:14'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                   nullable: true
                 category_id:
                   type: integer
@@ -4740,12 +5526,12 @@ paths:
                 from:
                   type: string
                   description: 'Must be a valid date.'
-                  example: '2026-11-14T09:27:25'
+                  example: '2026-11-21T08:46:13'
                   nullable: true
                 to:
                   type: string
                   description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
-                  example: '2052-12-07'
+                  example: '2052-12-14'
                   nullable: true
   /api/v1/geocode/reverse:
     get:
@@ -4953,6 +5739,103 @@ paths:
         required: true
         schema:
           type: string
+  /api/v1/push-subscriptions/key:
+    get:
+      summary: "Whether push is available and the VAPID public key browsers subscribe\nwith. `public_key` is null when the server has push turned off."
+      operationId: whetherPushIsAvailableAndTheVAPIDPublicKeyBrowsersSubscribeWithpublicKeyIsNullWhenTheServerHasPushTurnedOff
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Notifications
+  /api/v1/push-subscriptions:
+    post:
+      summary: "Register this device. Re-registering an endpoint updates it, and moves\nit to the signed-in account if another account used this browser."
+      operationId: registerThisDeviceReRegisteringAnEndpointUpdatesItAndMovesItToTheSignedInAccountIfAnotherAccountUsedThisBrowser
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                endpoint:
+                  type: string
+                  description: 'Must be a valid URL. Must not be greater than 2048 characters.'
+                  example: b
+                keys:
+                  type: object
+                  description: ''
+                  example: []
+                  properties:
+                    p256dh:
+                      type: string
+                      description: 'Must not be greater than 255 characters.'
+                      example: 'n'
+                    auth:
+                      type: string
+                      description: 'Must not be greater than 255 characters.'
+                      example: g
+                  required:
+                    - p256dh
+                    - auth
+                content_encoding:
+                  type: string
+                  description: ''
+                  example: aesgcm
+                  enum:
+                    - aesgcm
+                    - aes128gcm
+                  nullable: true
+              required:
+                - endpoint
+    delete:
+      summary: 'Unregister this device: when push is turned off, or before signing out.'
+      operationId: unregisterThisDeviceWhenPushIsTurnedOffOrBeforeSigningOut
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                endpoint:
+                  type: string
+                  description: 'Must not be greater than 2048 characters.'
+                  example: b
+              required:
+                - endpoint
   '/api/v1/auth/email/change/{id}/{hash}':
     post:
       summary: "Confirm the new address with the signed link from the email. Works\nwithout signing in, so the link can be opened on any device. Other\ndevices are signed out, and the previous address is told."
@@ -5297,12 +6180,46 @@ paths:
                 appearance:
                   type: string
                   description: ''
-                  example: system
+                  example: light
                   enum:
                     - light
                     - dark
                     - system
                   nullable: true
+  /api/v1/profile/tours:
+    post:
+      summary: "Remember that the first-visit walkthrough of an area was finished or\nskipped, so it is not offered again on any device. Repeats are harmless."
+      operationId: rememberThatTheFirstVisitWalkthroughOfAnAreaWasFinishedOrSkippedSoItIsNotOfferedAgainOnAnyDeviceRepeatsAreHarmless
+      description: ''
+      parameters:
+        -
+          in: header
+          name: X-XSRF-TOKEN
+          description: ''
+          example: '{XSRF-TOKEN cookie value}'
+          schema:
+            type: string
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tour:
+                  type: string
+                  description: ''
+                  example: district
+                  enum:
+                    - community
+                    - menro
+                    - admin
+                    - district
+              required:
+                - tour
   /api/v1/profile/community:
     put:
       summary: "Set where a resident reports from: required once after signing up\nwith Google, and available later to move to another municipality."

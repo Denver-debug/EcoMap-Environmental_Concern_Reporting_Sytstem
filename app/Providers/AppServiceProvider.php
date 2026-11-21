@@ -6,12 +6,14 @@ use App\Models\Challenge;
 use App\Models\ConcernEvidence;
 use App\Models\EcoEvent;
 use App\Models\EnvironmentalConcern;
+use App\Models\GalleryPost;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
 use App\Policies\V1\ChallengePolicy;
 use App\Policies\V1\ConcernEvidencePolicy;
 use App\Policies\V1\EcoEventPolicy;
 use App\Policies\V1\EnvironmentalConcernPolicy;
+use App\Policies\V1\GalleryPostPolicy;
 use App\Policies\V1\UserPolicy;
 use App\Services\PushNotifications;
 use App\Services\SignIn;
@@ -138,6 +140,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('reports', fn (Request $request) => Limit::perHour(10)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
 
+        RateLimiter::for('gallery', fn (Request $request) => Limit::perHour(12)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+
         RateLimiter::for('workflow', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
 
         RateLimiter::for('routing', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
@@ -157,6 +161,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ConcernEvidence::class, ConcernEvidencePolicy::class);
         Gate::policy(EcoEvent::class, EcoEventPolicy::class);
         Gate::policy(EnvironmentalConcern::class, EnvironmentalConcernPolicy::class);
+        Gate::policy(GalleryPost::class, GalleryPostPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
 
         Abilities::define();

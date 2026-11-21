@@ -21,6 +21,7 @@ use LogicException;
  * @property int|null $environmental_concern_id
  * @property int|null $challenge_id
  * @property int|null $eco_event_id
+ * @property int|null $gallery_post_id
  * @property string $reason
  * @property string $idempotency_key
  * @property int|null $created_by_id
@@ -29,11 +30,12 @@ use LogicException;
  * @property-read EnvironmentalConcern|null $concern
  * @property-read Challenge|null $challenge
  * @property-read EcoEvent|null $ecoEvent
+ * @property-read GalleryPost|null $galleryPost
  * @property-read User|null $createdBy
  */
 #[Fillable([
     'user_id', 'municipality_id', 'points', 'type', 'environmental_concern_id', 'challenge_id', 'eco_event_id',
-    'reason', 'idempotency_key', 'created_by_id', 'created_at',
+    'gallery_post_id', 'reason', 'idempotency_key', 'created_by_id', 'created_at',
 ])]
 class EcoPointTransaction extends Model
 {
@@ -87,6 +89,14 @@ class EcoPointTransaction extends Model
     public function ecoEvent(): BelongsTo
     {
         return $this->belongsTo(EcoEvent::class);
+    }
+
+    /**
+     * @return BelongsTo<GalleryPost, $this>
+     */
+    public function galleryPost(): BelongsTo
+    {
+        return $this->belongsTo(GalleryPost::class);
     }
 
     /**

@@ -8,6 +8,7 @@ enum RoleSlug: string
     case DistrictAdmin = 'district_admin';
     case MenroAdmin = 'menro_admin';
     case MenroStaff = 'menro_staff';
+    case BarangayOfficial = 'barangay_official';
     case Community = 'community';
 
     public function label(): string
@@ -17,6 +18,7 @@ enum RoleSlug: string
             self::DistrictAdmin => 'District Administrator',
             self::MenroAdmin => 'MENRO Administrator',
             self::MenroStaff => 'MENRO Staff',
+            self::BarangayOfficial => 'Barangay Official',
             self::Community => 'Community User',
         };
     }
@@ -30,6 +32,7 @@ enum RoleSlug: string
             self::SystemAdmin => 'platform',
             self::DistrictAdmin => 'district',
             self::MenroAdmin, self::MenroStaff => 'office',
+            self::BarangayOfficial => 'barangay',
             self::Community => 'self',
         };
     }
@@ -41,6 +44,7 @@ enum RoleSlug: string
             self::DistrictAdmin => 'Aggregated reporting for municipalities within an assigned district.',
             self::MenroAdmin => 'Manages reports, staff, challenges, and settings for an assigned MENRO office.',
             self::MenroStaff => 'Responds to and resolves reports assigned by the MENRO office.',
+            self::BarangayOfficial => 'Represents one barangay: posts its clean-ups, enters barangay contests, and follows its standing.',
             self::Community => 'Submits environmental concerns and participates in challenges.',
         };
     }

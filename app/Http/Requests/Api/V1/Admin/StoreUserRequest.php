@@ -44,12 +44,14 @@ class StoreUserRequest extends ApiRequest
             'password' => ['prohibited'],
             // Residents report to the MENRO office of their municipality, so it must be one EcoMap serves.
             'municipality_id' => [
-                Rule::requiredIf($this->input('role') === RoleSlug::Community->value),
+                Rule::requiredIf(in_array($this->input('role'), [RoleSlug::Community->value, RoleSlug::BarangayOfficial->value], true)),
                 'nullable',
                 'integer',
                 Rule::exists('municipalities', 'id')->where('is_active', true),
             ],
+            // A barangay official's account represents its barangay.
             'barangay_id' => [
+                Rule::requiredIf($this->input('role') === RoleSlug::BarangayOfficial->value),
                 'nullable',
                 'integer',
                 Rule::exists('barangays', 'id')
@@ -70,6 +72,7 @@ class StoreUserRequest extends ApiRequest
         return [
             'password.prohibited' => 'Administrators do not choose passwords. The person sets their own from the invitation email.',
             'municipality_id.required' => 'Choose the municipality this resident lives in.',
+            'barangay_id.required' => 'Choose the barangay this account represents.',
             'municipality_id.exists' => 'Choose a municipality that is currently served by '.app(SystemSettings::class)->get('branding.name').'.',
             'barangay_id.exists' => 'Choose a barangay within the selected municipality.',
         ];

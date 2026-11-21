@@ -1,22 +1,30 @@
-name: Challenges
+name: Gallery
 description: |-
 
-  Community view of challenges and missions open to the user.
+  Photos and videos of places residents, barangays, and MENRO cleaned,
+  and photo contest entries. Resident and barangay posts appear once MENRO
+  approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+  browse and cheer them.
 endpoints:
   -
     custom: []
     httpMethods:
       - GET
-    uri: api/v1/challenges
+    uri: api/v1/gallery
     metadata:
       custom: []
-      groupName: Challenges
+      groupName: Gallery
       groupDescription: |-
 
-        Community view of challenges and missions open to the user.
+        Photos and videos of places residents, barangays, and MENRO cleaned,
+        and photo contest entries. Resident and barangay posts appear once MENRO
+        approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+        browse and cheer them.
       subgroup: ''
       subgroupDescription: ''
-      title: ''
+      title: |-
+        Published posts of a municipality (the user's own by default), or the
+        user's own posts in every state (view=mine).
       description: ''
       authenticated: true
       deprecated: false
@@ -26,12 +34,96 @@ endpoints:
       Accept: application/json
     urlParameters: []
     cleanUrlParameters: []
-    queryParameters: []
-    cleanQueryParameters: []
-    bodyParameters:
-      filter:
+    queryParameters:
+      view:
         custom: []
-        name: filter
+        name: view
+        description: 'all, featured, winners, or mine.'
+        required: false
+        example: all
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      kind:
+        custom: []
+        name: kind
+        description: 'clean_up or contest_entry.'
+        required: false
+        example: clean_up
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: "An active municipality. Defaults to the user's own."
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      barangay_id:
+        custom: []
+        name: barangay_id
+        description: 'Posts from one barangay.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      challenge_id:
+        custom: []
+        name: challenge_id
+        description: 'Entries of one photo contest.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      sort:
+        custom: []
+        name: sort
+        description: 'latest or popular (most cheered).'
+        required: false
+        example: latest
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      per_page:
+        custom: []
+        name: per_page
+        description: 'Posts per page, 1 to 48.'
+        required: false
+        example: 12
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      view: all
+      kind: clean_up
+      municipality_id: 16
+      barangay_id: 16
+      challenge_id: 16
+      sort: latest
+      per_page: 12
+    bodyParameters:
+      view:
+        custom: []
+        name: view
         description: ''
         required: false
         example: null
@@ -40,85 +132,80 @@ endpoints:
         exampleWasSpecified: false
         nullable: true
         deprecated: false
-      type:
+      kind:
         custom: []
-        name: type
+        name: kind
         description: ''
         required: false
-        example: custom
+        example: clean_up
         type: string
         enumValues:
-          - verified_reporting
-          - community_participation
-          - barangay_eco
-          - time_bound_mission
-          - custom
+          - clean_up
+          - contest_entry
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      barangay_id:
+        custom: []
+        name: barangay_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      challenge_id:
+        custom: []
+        name: challenge_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      sort:
+        custom: []
+        name: sort
+        description: ''
+        required: false
+        example: null
+        type: string
+        enumValues: []
         exampleWasSpecified: false
         nullable: true
         deprecated: false
       per_page:
         custom: []
         name: per_page
-        description: 'Must be at least 1. Must not be greater than 50.'
+        description: 'Must be at least 1. Must not be greater than 48.'
         required: false
-        example: 1
+        example: 22
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      type: custom
-      per_page: 1
-    fileParameters: []
-    responses: []
-    responseFields: []
-    auth:
-      - headers
-      - X-XSRF-TOKEN
-      - 6g43cv8PD1aE5beadkZfhV6
-    controller: null
-    method: null
-    route: null
-  -
-    custom: []
-    httpMethods:
-      - GET
-    uri: 'api/v1/challenges/{id}'
-    metadata:
-      custom: []
-      groupName: Challenges
-      groupDescription: |-
-
-        Community view of challenges and missions open to the user.
-      subgroup: ''
-      subgroupDescription: ''
-      title: ''
-      description: ''
-      authenticated: true
-      deprecated: false
-    headers:
-      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
-      Content-Type: application/json
-      Accept: application/json
-    urlParameters:
-      id:
-        custom: []
-        name: id
-        description: 'The ID of the challenge.'
-        required: true
-        example: 1
-        type: integer
-        enumValues: []
-        exampleWasSpecified: false
-        nullable: false
-        deprecated: false
-    cleanUrlParameters:
-      id: 1
-    queryParameters: []
-    cleanQueryParameters: []
-    bodyParameters: []
-    cleanBodyParameters: []
+      kind: clean_up
+      municipality_id: 16
+      barangay_id: 16
+      challenge_id: 16
+      per_page: 22
     fileParameters: []
     responses: []
     responseFields: []
@@ -133,13 +220,197 @@ endpoints:
     custom: []
     httpMethods:
       - POST
-    uri: 'api/v1/challenges/{challenge_id}/participation'
+    uri: api/v1/gallery
     metadata:
       custom: []
-      groupName: Challenges
+      groupName: Gallery
       groupDescription: |-
 
-        Community view of challenges and missions open to the user.
+        Photos and videos of places residents, barangays, and MENRO cleaned,
+        and photo contest entries. Resident and barangay posts appear once MENRO
+        approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+        browse and cheer them.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Share photos or a video. Resident and barangay posts wait for MENRO
+        review; MENRO personnel's posts are published directly.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: multipart/form-data
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      kind:
+        custom: []
+        name: kind
+        description: ''
+        required: true
+        example: clean_up
+        type: string
+        enumValues:
+          - clean_up
+          - contest_entry
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      author_type:
+        custom: []
+        name: author_type
+        description: ''
+        required: false
+        example: resident
+        type: string
+        enumValues:
+          - resident
+          - barangay
+          - menro
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: 'Must match an existing stored value.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      barangay_id:
+        custom: []
+        name: barangay_id
+        description: 'Must match an existing stored value.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      challenge_id:
+        custom: []
+        name: challenge_id
+        description: 'Must match an existing stored value.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      title:
+        custom: []
+        name: title
+        description: 'Must not be greater than 120 characters.'
+        required: true
+        example: 'n'
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      caption:
+        custom: []
+        name: caption
+        description: 'Must not be greater than 1000 characters.'
+        required: false
+        example: g
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      location_name:
+        custom: []
+        name: location_name
+        description: 'Must not be greater than 160 characters.'
+        required: false
+        example: z
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      media:
+        custom: []
+        name: media
+        description: 'Must be a file.'
+        required: true
+        example:
+          - null
+        type: 'file[]'
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      before_photo:
+        custom: []
+        name: before_photo
+        description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
+        required: false
+        example: null
+        type: file
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      video_poster:
+        custom: []
+        name: video_poster
+        description: 'Must be a file. Must be an image. Must not be greater than 5120 kilobytes.'
+        required: false
+        example: null
+        type: file
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      kind: clean_up
+      author_type: resident
+      municipality_id: 16
+      barangay_id: 16
+      challenge_id: 16
+      title: 'n'
+      caption: g
+      location_name: z
+    fileParameters:
+      media:
+        - null
+      before_photo: null
+      video_poster: null
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/v1/gallery/{post_id}'
+    metadata:
+      custom: []
+      groupName: Gallery
+      groupDescription: |-
+
+        Photos and videos of places residents, barangays, and MENRO cleaned,
+        and photo contest entries. Resident and barangay posts appear once MENRO
+        approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+        browse and cheer them.
       subgroup: ''
       subgroupDescription: ''
       title: ''
@@ -151,19 +422,19 @@ endpoints:
       Content-Type: application/json
       Accept: application/json
     urlParameters:
-      challenge_id:
+      post_id:
         custom: []
-        name: challenge_id
-        description: 'The ID of the challenge.'
+        name: post_id
+        description: 'The ID of the post.'
         required: true
-        example: 1
+        example: 16
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      challenge_id: 1
+      post_id: 16
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -182,13 +453,120 @@ endpoints:
     custom: []
     httpMethods:
       - DELETE
-    uri: 'api/v1/challenges/{challenge_id}/participation'
+    uri: 'api/v1/gallery/{post_id}'
     metadata:
       custom: []
-      groupName: Challenges
+      groupName: Gallery
       groupDescription: |-
 
-        Community view of challenges and missions open to the user.
+        Photos and videos of places residents, barangays, and MENRO cleaned,
+        and photo contest entries. Resident and barangay posts appear once MENRO
+        approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+        browse and cheer them.
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Delete your own post. Winning contest entries stay.'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      post_id:
+        custom: []
+        name: post_id
+        description: 'The ID of the post.'
+        required: true
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      post_id: 16
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/v1/gallery/{post_id}/cheer'
+    metadata:
+      custom: []
+      groupName: Gallery
+      groupDescription: |-
+
+        Photos and videos of places residents, barangays, and MENRO cleaned,
+        and photo contest entries. Resident and barangay posts appear once MENRO
+        approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+        browse and cheer them.
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Cheer a post (once per person; not your own).'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      post_id:
+        custom: []
+        name: post_id
+        description: 'The ID of the post.'
+        required: true
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      post_id: 16
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/v1/gallery/{post_id}/cheer'
+    metadata:
+      custom: []
+      groupName: Gallery
+      groupDescription: |-
+
+        Photos and videos of places residents, barangays, and MENRO cleaned,
+        and photo contest entries. Resident and barangay posts appear once MENRO
+        approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+        browse and cheer them.
       subgroup: ''
       subgroupDescription: ''
       title: ''
@@ -200,19 +578,73 @@ endpoints:
       Content-Type: application/json
       Accept: application/json
     urlParameters:
-      challenge_id:
+      post_id:
         custom: []
-        name: challenge_id
-        description: 'The ID of the challenge.'
+        name: post_id
+        description: 'The ID of the post.'
         required: true
-        example: 1
+        example: 16
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      challenge_id: 1
+      post_id: 16
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/v1/gallery-media/{media_id}'
+    metadata:
+      custom: []
+      groupName: Gallery
+      groupDescription: |-
+
+        Photos and videos of places residents, barangays, and MENRO cleaned,
+        and photo contest entries. Resident and barangay posts appear once MENRO
+        approves them; approved clean-ups earn EcoPoints. Everyone signed in can
+        browse and cheer them.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        Stream a photo or video. `?size=thumb` returns the preview (a video's
+        still frame). Videos support byte ranges.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      media_id:
+        custom: []
+        name: media_id
+        description: 'The ID of the media.'
+        required: true
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      media_id: 16
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []

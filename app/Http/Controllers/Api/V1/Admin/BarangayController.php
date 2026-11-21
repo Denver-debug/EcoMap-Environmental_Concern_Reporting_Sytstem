@@ -34,7 +34,11 @@ class BarangayController extends ApiController
         $this->authorizeMunicipality($request, $municipality->id);
 
         return BarangayResource::collection(
-            $municipality->barangays()->withCount('concerns')->orderBy('name')->get(),
+            $municipality->barangays()
+                ->withCount('concerns')
+                ->with('officialAssignments.user:id,name,email,status,password,google_id,email_verified_at')
+                ->orderBy('name')
+                ->get(),
         );
     }
 

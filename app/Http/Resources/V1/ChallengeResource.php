@@ -2,11 +2,15 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Enums\ChallengeStatus;
 use App\Models\Barangay;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
+use App\Models\ChallengeWinner;
 use App\Models\ConcernCategory;
+use App\Models\GalleryMedia;
 use App\Models\User;
+use App\Services\Challenges\ContestService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +34,7 @@ class ChallengeResource extends JsonResource
             'instructions' => $this->instructions,
             'type' => ['value' => $this->type->value, 'label' => $this->type->label()],
             'scope' => ['value' => $this->scope->value, 'label' => $this->scope->label()],
+            'entrant_type' => ['value' => $this->entrant_type->value, 'label' => $this->entrant_type->label()],
             'municipality' => $this->whenLoaded('municipality', fn () => $this->municipality ? [
                 'id' => $this->municipality->id,
                 'name' => $this->municipality->name,
@@ -53,8 +58,12 @@ class ChallengeResource extends JsonResource
             ] : null),
             'max_rewarded_participants' => $this->max_rewarded_participants,
             'per_user_daily_cap' => $this->per_user_daily_cap,
+            'entry_limit' => $this->isContest() ? $this->entryLimit() : null,
+            'winner_limit' => $this->isContest() ? ContestService::winnerLimit($this->resource) : null,
             'rules_version' => $this->rules_version,
             'is_mission' => $this->isMission(),
+            'is_contest' => $this->isContest(),
+            'winners' => $this->whenLoaded('winners', fn () => $this->winners->map(fn (ChallengeWinner $winner) => self::presentWinner($winner))->values()),
             'is_demo' => $this->is_demo,
             'published_at' => $this->published_at?->toIso8601String(),
             'paused_at' => $this->paused_at?->toIso8601String(),
@@ -75,7 +84,41 @@ class ChallengeResource extends JsonResource
                 'can_manage' => $canManage,
                 'rules_editable' => $canManage && $this->status->rulesEditable(),
                 'actions' => $canManage ? $this->availableActions() : [],
+                // Judged contests: once ended, until the winners are announced.
+                'can_announce_winners' => $canManage && $this->isContest() && $this->status === ChallengeStatus::Completed
+                    && $this->relationLoaded('winners') && $this->winners->isEmpty(),
             ],
+        ];
+    }
+
+    /**
+     * Relations a challenge's winners are shown with.
+     *
+     * @var list<string>
+     */
+    public const WINNER_RELATIONS = ['winners.post.media', 'winners.user:id,name', 'winners.barangay:id,name'];
+
+    /**
+     * A podium place: the winning photo (while it is in the gallery) and
+     * who won, by public display name or barangay.
+     *
+     * @return array<string, mixed>
+     */
+    public static function presentWinner(ChallengeWinner $winner): array
+    {
+        $post = $winner->post !== null && $winner->post->isPublished() ? $winner->post : null;
+        $cover = $post?->media->first(fn (GalleryMedia $media) => ! $media->isVideo() || $media->poster_path !== null);
+
+        return [
+            'rank' => $winner->rank,
+            'name' => $winner->barangay !== null ? 'Barangay '.$winner->barangay->name : ($winner->user?->publicName() ?? 'Resident'),
+            'barangay' => $winner->barangay ? ['id' => $winner->barangay->id, 'name' => $winner->barangay->name] : null,
+            'post' => $post ? [
+                'id' => $post->id,
+                'title' => $post->title,
+                'thumbnail_url' => $cover ? route('api.gallery.media.show', ['media' => $cover, 'size' => 'thumb'], absolute: false) : null,
+            ] : null,
+            'awarded_at' => $winner->awarded_at->toIso8601String(),
         ];
     }
 

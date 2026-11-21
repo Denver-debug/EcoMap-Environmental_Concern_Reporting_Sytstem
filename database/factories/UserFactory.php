@@ -91,4 +91,18 @@ class UserFactory extends Factory
     {
         return $this->afterCreating(fn (User $user) => $user->assignRole(RoleSlug::MenroStaff, $office));
     }
+
+    /**
+     * The account of a barangay: it lives in and represents the barangay.
+     */
+    public function barangayOfficial(Barangay $barangay): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'municipality_id' => $barangay->municipality_id,
+            'barangay_id' => $barangay->id,
+        ])->afterCreating(function (User $user) use ($barangay) {
+            $user->assignRole(RoleSlug::Community);
+            $user->assignRole(RoleSlug::BarangayOfficial, barangay: $barangay);
+        });
+    }
 }
