@@ -191,6 +191,10 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 | GET | `/badges` | Active badges |
 | GET | `/leaderboard` | Query: `type` (`individual` or `barangay`), `period` (`week`, `month`, `year`, `all`), `municipality_id`, `page`, `per_page` (default 10, max 50). Ranks cover the whole period; `meta` pages them. `data.me` is the viewer's own rank on every page. Individual entries use public display names only. Barangay entries carry the eco `score` and its parts: `verified_reports`, `clean_ups`, `event_check_ins`, `contributors` |
 | GET | `/barangays` | Every active barangay of a municipality ranked by eco score. Query: `municipality_id` (default the user's), `period` (`week`, `month` (default), `year`, `all`). Rows add `trophies`, `wins`, `is_mine`, and `represented` |
+| GET | `/rewards` | The resident's municipality's available rewards (active, not past `available_until`), by `min_level` then `cost`. Each adds `remaining` (null when unlimited), `my_redemptions_count`, `locked` (below `min_level`), `can_redeem`, and `refusal` (why not, e.g. "You need 40 more EcoPoints."). `meta` carries `balance` and `level` |
+| POST | `/rewards/{id}/redemptions` | Verified email required. Spends the cost at once and returns the redemption (201) with its `claim_code`. 422 (`errors.reward`) when unavailable, out of stock, over the per-person limit, below the level, or short of points. 404 for another municipality's reward |
+| GET | `/reward-redemptions` | The resident's redemptions, waiting ones first, with `claim_code`, the reward's `claim_instructions`, and `permissions.can_cancel`. Query: `status` (`pending`, `claimed`, `cancelled`), `per_page` |
+| POST | `/reward-redemptions/{id}/cancellation` | Cancel your own redemption before collecting it; the points are refunded. 422 once claimed or cancelled; 404 for someone else's |
 | GET | `/barangays/{id}` | A barangay's page: `standing` (`month`, `all`), `trophies`, `officials` (public names), `residents` count, six `recent_posts`, open `challenges` it can take part in. 404 for inactive barangays |
 
 ## Gallery
@@ -277,6 +281,19 @@ MENRO administrators plan their municipality's events; system administrators pla
 | GET | `/manage/events/{id}/registrations` | Registrants with full names (so staff can confirm who holds a ticket), checked-in residents first. Query: `search`, `attended` (`yes`, `no`), `per_page` |
 | POST | `/manage/events/{id}/check-ins` | Body: `ticket` (scanned `ecomap:ticket:CODE` or the typed code; case, spaces, and dashes are ignored) or `registration_id` (picked from the list). Returns the registration, `already_checked_in`, and `points_awarded`. Open from an hour before the start to two hours after the end. Refused for another event's ticket, for the staff member's own ticket, and for suspended accounts |
 
+## Reward management
+
+MENRO administrators run their municipality's rewards catalog; system administrators run any. MENRO staff can list rewards and redemptions and hand rewards over. Rewards are non-monetary.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/manage/rewards` | Filters: `status` (`active`, `inactive`), `municipality_id`, `search`. Includes `remaining`, `pending_count`, and `claimed_count` |
+| POST | `/manage/rewards` | Fields: `title`, `description`, `kind` (`eco_goods`, `plants`, `certificate`, `experience`, `other`), `municipality_id`, `cost` (1 up to `ecomap.rewards.max_cost`), `min_level` (1 to 6), `stock` (null for no limit), `per_user_limit` (null for no limit), `claim_instructions`, `is_active`, `available_until` (optional, in the future) |
+| GET / PUT | `/manage/rewards/{id}` | Detail and edit. Cost and level changes apply to new redemptions only. Stock cannot go below the units already redeemed (422); the municipality cannot change |
+| GET | `/manage/reward-redemptions` | Redemptions with full names, waiting ones first. Query: `status`, `reward_id`, `search` (resident name), `per_page`. Claim codes are never sent to staff |
+| POST | `/manage/reward-redemptions/claims` | Hand a reward over. Body: `code` (scanned `ecomap:reward:CODE` or typed; case, spaces, and dashes are ignored) or `redemption_id`. Returns the redemption and `already_claimed`. Another municipality's code reads as unknown. Refused for cancelled redemptions and for the staff member's own |
+| POST | `/manage/reward-redemptions/{id}/cancellation` | Administrators only. Body: `reason` (required, sent to the resident). Refunds the points |
+
 ## Notifications
 
 | Method | Path | Description |
@@ -321,4 +338,4 @@ Every in-app notification is also pushed to the user's registered devices as `{ 
 | POST | `/admin/settings/reset` | System admin | Body: `group` (`branding`, `theme`, `appearance`, `map`, `navigation`, `reports`, `features`, `notifications`, `announcement`, `pagination`). Uploaded images are kept |
 | POST / DELETE | `/admin/settings/assets/{slot}` | System admin | Upload (`file`: PNG, JPG, or WebP up to 2 MB, 32–4096 px; the favicon must be a square PNG or WebP) or remove a logo or the favicon. SVG is refused. Images are re-encoded and resized on the server |
 
-When challenges, gamification, or eco events are switched off in the settings, `/challenges*`, `/gamification/*`, `/badges`, `/leaderboard`, and `/events*` answer 404 ("This feature is turned off.") to community members. Staff keep access, and points continue to accrue.
+When challenges, gamification, or eco events are switched off in the settings, `/challenges*`, `/gamification/*`, `/badges`, `/leaderboard`, `/rewards`, `/reward-redemptions*`, and `/events*` answer 404 ("This feature is turned off.") to community members. Staff keep access, and points continue to accrue.

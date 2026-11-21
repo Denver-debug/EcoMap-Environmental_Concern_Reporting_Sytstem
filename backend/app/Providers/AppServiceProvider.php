@@ -7,6 +7,8 @@ use App\Models\ConcernEvidence;
 use App\Models\EcoEvent;
 use App\Models\EnvironmentalConcern;
 use App\Models\GalleryPost;
+use App\Models\Reward;
+use App\Models\RewardRedemption;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
 use App\Policies\V1\ChallengePolicy;
@@ -14,6 +16,7 @@ use App\Policies\V1\ConcernEvidencePolicy;
 use App\Policies\V1\EcoEventPolicy;
 use App\Policies\V1\EnvironmentalConcernPolicy;
 use App\Policies\V1\GalleryPostPolicy;
+use App\Policies\V1\RewardPolicy;
 use App\Policies\V1\UserPolicy;
 use App\Services\PushNotifications;
 use App\Services\SignIn;
@@ -162,6 +165,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(EcoEvent::class, EcoEventPolicy::class);
         Gate::policy(EnvironmentalConcern::class, EnvironmentalConcernPolicy::class);
         Gate::policy(GalleryPost::class, GalleryPostPolicy::class);
+        Gate::policy(Reward::class, RewardPolicy::class);
+        Gate::policy(RewardRedemption::class, RewardPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
 
         Abilities::define();

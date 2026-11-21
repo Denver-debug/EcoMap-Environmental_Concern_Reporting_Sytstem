@@ -222,7 +222,7 @@ export function CommunityDashboard() {
           </div>
 
           {features.gamification && (
-            <PointsPanel balance={points.data?.balance} level={points.data?.level} loading={points.isLoading} linkTo="/app/profile">
+            <PointsPanel balance={points.data?.balance} level={points.data?.level} loading={points.isLoading} linkTo="/app/rewards" linkLabel="Redeem rewards">
               {counts?.in_review > 0 ? 'Reports in review: no reward until verified.' : 'Points are credited once MENRO verifies a report.'}
             </PointsPanel>
           )}

@@ -8,18 +8,19 @@ const REPEAT_MS = 3000
 /** Frames are scaled to this width before decoding. */
 const DECODE_WIDTH = 640
 
-const MESSAGES = {
-  denied: 'Camera access was blocked. Allow it in your browser settings, or type the ticket code below.',
-  unsupported: 'This browser cannot open the camera here. Camera access needs HTTPS (or localhost). Type the ticket code below instead.',
-  failed: 'The camera could not be started. Close other apps using it, or type the ticket code below.',
-}
+const messages = (code) => ({
+  denied: `Camera access was blocked. Allow it in your browser settings, or type the ${code} below.`,
+  unsupported: `This browser cannot open the camera here. Camera access needs HTTPS (or localhost). Type the ${code} below instead.`,
+  failed: `The camera could not be started. Close other apps using it, or type the ${code} below.`,
+})
 
 /**
  * Camera QR scanner for check-in. The camera starts only when staff press
  * the button, and stops when the page closes. Each decoded text is passed
- * to onScan; while busy is true, scans are ignored.
+ * to onScan; while busy is true, scans are ignored. `noun` names what is
+ * scanned (a ticket, a claim code) in the prompts.
  */
-export function QrScanner({ onScan, busy = false }) {
+export function QrScanner({ onScan, busy = false, noun = 'ticket' }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const timerRef = useRef(null)
@@ -105,6 +106,8 @@ export function QrScanner({ onScan, busy = false }) {
 
   const active = status === 'scanning' || status === 'starting'
 
+  const message = messages(noun === 'ticket' ? 'ticket code' : noun)[status]
+
   return (
     <div className="space-y-3">
       <div className={active ? 'relative overflow-hidden rounded-2xl bg-black' : 'hidden'}>
@@ -113,11 +116,11 @@ export function QrScanner({ onScan, busy = false }) {
           <div className="size-52 rounded-3xl border-4 border-white/85 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)]" />
         </div>
         <p className="absolute inset-x-0 bottom-3 text-center text-xs font-semibold text-white drop-shadow">
-          {status === 'starting' ? 'Starting camera…' : busy ? 'Checking ticket…' : 'Point the camera at the resident’s ticket'}
+          {status === 'starting' ? 'Starting camera…' : busy ? `Checking ${noun}…` : `Point the camera at the resident’s ${noun}`}
         </p>
       </div>
 
-      {MESSAGES[status] && <Notice tone="attention">{MESSAGES[status]}</Notice>}
+      {message && <Notice tone="attention">{message}</Notice>}
 
       {active ? (
         <Button variant="secondary" icon={CameraOff} onClick={stop} className="w-full sm:w-auto">
@@ -125,7 +128,7 @@ export function QrScanner({ onScan, busy = false }) {
         </Button>
       ) : (
         <Button icon={Camera} onClick={start} className="w-full sm:w-auto">
-          Scan tickets with camera
+          Scan {noun}s with camera
         </Button>
       )}
     </div>

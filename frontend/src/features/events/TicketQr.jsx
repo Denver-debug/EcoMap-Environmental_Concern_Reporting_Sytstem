@@ -3,14 +3,15 @@ import { useMemo } from 'react'
 import { formatTicket, ticketPayload } from '../../lib/events'
 
 /**
- * The resident's check-in ticket: a QR code for staff to scan, with the
- * code printed underneath for typing when a camera is not available.
- * Drawn as one SVG path, black on white so every scanner can read it in
- * light and dark mode.
+ * The resident's check-in ticket (or reward claim code): a QR code for
+ * staff to scan, with the code printed underneath for typing when a camera
+ * is not available. Drawn as one SVG path, black on white so every scanner
+ * can read it in light and dark mode.
  */
-export function TicketQr({ code, className }) {
+export function TicketQr({ code, payload, label = 'Ticket code', className }) {
+  const text = payload ?? ticketPayload(code)
   const { size, path } = useMemo(() => {
-    const { modules } = QRCode.create(ticketPayload(code), { errorCorrectionLevel: 'M' })
+    const { modules } = QRCode.create(text, { errorCorrectionLevel: 'M' })
     let d = ''
 
     for (let row = 0; row < modules.size; row++) {
@@ -20,7 +21,7 @@ export function TicketQr({ code, className }) {
     }
 
     return { size: modules.size, path: d }
-  }, [code])
+  }, [text])
 
   const quiet = 2
 
@@ -30,7 +31,7 @@ export function TicketQr({ code, className }) {
         <svg
           viewBox={`${-quiet} ${-quiet} ${size + quiet * 2} ${size + quiet * 2}`}
           role="img"
-          aria-label={`Check-in QR code for ticket ${formatTicket(code)}`}
+          aria-label={`QR code for ${label.toLowerCase()} ${formatTicket(code)}`}
           className="block h-auto w-full"
           shapeRendering="crispEdges"
         >
@@ -39,7 +40,7 @@ export function TicketQr({ code, className }) {
         </svg>
       </div>
       <figcaption className="mt-3 text-center">
-        <span className="block text-xs text-muted">Ticket code</span>
+        <span className="block text-xs text-muted">{label}</span>
         <span className="font-mono text-xl font-bold tracking-[0.2em] text-ink">{formatTicket(code)}</span>
       </figcaption>
     </figure>

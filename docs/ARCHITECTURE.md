@@ -20,6 +20,7 @@ Browser (React SPA)  ──/api, /sanctum──▶  Laravel 13 API  ──▶  M
 - **Domain logic lives in services.** Controllers validate input, authorize, call a service, and return an API Resource:
   - `ConcernWorkflowService`: report lifecycle
   - `PointLedger`: EcoPoints
+  - `RewardService`: rewards catalog and redemptions
   - `BadgeEvaluator`: badges
   - `Challenges\*`: challenge management, lifecycle, progress, and rewards
   - `AnalyticsService`: statistics
@@ -148,8 +149,17 @@ Reassignment ends the open assignment and starts a new one; the full history is 
 - **Adjustments.** Manual corrections are signed adjustment entries with a mandatory reason, recorded in the activity log.
   - **An approved clean-up post earns the clean-up rule** (`cleanup_approved`, default +10), for at most `ecomap.gallery.daily_rewarded_cleanups` (3) posts per person per day. MENRO's own posts and contest entries never earn it; contest winners earn the contest's reward instead.
 - **Badges.** `BadgeEvaluator` awards badges from server-side metrics: verified reports, resolved reports, points earned, challenges completed, eco events attended, approved clean-ups, and photo contest wins. A unique index ensures each badge is earned once. "Manual" badges are awarded only as challenge rewards. Gallery posts show the author's three most recent badges.
-- **Eco levels.** Seedling → Sprout → Sapling → Young Tree → Forest Guardian → Eco Legend, from EcoPoints *earned* (positive entries), so a correction never takes a level away (`Support\EcoLevel`).
-- **Leaderboards.** Leaderboards show public display names only (first name and last initial). Barangays are ranked by **eco score**: one point for each verified report located in the barangay, each approved clean-up posted there, and each eco event check-in by one of its residents.
+- **Eco levels.** Seedling → Sprout → Sapling → Young Tree → Forest Guardian → Eco Legend, from EcoPoints *earned* (positive entries other than reward refunds, the `earned` scope), so neither a correction nor spending takes a level away (`Support\EcoLevel`).
+- **Leaderboards.** Leaderboards show public display names only (first name and last initial). Individual totals leave out reward spending and refunds, so redeeming never costs a rank. Barangays are ranked by **eco score**: one point for each verified report located in the barangay, each approved clean-up posted there, and each eco event check-in by one of its residents.
+
+## Rewards
+
+Residents who build up EcoPoints spend them on rewards from their MENRO office's catalog. Rewards are non-monetary (eco goods, seedlings, certificates, experiences), since the project gives monetary rewards only when the participating LGU formally authorizes them.
+
+- **Catalog.** MENRO administrators of the municipality (and system administrators) set each reward's cost, minimum eco level, optional total stock and per-resident limit, claim instructions, and optional end date. The minimum level is what reserves a reward for residents who have *accumulated* points: levels come from points earned over time, so a resident who spends keeps their level and stays eligible.
+- **Redeeming.** `RewardService::redeem()` locks the resident's row (so one balance is never spent twice by parallel requests) and then the reward (so stock is exact), checks availability, stock, the per-resident limit, the level, and the balance, and writes the redemption and a `reward_redeemed` ledger entry of minus the cost. The redemption keeps the cost it was redeemed for.
+- **Collecting.** The resident shows a claim code, a QR code (`ecomap:reward:CODE`) with the same 8-character alphabet as event tickets. MENRO staff of the municipality scan or type it, or pick the redemption from the list, after checking the name shown. A code from another municipality reads as unknown; staff cannot hand a reward to themselves; claiming twice reports "already handed over". The resident is notified.
+- **Cancelling.** Before collection, the resident can cancel their own redemption, or an administrator can cancel it with a reason the resident receives. Either way a `reward_refunded` entry returns the cost and the unit goes back into stock. Refunds are not points earned, so they never raise a level, a badge, or a rank.
 
 ## Dynamic challenges
 

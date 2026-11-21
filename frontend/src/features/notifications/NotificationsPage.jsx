@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Award, Bell, BellRing, CalendarDays, CheckCheck, ClipboardList, Flag, Images, Landmark, Trophy } from 'lucide-react'
+import { Award, Bell, BellRing, CalendarDays, CheckCheck, ClipboardList, Flag, Gift, Images, Landmark, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
@@ -20,6 +20,7 @@ function iconForKind(kind = '') {
   if (kind.startsWith('gallery')) return Images
   if (kind.startsWith('contest')) return Trophy
   if (kind.startsWith('barangay')) return Landmark
+  if (kind.startsWith('reward')) return Gift
   return Bell
 }
 
