@@ -1,11 +1,16 @@
 import clsx from 'clsx'
-import { Camera, Play, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useState } from 'react'
-import { isVideoFile } from '../../lib/media'
+import { Camera, ImagePlus, Play, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { canUseLiveCamera, isVideoFile, prefersNativeCamera } from '../../lib/media'
+import { CameraCapture } from './CameraCapture'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp'
 const VIDEO_ACCEPT = 'video/mp4,video/quicktime'
 const MAX_EDGE = 1600
+const TILE =
+  'flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-2 text-center text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-60'
+const TILE_IDLE = 'border-line-strong text-brand-700 hover:border-brand-500 hover:bg-brand-50'
+const TILE_ERROR = 'border-danger-600 text-danger-700'
 
 /**
  * Downscale and re-encode a photo in the browser before upload. This keeps
@@ -35,7 +40,8 @@ async function prepareImage(file) {
 }
 
 /**
- * Photo picker with previews. `allowVideo` also takes one MP4 or MOV video
+ * Photo picker with previews. "Take photo" opens the device camera: the
+ * native camera app on touch devices, or a live preview elsewhere. `allowVideo` also takes one MP4 or MOV video
  * of up to `maxVideoMegabytes`; videos are uploaded as they are (the
  * server removes their location metadata).
  */
@@ -43,6 +49,10 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
   const id = useId()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const captureRef = useRef(null)
+  const filesRef = useRef(files)
+  filesRef.current = files
   const previews = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file), video: isVideoFile(file) })), [files])
 
   useEffect(() => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)), [previews])
@@ -50,8 +60,14 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
   async function handleSelect(event) {
     const selected = Array.from(event.target.files ?? [])
     event.target.value = ''
+    await addFiles(selected)
+  }
+
+  async function addFiles(selected) {
     if (!selected.length) return
 
+    // Read the latest list so quick successive camera snapshots all land.
+    const files = filesRef.current
     setNotice(null)
     let hasVideo = files.some(isVideoFile)
     const accepted = []
@@ -74,7 +90,15 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
     setBusy(true)
     const prepared = await Promise.all(accepted.map((file) => (isVideoFile(file) ? file : prepareImage(file))))
     setBusy(false)
-    onChange([...files, ...prepared].slice(0, max))
+    const next = [...filesRef.current, ...prepared].slice(0, max)
+    filesRef.current = next
+    onChange(next)
+    if (next.length >= max) setCameraOpen(false)
+  }
+
+  function takePhoto() {
+    if (!prefersNativeCamera() && canUseLiveCamera()) setCameraOpen(true)
+    else captureRef.current?.click()
   }
 
   const message = error ?? notice
@@ -122,16 +146,16 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
         ))}
 
         {files.length < max && (
-          <label
-            htmlFor={id}
-            className={clsx(
-              'flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-2 text-center text-xs font-semibold transition-colors',
-              message ? 'border-danger-600 text-danger-700' : 'border-line-strong text-brand-700 hover:border-brand-500 hover:bg-brand-50',
-            )}
-          >
-            <Camera aria-hidden="true" className="size-6" />
-            {busy ? 'Preparing…' : `Add ${what}`}
-          </label>
+          <>
+            <button type="button" onClick={takePhoto} disabled={busy} className={clsx(TILE, message ? TILE_ERROR : TILE_IDLE)}>
+              <Camera aria-hidden="true" className="size-6" />
+              Take photo
+            </button>
+            <label htmlFor={id} className={clsx(TILE, 'cursor-pointer', message ? TILE_ERROR : TILE_IDLE)}>
+              <ImagePlus aria-hidden="true" className="size-6" />
+              {busy ? 'Preparing…' : `Choose ${what}`}
+            </label>
+          </>
         )}
       </div>
 
@@ -144,6 +168,9 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
         className="sr-only"
         aria-describedby={message ? `${id}-error` : `${id}-hint`}
       />
+      <input ref={captureRef} type="file" accept="image/*" capture="environment" onChange={handleSelect} tabIndex={-1} aria-hidden="true" className="sr-only" />
+
+      {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCapture={(file) => addFiles([file])} />}
 
       {message ? (
         <p id={`${id}-error`} className="text-xs font-medium text-danger-700">
