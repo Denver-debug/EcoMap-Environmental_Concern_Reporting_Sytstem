@@ -55,3 +55,13 @@ export function videoPoster(file) {
     video.src = url
   })
 }
+
+/** Phones and tablets open their own camera app from a `capture` file input. */
+export function prefersNativeCamera() {
+  return window.matchMedia?.('(pointer: coarse)').matches ?? false
+}
+
+/** True when the browser can show a live camera preview on this page. */
+export function canUseLiveCamera() {
+  return Boolean(navigator.mediaDevices?.getUserMedia) && window.isSecureContext
+}
