@@ -30,6 +30,7 @@ const MissionsPage = page(() => import('../features/gamification/MissionsPage'),
 const ChallengeDetailPage = page(() => import('../features/gamification/ChallengeDetailPage'), 'ChallengeDetailPage')
 const EventsPage = page(() => import('../features/events/EventsPage'), 'EventsPage')
 const EventDetailPage = page(() => import('../features/events/EventDetailPage'), 'EventDetailPage')
+const RewardsPage = page(() => import('../features/rewards/RewardsPage'), 'RewardsPage')
 const GalleryPage = page(() => import('../features/gallery/GalleryPage'), 'GalleryPage')
 const GalleryPostPage = page(() => import('../features/gallery/GalleryPostPage'), 'GalleryPostPage')
 const GalleryPostFormPage = page(() => import('../features/gallery/GalleryPostForm'), 'GalleryPostFormPage')
@@ -58,6 +59,8 @@ const AnalyticsPage = page(() => import('../features/analytics/AnalyticsPage'), 
 const ChallengeManageListPage = page(() => import('../features/challenges/ChallengeManageListPage'), 'ChallengeManageListPage')
 const ChallengeFormPage = page(() => import('../features/challenges/ChallengeFormPage'), 'ChallengeFormPage')
 const ChallengeManageDetailPage = page(() => import('../features/challenges/ChallengeManageDetailPage'), 'ChallengeManageDetailPage')
+
+const RewardManagePage = page(() => import('../features/rewards/RewardManagePage'), 'RewardManagePage')
 
 const EventManageListPage = page(() => import('../features/events/EventManageListPage'), 'EventManageListPage')
 const EventFormPage = page(() => import('../features/events/EventFormPage'), 'EventFormPage')
@@ -160,6 +163,7 @@ const routes = [
                   { path: 'missions/:id', element: <ChallengeDetailPage /> },
                   { path: 'events', element: <EventsPage /> },
                   { path: 'events/:id', element: <EventDetailPage /> },
+                  { path: 'rewards', element: <RewardsPage /> },
                   { path: 'gallery', element: <GalleryPage /> },
                   { path: 'gallery/new', element: <GalleryPostFormPage /> },
                   { path: 'gallery/:id', element: <GalleryPostPage /> },
@@ -190,6 +194,7 @@ const routes = [
                       { path: 'notifications', element: <NotificationsPage /> },
                       { path: 'account', element: <AccountPage /> },
                       ...eventRoutes('/menro/events'),
+                      { path: 'rewards', element: <RewardManagePage /> },
                       ...galleryRoutes('/menro/gallery'),
                       {
                         element: <RequireAbility ability="view_analytics" />,
@@ -232,6 +237,7 @@ const routes = [
                       { path: 'account', element: <AccountPage /> },
                       ...challengeRoutes('/admin/challenges'),
                       ...eventRoutes('/admin/events'),
+                      { path: 'rewards', element: <RewardManagePage /> },
                       ...galleryRoutes('/admin/gallery'),
                     ],
                   },

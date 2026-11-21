@@ -185,7 +185,7 @@ class GalleryController extends ApiController
                 ...GalleryPostResource::RELATIONS,
                 'user' => fn ($author) => $author
                     ->select(['id', 'name'])
-                    ->withSum(['pointTransactions as earned_points' => fn ($earned) => $earned->where('points', '>', 0)], 'points')
+                    ->withSum(['pointTransactions as earned_points' => fn ($earned) => $earned->earned()], 'points')
                     ->with('badges'),
             ])
             ->withCount('cheeredBy as cheers_count')

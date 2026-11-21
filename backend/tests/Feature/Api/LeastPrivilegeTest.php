@@ -6,6 +6,8 @@ use App\Models\Challenge;
 use App\Models\ConcernCategory;
 use App\Models\EcoEvent;
 use App\Models\GalleryPost;
+use App\Models\Reward;
+use App\Models\RewardRedemption;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
@@ -49,6 +51,15 @@ beforeEach(function () {
         // The resident's own gallery post: theirs to see, never theirs to review.
         'post' => GalleryPost::factory()->by($this->resident)->create()->id,
         'slot' => 'primary_logo',
+        // A reward the resident can browse, and their own redemption of it.
+        'reward' => $reward = Reward::factory()->forMunicipality($this->municipality)->create()->id,
+        'redemption' => RewardRedemption::query()->create([
+            'reward_id' => $reward,
+            'user_id' => $this->resident->id,
+            'municipality_id' => $this->municipality->id,
+            'points' => 100,
+            'claim_code' => RewardRedemption::newClaimCode(),
+        ])->id,
     ];
 });
 

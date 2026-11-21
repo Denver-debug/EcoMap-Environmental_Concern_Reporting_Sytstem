@@ -28,11 +28,13 @@ use App\Services\ConcernWorkflowService;
 use App\Services\EcoEventService;
 use App\Services\GalleryService;
 use App\Services\PointLedger;
+use App\Services\RewardService;
 use Carbon\CarbonImmutable;
 use GdImage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -317,6 +319,8 @@ class DemoSeeder extends Seeder
         $this->ecoEvents($events, $ledger, $gloria, $barangays, $maria, $joel, [$ana, ...$residents]);
 
         $this->gallery($challenges, $lifecycle, $gloria, $maria, $joel, $ana, $residents, $officials);
+
+        $this->rewards(app(RewardService::class), $gloria, $maria, $joel, $ana);
 
         $this->cleanup();
 
@@ -834,6 +838,42 @@ class DemoSeeder extends Seeder
         $this->temporaryFiles[] = $path;
 
         return new UploadedFile($path, "sample-{$variant}.jpg", 'image/jpeg', null, true);
+    }
+
+    /**
+     * MENRO Gloria's rewards catalog, from an entry-level eco-bag to a
+     * guided mangrove tour for Forest Guardians. Ana redeems what her
+     * balance allows; Joel hands the first one over.
+     */
+    private function rewards(RewardService $rewards, Municipality $gloria, User $maria, User $joel, User $ana): void
+    {
+        $office = 'MENRO office, Gloria Municipal Hall, Monday to Friday, 8 AM to 5 PM. Bring a valid ID.';
+        $catalog = collect([
+            ['title' => 'Reusable eco-bag', 'kind' => 'eco_goods', 'cost' => 80, 'min_level' => 1, 'stock' => 100, 'description' => 'A sturdy woven bag for the market, so you can say no to plastic.'],
+            ['title' => 'Narra seedling', 'kind' => 'plants', 'cost' => 150, 'min_level' => 2, 'stock' => 60, 'per_user_limit' => 3, 'description' => 'A native hardwood seedling from the MENRO nursery for your yard or barangay plaza.', 'claim_instructions' => 'MENRO nursery behind the Municipal Hall, weekdays 8 AM to 4 PM.'],
+            ['title' => 'Certificate of Environmental Stewardship', 'kind' => 'certificate', 'cost' => 300, 'min_level' => 3, 'stock' => null, 'description' => 'Signed by the Municipal Environment and Natural Resources Officer, recognizing your contributions.'],
+            ['title' => 'Guided mangrove eco-tour', 'kind' => 'experience', 'cost' => 600, 'min_level' => 5, 'stock' => 10, 'description' => 'A morning boat tour of the Maligaya mangrove reforestation site with MENRO foresters.'],
+        ])->map(fn (array $reward) => $rewards->create([
+            'municipality_id' => $gloria->id,
+            'claim_instructions' => $office,
+            'per_user_limit' => 1,
+            'is_active' => true,
+            ...$reward,
+        ], $maria));
+
+        $redeemed = [];
+
+        foreach ($catalog as $reward) {
+            try {
+                $redeemed[] = $rewards->redeem($reward, $ana);
+            } catch (ValidationException) {
+                // Not enough points or not yet at the level: stays locked for Ana.
+            }
+        }
+
+        if ($redeemed !== []) {
+            $rewards->claim($redeemed[0], $joel);
+        }
     }
 
     private function cleanup(): void

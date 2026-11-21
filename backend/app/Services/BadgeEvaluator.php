@@ -71,7 +71,7 @@ class BadgeEvaluator
                 ->count(),
             BadgeCriteria::PointsEarned->value => (int) EcoPointTransaction::query()
                 ->whereBelongsTo($user)
-                ->where('points', '>', 0)
+                ->earned()
                 ->sum('points'),
             BadgeCriteria::ChallengesCompleted->value => ChallengeParticipation::query()
                 ->whereBelongsTo($user)

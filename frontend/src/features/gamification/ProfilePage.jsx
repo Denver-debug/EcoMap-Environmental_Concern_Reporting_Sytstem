@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Award, BadgeCheck, Coins, Sparkles, Trophy } from 'lucide-react'
+import { Award, BadgeCheck, Coins, Gift, Sparkles, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Card, StatCard } from '../../components/ui/Card'
@@ -30,7 +30,7 @@ export function PointsHistory({ timeZone }) {
 
   if (history.isLoading) return <SkeletonList rows={3} />
   if (!history.data?.data?.length) {
-    return <EmptyState icon={Coins} title="No EcoPoints yet" description="Points are credited when MENRO verifies your reports and when you complete challenges." />
+    return <EmptyState icon={Coins} title="No EcoPoints yet" description="Points are credited when MENRO verifies your reports and when you complete challenges. Spend them on rewards." />
   }
 
   return (
@@ -95,7 +95,13 @@ export function ProfilePage() {
             <StatCard label="Clean-ups approved" value={formatNumber(summary.data?.clean_ups ?? 0)} icon={Sparkles} accent="lagoon" />
             <StatCard label="Contest wins" value={formatNumber(summary.data?.contest_wins ?? 0)} icon={Trophy} accent="sun" />
             <section className="surface-sun col-span-2 rounded-[var(--radius-card)] p-4 shadow-[var(--shadow-card)] sm:p-5">
-              <p className="text-sm font-semibold text-sun-900">Eco level</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-sun-900">Eco level</p>
+                <Link to="/app/rewards" className="inline-flex items-center gap-1 rounded-full bg-surface/70 px-3 py-1 text-sm font-semibold text-sun-900 shadow-sm hover:bg-surface">
+                  <Gift aria-hidden="true" className="size-4" />
+                  Rewards
+                </Link>
+              </div>
               <LevelMeter level={summary.data?.level} />
             </section>
           </div>

@@ -135,6 +135,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<RewardRedemption, $this>
+     */
+    public function rewardRedemptions(): HasMany
+    {
+        return $this->hasMany(RewardRedemption::class);
+    }
+
+    /**
      * Browsers and installed apps that receive push notifications.
      *
      * @return HasMany<PushSubscription, $this>
