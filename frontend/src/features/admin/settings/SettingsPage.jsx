@@ -290,6 +290,12 @@ function SettingsForm({ tab, data }) {
             onChange={checked('features', 'events')}
             description="Clean-ups and tree planting residents register for. When off, residents no longer see events; staff can still plan them and check people in."
           />
+          <Checkbox
+            label="Gallery"
+            checked={Boolean(draft.features.gallery)}
+            onChange={checked('features', 'gallery')}
+            description="Photos and videos of places people cleaned, and photo contest entries. When off, residents can no longer browse or post; staff can still review posts, and contest winners stay on their challenge pages."
+          />
         </fieldset>
         <fieldset className="space-y-3 border-t border-line pt-6">
           <legend className="text-base font-bold">Notifications</legend>

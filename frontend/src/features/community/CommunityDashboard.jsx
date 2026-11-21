@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Bell, CalendarDays, CircleCheck, ClipboardList, Flag, Leaf, MapPin } from 'lucide-react'
+import { ArrowRight, Bell, CalendarDays, Camera, CircleCheck, ClipboardList, Flag, Images, Landmark, Leaf, MapPin, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card, CardLink, StatCard } from '../../components/ui/Card'
@@ -16,7 +16,9 @@ import { Scenery } from '../../components/ui/Scenery'
 import { gamificationSummaryQuery, mapConfigQuery, reportSummaryQuery } from '../../lib/queries'
 import { EventCard } from '../events/EventCard'
 import { ChallengeCard } from '../gamification/ChallengeCard'
+import { GalleryCard } from '../gallery/GalleryCard'
 import { PointsPanel } from '../gamification/PointsPanel'
+import { useRewardMoments } from '../gamification/useRewardMoments'
 import { ReportListItem } from '../reports/ReportListItem'
 import { coverageLabel } from '../../lib/map'
 
@@ -49,6 +51,16 @@ export function CommunityDashboard() {
     queryFn: () => api.get('/events', { filter: 'upcoming', per_page: 2 }).then((response) => response.data),
     enabled: features.events && Boolean(municipality),
   })
+  const gallery = useQuery({
+    queryKey: ['gallery', 'list', { view: 'all', per_page: 4 }],
+    queryFn: () => api.get('/gallery', { per_page: 4 }).then((response) => response.data),
+    enabled: features.gallery && Boolean(municipality),
+  })
+  const barangays = useQuery({
+    queryKey: ['barangays', 'ranking', municipality?.id, 'month'],
+    queryFn: () => api.get('/barangays', { period: 'month' }).then((response) => response.data),
+    enabled: features.gamification && Boolean(municipality),
+  })
   const notifications = useQuery({
     queryKey: ['notifications', 'list', { per_page: 3 }],
     queryFn: () => api.get('/notifications', { per_page: 3 }).then((response) => response.data),
@@ -57,6 +69,9 @@ export function CommunityDashboard() {
   const counts = summary.data
   const earnedBadges = (points.data?.badges ?? []).filter((badge) => badge.earned_at)
   const showDemo = user?.is_demo || markers.data?.meta?.contains_demo_data
+  const represented = user?.represented_barangays ?? []
+  const myBarangay = barangays.data?.barangays?.find((row) => row.represented) ?? barangays.data?.barangays?.find((row) => row.is_mine)
+  useRewardMoments(points.data)
 
   return (
     <div className="space-y-5">
@@ -110,6 +125,32 @@ export function CommunityDashboard() {
                 </div>
               ) : (
                 <EmptyState icon={CalendarDays} title="No events planned yet" description="Clean-ups and tree planting from your MENRO office will appear here." className="py-6" />
+              )}
+            </Card>
+          )}
+
+          {features.gallery && municipality && (
+            <Card
+              title="Community gallery"
+              description="Clean-ups and contest photos from your neighbours"
+              actions={<CardLink to="/app/gallery">Open gallery</CardLink>}
+            >
+              {gallery.isLoading ? (
+                <Skeleton className="h-40 w-full" />
+              ) : gallery.data?.length ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {gallery.data.map((post) => (
+                    <GalleryCard key={post.id} post={post} to={`/app/gallery/${post.id}`} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  icon={Images}
+                  title="Be the first to share a clean-up"
+                  description="Cleaned a spot? Share before and after photos; approved clean-ups earn EcoPoints."
+                  action={<Button to="/app/gallery/new" size="sm" icon={Camera}>Share a clean-up</Button>}
+                  className="py-6"
+                />
               )}
             </Card>
           )}
@@ -181,9 +222,44 @@ export function CommunityDashboard() {
           </div>
 
           {features.gamification && (
-            <PointsPanel balance={points.data?.balance} loading={points.isLoading} linkTo="/app/profile">
+            <PointsPanel balance={points.data?.balance} level={points.data?.level} loading={points.isLoading} linkTo="/app/profile">
               {counts?.in_review > 0 ? 'Reports in review: no reward until verified.' : 'Points are credited once MENRO verifies a report.'}
             </PointsPanel>
+          )}
+
+          {features.gamification && myBarangay && (
+            <Card
+              title={represented.length ? 'Your barangay account' : 'Your barangay'}
+              actions={<CardLink to="/app/barangays">All barangays</CardLink>}
+            >
+              <Link to={`/app/barangays/${myBarangay.barangay_id}`} className="group flex items-center gap-3">
+                <span className="palette-light inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-water-300 to-lagoon-500 text-white shadow-sm">
+                  <Landmark aria-hidden="true" className="size-6" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-ink group-hover:text-brand-700">Barangay {myBarangay.name}</span>
+                  <span className="block text-sm text-muted">
+                    {myBarangay.score > 0 ? `#${myBarangay.rank} this month · ${formatNumber(myBarangay.score)} eco score` : 'No eco score yet this month'}
+                  </span>
+                </span>
+                {myBarangay.wins > 0 && (
+                  <span className="palette-light inline-flex items-center gap-1 rounded-full bg-sun-100 px-2 py-1 text-xs font-bold text-sun-900">
+                    <Trophy aria-hidden="true" className="size-3.5" />
+                    {myBarangay.wins}
+                  </span>
+                )}
+              </Link>
+              {represented.length > 0 && features.gallery && (
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Button to="/app/gallery/new" size="sm" variant="secondary" icon={Camera}>
+                    Post a clean-up
+                  </Button>
+                  <Button to="/app/gallery/new?kind=contest_entry" size="sm" variant="secondary" icon={Trophy}>
+                    Enter a contest
+                  </Button>
+                </div>
+              )}
+            </Card>
           )}
 
           {features.challenges && (
@@ -217,7 +293,7 @@ export function CommunityDashboard() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted">Get a report verified to earn your first badge.</p>
+                <p className="text-sm text-muted">Get a report verified, join an eco event, or share a clean-up to earn your first badge.</p>
               )}
             </Card>
           )}

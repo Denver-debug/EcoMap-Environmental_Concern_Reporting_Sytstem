@@ -3,10 +3,14 @@
 name: Authentication
 description: |-
 
-  Step-up confirmation. Sensitive actions (email address, linked Google
-  account, two-factor, signed-in devices, accounts, roles, platform
-  settings) answer 423 unless the user signed in or confirmed within the
-  last auth.password_timeout seconds (15 minutes by default).
+  "Continue with Google". The browser signs in with Google through Firebase
+  Authentication (a popup), then posts the Firebase ID token here. Every
+  outcome is a path inside the frontend for the browser to open, the same
+  places the sign-in, confirmation, and linking screens already handle.
+
+  Signed-in users also post here with intent=confirm (prove it is them
+  before a sensitive action, for accounts without a password) or
+  intent=link (add Google sign-in to their account).
 endpoints:
   -
     custom: []
@@ -82,12 +86,12 @@ endpoints:
         custom: []
         name: captcha_token
         description: ''
-        required: false
-        example: null
+        required: true
+        example: architecto
         type: string
         enumValues: []
         exampleWasSpecified: false
-        nullable: true
+        nullable: false
         deprecated: false
       municipality_id:
         custom: []
@@ -116,6 +120,7 @@ endpoints:
       email: zbailey@example.net
       phone: i
       password: architecto
+      captcha_token: architecto
       municipality_id: 16
       barangay_id: 16
     fileParameters: []
@@ -182,7 +187,7 @@ endpoints:
         name: remember
         description: ''
         required: false
-        example: true
+        example: false
         type: boolean
         enumValues: []
         exampleWasSpecified: false
@@ -202,7 +207,7 @@ endpoints:
     cleanBodyParameters:
       email: gbailey@example.net
       password: '|]|{+-'
-      remember: true
+      remember: false
       captcha_token: v
     fileParameters: []
     responses: []
@@ -308,6 +313,107 @@ endpoints:
     custom: []
     httpMethods:
       - POST
+    uri: api/v1/auth/google
+    metadata:
+      custom: []
+      groupName: Authentication
+      groupDescription: |-
+
+        "Continue with Google". The browser signs in with Google through Firebase
+        Authentication (a popup), then posts the Firebase ID token here. Every
+        outcome is a path inside the frontend for the browser to open, the same
+        places the sign-in, confirmation, and linking screens already handle.
+
+        Signed-in users also post here with intent=confirm (prove it is them
+        before a sensitive action, for accounts without a password) or
+        intent=link (add Google sign-in to their account).
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Sign in, confirm, or link with a Google account.'
+      description: ''
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      id_token:
+        custom: []
+        name: id_token
+        description: 'The Firebase Authentication ID token from signing in with Google in the browser. Must not be greater than 8192 characters.'
+        required: true
+        example: eyJhbGciOiJSUzI1NiIs...
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      intent:
+        custom: []
+        name: intent
+        description: 'Signed-in users only: "confirm" (prove it is them before a sensitive action) or "link" (add Google sign-in). Omit to sign in.'
+        required: false
+        example: null
+        type: string
+        enumValues:
+          - confirm
+          - link
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      redirect:
+        custom: []
+        name: redirect
+        description: 'A path inside the frontend to return to afterwards. Must not be greater than 2048 characters.'
+        required: false
+        example: /app/reports
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      remember:
+        custom: []
+        name: remember
+        description: 'Keep me signed in (sign-in only).'
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      id_token: eyJhbGciOiJSUzI1NiIs...
+      redirect: /app/reports
+      remember: false
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"redirect": "/welcome"}'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 200
+        content: '{"redirect": "/login?error=google_email_unverified"}'
+        headers: []
+        description: Refused
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
     uri: api/v1/auth/forgot-password
     metadata:
       custom: []
@@ -347,15 +453,16 @@ endpoints:
         custom: []
         name: captcha_token
         description: ''
-        required: false
-        example: null
+        required: true
+        example: architecto
         type: string
         enumValues: []
         exampleWasSpecified: false
-        nullable: true
+        nullable: false
         deprecated: false
     cleanBodyParameters:
       email: gbailey@example.net
+      captcha_token: architecto
     fileParameters: []
     responses: []
     responseFields: []
@@ -708,7 +815,7 @@ endpoints:
       subgroupDescription: ''
       title: |-
         Confirm it is you with your password. Accounts without a password
-        confirm by signing in with Google again (/oauth/google/redirect?intent=confirm).
+        confirm by signing in with Google again (POST /auth/google with intent=confirm).
       description: ''
       authenticated: true
       deprecated: false

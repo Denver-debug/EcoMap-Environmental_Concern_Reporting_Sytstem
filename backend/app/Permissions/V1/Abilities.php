@@ -69,6 +69,9 @@ final class Abilities
             'manage_challenges' => self::holds($user, self::ManageOffice),
             'manage_events' => self::holds($user, self::ManageOffice),
             'view_analytics' => self::holds($user, self::ViewAnalytics),
+            'moderate_gallery' => self::holds($user, self::ManageOffice),
+            // Barangay officials post and enter contests for their barangay.
+            'represent_barangay' => $user->representedBarangayIds() !== [],
         ];
     }
 }

@@ -27,6 +27,8 @@ Browser (React SPA)  ──/api, /sanctum──▶  Laravel 13 API  ──▶  M
   - `SystemSettings`: platform settings (with `SettingsRegistry` defaults and rules)
   - `Routing\RoutingService`, `Geocoder`: external map services
   - `BrandingAssetStorage`: logos and favicon
+  - `GalleryService`, `GalleryMediaStorage`: gallery posts, review, and media
+  - `Challenges\ContestService`: judged photo contests
 
 ## Roles and permissions
 
@@ -37,6 +39,11 @@ The permission matrix is defined in code (`AppServiceProvider` gates and `app/Po
 | Capability | System admin | District admin | MENRO admin | MENRO staff | Community |
 |---|---|---|---|---|---|
 | Submit reports, view own reports | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Gallery: post, browse, cheer | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Gallery: post as MENRO (published directly) | ✓ | – | own office | own office | – |
+| Gallery: review queue | all | – | own office | own office (view only) | – |
+| Gallery: approve, reject, feature, remove | ✓ | – | own office | – | – |
+| Photo contests: announce winners | ✓ | – | own office | – | – |
 | Public map (verified reports, rounded coordinates) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | View all reports of a municipality | all | – | own office | – | – |
 | View reports assigned to them | ✓ | – | ✓ | ✓ | – |
@@ -54,12 +61,14 @@ The permission matrix is defined in code (`AppServiceProvider` gates and `app/Po
 | Eco events: register and attend (staff cannot check themselves in) | own municipality | own municipality | own municipality | own municipality | own municipality |
 | Barangays, office details, point rules, point adjustments | ✓ | – | own office | – | – |
 | Municipalities, boundaries, categories, badges | ✓ | – | – | – | – |
-| Create accounts and grant roles | any role | – | MENRO Staff in own office only | – | – |
+| Create accounts and grant roles | any role | – | MENRO Staff in own office, Barangay Official in own municipality | – | – |
 | Audit log | all | – | own office | – | – |
+
+**Barangay officials.** The `barangay_official` role is scoped to one barangay (`role_assignments.barangay_id`); an account may represent several barangays, and a barangay may have several accounts. It is a community-side role: no MENRO screens, no reporter identities, no two-factor requirement. It lets the account post gallery clean-ups *as the barangay* and enter barangay photo contests, and the account's municipality must be the barangay's. MENRO administrators create these accounts from *Municipality & barangays*.
 
 **Privilege-escalation guards** (`RoleAssignmentService`):
 - Only system administrators grant administrative or district roles.
-- MENRO administrators may only create staff in their own office, and only manage accounts that hold no administrative role.
+- MENRO administrators may only create staff in their own office and barangay officials for barangays of their municipality, and only manage accounts that hold no administrative role.
 - Nobody can suspend their own account or remove their own system administrator role.
 - The last system administrator cannot be removed.
 
@@ -137,16 +146,18 @@ Reassignment ends the open assignment and starts a new one; the full history is 
   - **Nothing else does:** submission, rejected reports, duplicate reports, and suspended accounts never earn points. Resolution pays only if an administrator configures a resolution rule; the default is 0.
 - **Rule changes.** Changing a rule affects future events only.
 - **Adjustments.** Manual corrections are signed adjustment entries with a mandatory reason, recorded in the activity log.
-- **Badges.** `BadgeEvaluator` awards badges from server-side metrics: verified reports, resolved reports, points earned, challenges completed, eco events attended. A unique index ensures each badge is earned once. "Manual" badges are awarded only as challenge rewards.
-- **Leaderboards.** Leaderboards show public display names only (first name and last initial).
+  - **An approved clean-up post earns the clean-up rule** (`cleanup_approved`, default +10), for at most `ecomap.gallery.daily_rewarded_cleanups` (3) posts per person per day. MENRO's own posts and contest entries never earn it; contest winners earn the contest's reward instead.
+- **Badges.** `BadgeEvaluator` awards badges from server-side metrics: verified reports, resolved reports, points earned, challenges completed, eco events attended, approved clean-ups, and photo contest wins. A unique index ensures each badge is earned once. "Manual" badges are awarded only as challenge rewards. Gallery posts show the author's three most recent badges.
+- **Eco levels.** Seedling → Sprout → Sapling → Young Tree → Forest Guardian → Eco Legend, from EcoPoints *earned* (positive entries), so a correction never takes a level away (`Support\EcoLevel`).
+- **Leaderboards.** Leaderboards show public display names only (first name and last initial). Barangays are ranked by **eco score**: one point for each verified report located in the barangay, each approved clean-up posted there, and each eco event check-in by one of its residents.
 
 ## Dynamic challenges
 
 Challenges are database records managed from the UI.
 
-- **Types:** Verified Reporting, Community Participation, Barangay Eco Challenge, Time-Bound Mission, and Custom. Missions are challenges of type `time_bound_mission`.
+- **Types:** Verified Reporting, Community Participation, Barangay Eco Challenge, Time-Bound Mission, Photo Contest, and Custom. Missions are challenges of type `time_bound_mission`.
 - **Custom challenges** combine predefined, server-calculated parts; no administrator-supplied code is ever executed:
-  - **metrics:** verified reports, verified reports with photo evidence, resolved reports, or distinct categories;
+  - **metrics:** verified reports, verified reports with photo evidence, resolved reports, distinct categories, approved clean-up posts, eco events attended, or (photo contests only) approved contest entries. Category filters apply to report metrics only;
   - **filters:** categories and barangays;
   - **scoring:** goal completion, ranked individuals, or the leading barangay;
   - **limits:** reward limits and daily caps.
@@ -168,12 +179,19 @@ Draft ──▶ Archived (discard)
 
 ### Progress and fairness
 
-- **What counts.** Progress comes only from reports reaching the metric's trigger status (Verified, or Resolved for "resolved reports"). The challenge must be **active**, and the report must be submitted within the challenge window. The scope, category, and barangay filters must match. Enrollment is required when configured, and reports submitted before joining do not count. Daily caps apply.
+- **What counts.** Progress comes only from server-side records: reports reaching the metric's trigger status (Verified, or Resolved for "resolved reports"), clean-up posts a MENRO administrator approves, and eco event check-ins by MENRO staff. Each source counts once per challenge (unique indexes on the report, the post, and the event and user). The challenge must be **active**, and the report must be submitted within the challenge window. The scope, category, and barangay filters must match. Enrollment is required when configured, and reports submitted before joining do not count. Daily caps apply.
 - **No double counting.** A unique `(challenge_id, environmental_concern_id)` index means a report counts at most once.
 - **Client input is ignored.** Progress, completion, and points sent by the client are never used.
 - **Rewards.** Goal rewards are paid immediately to the first N completers. Ranked rewards are paid at completion. Both go through the idempotent ledger.
 - **Rule lock.** Rules lock once a challenge is live. Only the title, description, instructions, and an end-date extension remain editable; changing the rules requires duplicating the challenge.
 - **History.** Every create, edit, and status change writes an immutable `challenge_revisions` row with a diff and a full rule snapshot. Completion writes a final snapshot of the configuration and standings, so past results stay explainable after settings change.
+- **Barangay podium.** When a barangay challenge (type `barangay_eco` or barangay-ranked scoring) completes, the top three barangays (tied totals share a place) are recorded in `challenge_winners` as trophies, and their barangay officials are notified once.
+
+### Photo contests
+
+- A contest is a challenge of type `photo_contest`, metric `contest_entries`, and scoring `judged`; validation keeps the three together. `entrant_type` says who enters (residents, or barangays through their barangay accounts) and `entry_limit` how many entries each may submit (rejected and removed entries do not count against it). Contests take photos only.
+- Entries are gallery posts of kind `contest_entry`, accepted only while the contest is active and in scope, under a row lock so the limit holds. MENRO approves them like any post; approval pays no clean-up points.
+- After the contest ends, an administrator of its municipality names up to `max_rewarded_participants` (at most 10) winning entries in finishing order (`ContestService`). Results are announced once: each winner gets the contest's EcoPoints and badge once through the ledger (`challenge:{id}:user:{id}`), one place per person (or per barangay in barangay contests), nobody judges a contest they entered, every entrant is notified, and a `winners_announced` revision records the result. Winning entries cannot be deleted by their authors and appear under *Contest winners* in the gallery.
 
 ## Eco events
 
@@ -188,6 +206,15 @@ Every other reward depends on a resident finding a problem. Eco events (clean-up
   - re-evaluates badges (`events_attended`), even for events worth 0 points.
 - **Fairness.** Points are locked once an event is published; time and place can change, and registrants are told. Staff see full names when scanning so they can confirm who holds the ticket. Residents see only their own ticket and counts of who is going.
 - **Reminders.** `ecomap:send-event-reminders` runs every 15 minutes and reminds registrants once, `reminder_hours` (24) before the start. Changing the start time re-arms the reminder.
+
+## Gallery
+
+Photos and short videos of places residents, barangays, and MENRO cleaned, and photo contest entries.
+
+- **Review.** Resident and barangay posts wait in the MENRO review queue; only approved posts are visible to others (authors always see their own, and personnel see their municipality's). Approval is for MENRO administrators, never of their own post; rejecting or removing needs a reason the author reads. Removing keeps EcoPoints already credited, like every ledger entry. MENRO personnel's posts are published directly and earn nothing.
+- **Media privacy.** Photos are re-encoded with GD (`ImageEncoder`, shared with report evidence), which drops EXIF and GPS tags. Videos (MP4 or QuickTime, one per post, `ecomap.gallery.max_video_kilobytes`) are not re-encoded; `VideoMetadataStripper` walks the ISO-BMFF boxes and turns every `udta` and `meta` box and XMP packet into a zero-filled `free` box of the same size, removing the recording location while keeping every offset valid. Files that are not well-formed MP4/MOV are refused. The uploader's browser makes a still frame for the video, uploaded and re-encoded like a photo.
+- **Serving.** Files are private and streamed through `GET /api/gallery-media/{id}` after the post's visibility check (404 otherwise). Videos on local disks are served with byte ranges (206), which Safari needs.
+- **Engagement.** Cheers (one per person, not on your own post), MENRO features, before-and-after sliders, author levels and badges, and the barangay pages. The feature switch `features.gallery` hides it from residents; contest winners stay visible on their challenge pages.
 
 ## Analytics
 

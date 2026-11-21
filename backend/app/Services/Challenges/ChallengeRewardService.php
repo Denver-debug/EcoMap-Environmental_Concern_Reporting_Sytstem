@@ -2,14 +2,19 @@
 
 namespace App\Services\Challenges;
 
+use App\Enums\ChallengeType;
 use App\Enums\PointTransactionType;
 use App\Enums\ScoringMethod;
+use App\Models\Barangay;
 use App\Models\Challenge;
 use App\Models\ChallengeParticipation;
 use App\Models\ChallengeProgressEvent;
 use App\Models\ChallengeRevision;
+use App\Models\ChallengeWinner;
+use App\Notifications\BarangayTrophyEarned;
 use App\Notifications\ChallengeRewardEarned;
 use App\Services\BadgeEvaluator;
+use App\Services\OfficeDirectory;
 use App\Services\PointLedger;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +25,15 @@ use Illuminate\Support\Facades\DB;
  */
 class ChallengeRewardService
 {
+    /**
+     * Barangay podium places recorded when a barangay challenge ends.
+     */
+    private const PODIUM_PLACES = 3;
+
     public function __construct(
         private readonly PointLedger $ledger,
         private readonly BadgeEvaluator $badges,
+        private readonly OfficeDirectory $offices,
     ) {}
 
     /**
@@ -68,9 +79,11 @@ class ChallengeRewardService
 
     /**
      * Rank participants, issue end-of-challenge rewards for ranked scoring,
-     * and store an immutable snapshot of the configuration and standings.
-     * Safe to call more than once: rewards are idempotent and the snapshot
-     * is written only once.
+     * record the barangay podium of barangay challenges, and store an
+     * immutable snapshot of the configuration and standings. Safe to call
+     * more than once: rewards and podium places are idempotent and the
+     * snapshot is written only once. Judged photo contests are ranked when
+     * MENRO announces the winners instead.
      */
     public function finalize(Challenge $challenge, CarbonInterface $at, ?int $actorId = null): void
     {
@@ -81,8 +94,10 @@ class ChallengeRewardService
             ->orderBy('id')
             ->get();
 
-        foreach ($participations->values() as $index => $participation) {
-            $participation->forceFill(['final_rank' => $index + 1])->save();
+        if ($challenge->scoring_method !== ScoringMethod::Judged) {
+            foreach ($participations->values() as $index => $participation) {
+                $participation->forceFill(['final_rank' => $index + 1])->save();
+            }
         }
 
         $qualifying = $participations->filter(fn (ChallengeParticipation $participation) => $participation->progress >= $challenge->target_value);
@@ -119,6 +134,10 @@ class ChallengeRewardService
             }
         }
 
+        if ($challenge->scoring_method === ScoringMethod::RankedBarangay || $challenge->type === ChallengeType::BarangayEco) {
+            $this->recordBarangayPodium($challenge, $barangayStandings, $at);
+        }
+
         if ($challenge->revisions()->where('change_type', 'completed')->exists()) {
             return;
         }
@@ -148,6 +167,46 @@ class ChallengeRewardService
                 'barangays' => $barangayStandings,
             ],
         ]);
+    }
+
+    /**
+     * Trophies for the top barangays (tied totals share a place), and a
+     * notice to their barangay officials the first time they are recorded.
+     *
+     * @param  list<array{barangay_id: int, name: string, total: int, contributors: int}>  $standings
+     */
+    private function recordBarangayPodium(Challenge $challenge, array $standings, CarbonInterface $at): void
+    {
+        $place = 0;
+        $previousTotal = null;
+
+        foreach ($standings as $index => $row) {
+            if ($row['total'] !== $previousTotal) {
+                $place = $index + 1;
+                $previousTotal = $row['total'];
+            }
+
+            if ($place > self::PODIUM_PLACES || $row['total'] <= 0) {
+                break;
+            }
+
+            $recorded = ChallengeWinner::query()->insertOrIgnore([
+                'challenge_id' => $challenge->id,
+                'rank' => $place,
+                'barangay_id' => $row['barangay_id'],
+                'awarded_at' => $at,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $barangay = Barangay::query()->find($row['barangay_id']);
+
+            if ($recorded > 0 && $barangay !== null) {
+                foreach ($this->offices->barangayOfficials([$barangay->id]) as $official) {
+                    $official->notify(new BarangayTrophyEarned($challenge, $barangay, $place));
+                }
+            }
+        }
     }
 
     /**

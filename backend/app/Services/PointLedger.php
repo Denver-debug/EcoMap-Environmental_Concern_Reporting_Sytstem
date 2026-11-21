@@ -6,6 +6,7 @@ use App\Enums\PointEvent;
 use App\Enums\PointTransactionType;
 use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
+use App\Models\GalleryPost;
 use App\Models\PointRule;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -72,6 +73,43 @@ class PointLedger
     }
 
     /**
+     * Award the clean-up point rule for an approved clean-up post, at most
+     * `ecomap.gallery.daily_rewarded_cleanups` posts per person per day.
+     * Returns null when nothing is paid (MENRO's own post, daily limit, a
+     * zero rule, or already credited).
+     */
+    public function awardForCleanup(GalleryPost $post, ?CarbonInterface $at = null): ?EcoPointTransaction
+    {
+        $author = $post->user;
+        $at ??= now();
+
+        if (! $post->earnsRewards() || ! $author->isActive()) {
+            return null;
+        }
+
+        $rewardedToday = EcoPointTransaction::query()
+            ->whereBelongsTo($author)
+            ->where('type', PointTransactionType::CleanupApproved)
+            ->whereBetween('created_at', [$at->startOfDay(), $at->endOfDay()])
+            ->count();
+
+        if ($rewardedToday >= (int) config('ecomap.gallery.daily_rewarded_cleanups', 3)) {
+            return null;
+        }
+
+        return $this->award(
+            user: $author,
+            points: $this->pointsFor(PointEvent::CleanupApproved, $post->municipality_id),
+            type: PointTransactionType::CleanupApproved,
+            reason: 'Clean-up approved · '.$post->title,
+            idempotencyKey: sprintf('gallery:%d:%s', $post->id, PointEvent::CleanupApproved->value),
+            municipalityId: $post->municipality_id,
+            at: $at,
+            galleryPostId: $post->id,
+        );
+    }
+
+    /**
      * Write one ledger entry. Returns null when the amount is zero or the
      * source event was already credited.
      */
@@ -87,6 +125,7 @@ class PointLedger
         ?int $ecoEventId = null,
         ?User $createdBy = null,
         ?CarbonInterface $at = null,
+        ?int $galleryPostId = null,
     ): ?EcoPointTransaction {
         if ($points === 0 || EcoPointTransaction::query()->where('idempotency_key', $idempotencyKey)->exists()) {
             return null;
@@ -103,6 +142,7 @@ class PointLedger
                 'environmental_concern_id' => $concernId,
                 'challenge_id' => $challengeId,
                 'eco_event_id' => $ecoEventId,
+                'gallery_post_id' => $galleryPostId,
                 'reason' => Str::limit($reason, 250, ''),
                 'idempotency_key' => $idempotencyKey,
                 'created_by_id' => $createdBy?->id,

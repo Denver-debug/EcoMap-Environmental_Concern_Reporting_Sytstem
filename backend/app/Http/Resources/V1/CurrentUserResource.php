@@ -79,7 +79,15 @@ class CurrentUserResource extends JsonResource
                     'municipality_id' => $assignment->office->municipality_id,
                 ] : null,
                 'district_id' => $assignment->district_id,
+                'barangay' => $assignment->barangay ? ['id' => $assignment->barangay->id, 'name' => $assignment->barangay->name, 'municipality_id' => $assignment->barangay->municipality_id] : null,
             ])->values()->all(),
+            // Barangays this account speaks for as a barangay official.
+            'represented_barangays' => $this->assignments()
+                ->filter(fn (RoleAssignment $assignment) => $assignment->role->slug === RoleSlug::BarangayOfficial && $assignment->barangay !== null)
+                ->map(fn (RoleAssignment $assignment) => ['id' => $assignment->barangay->id, 'name' => $assignment->barangay->name, 'municipality_id' => $assignment->barangay->municipality_id])
+                ->unique('id')
+                ->values()
+                ->all(),
             'abilities' => Abilities::forUser($this->resource),
             'home' => $this->homeArea(),
             // Initial deployment office, preselected for platform-wide users.

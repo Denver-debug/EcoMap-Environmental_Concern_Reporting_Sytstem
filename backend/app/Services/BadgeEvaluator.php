@@ -4,11 +4,16 @@ namespace App\Services;
 
 use App\Enums\BadgeCriteria;
 use App\Enums\ConcernStatus;
+use App\Enums\GalleryAuthorType;
+use App\Enums\GalleryPostKind;
+use App\Enums\GalleryPostStatus;
 use App\Models\Badge;
 use App\Models\ChallengeParticipation;
+use App\Models\ChallengeWinner;
 use App\Models\EcoEventRegistration;
 use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
+use App\Models\GalleryPost;
 use App\Models\User;
 use App\Notifications\BadgeEarned;
 use Carbon\CarbonInterface;
@@ -75,6 +80,18 @@ class BadgeEvaluator
             BadgeCriteria::EventsAttended->value => EcoEventRegistration::query()
                 ->whereBelongsTo($user)
                 ->whereNotNull('checked_in_at')
+                ->count(),
+            // MENRO's own posts are published without review, so they never count.
+            BadgeCriteria::CleanupsApproved->value => GalleryPost::query()
+                ->whereBelongsTo($user)
+                ->where('kind', GalleryPostKind::CleanUp)
+                ->where('author_type', '!=', GalleryAuthorType::Menro)
+                ->whereNotNull('reviewed_at')
+                ->whereIn('status', [GalleryPostStatus::Approved, GalleryPostStatus::Removed])
+                ->count(),
+            BadgeCriteria::ContestWins->value => ChallengeWinner::query()
+                ->whereBelongsTo($user)
+                ->whereNotNull('gallery_post_id')
                 ->count(),
         ];
     }

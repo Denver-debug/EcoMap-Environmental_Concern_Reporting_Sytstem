@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Flag } from 'lucide-react'
 import { useSearchParams } from 'react-router'
-import { Card } from '../../components/ui/Card'
+import { Card, CardLink } from '../../components/ui/Card'
 import { EmptyState, ErrorState, SkeletonList } from '../../components/ui/feedback'
 import { PageHeader, Pagination, Tabs } from '../../components/ui/navigation'
 import { useAuth } from '../../hooks/useAuth'
@@ -54,7 +54,10 @@ export function MissionsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Missions & challenges" subtitle={features.gamification ? 'Help your community and earn EcoPoints for verified reports' : 'Help your community with challenges from your MENRO office'} />
+      <PageHeader
+        title="Missions & challenges"
+        subtitle={features.gamification ? 'Report, clean up, join events, and enter photo contests to earn EcoPoints' : 'Help your community with challenges from your MENRO office'}
+      />
 
       <Tabs tabs={sections} value={section} onChange={(value) => setParams({ tab: value }, { replace: true })} label="Mission sections" />
 
@@ -86,7 +89,11 @@ export function MissionsPage() {
       )}
 
       {section === 'leaderboard' && (
-        <Card title={`Leaderboard${user?.municipality ? ` · ${user.municipality.name}` : ''}`} description="Points come only from verified reports and completed challenges.">
+        <Card
+          title={`Leaderboard${user?.municipality ? ` · ${user.municipality.name}` : ''}`}
+          description="Points come only from activity MENRO verifies: reports, clean-ups, events, and challenges."
+          actions={<CardLink to="/app/barangays">Barangay standings</CardLink>}
+        >
           <LeaderboardPanel municipalityId={user?.municipality?.id} />
         </Card>
       )}

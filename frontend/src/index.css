@@ -144,6 +144,12 @@
   --animate-step-forward: step-forward 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --animate-step-back: step-back 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --animate-swap-in: swap-in 420ms 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* Celebrations: the badge springs in, its ring bursts, the check draws itself. */
+  --animate-celebrate-in: celebrate-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-burst-ring: burst-ring 1100ms 120ms cubic-bezier(0.1, 0.6, 0.3, 1) both;
+  --animate-draw: draw 620ms 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  --animate-rise-in: rise-in 520ms 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-heart-pop: heart-pop 440ms cubic-bezier(0.3, 1.6, 0.5, 1);
 
   @keyframes fade-in {
     from {
@@ -272,6 +278,49 @@
     from {
       opacity: 0;
       transform: scale(0.97);
+    }
+  }
+
+  @keyframes celebrate-in {
+    from {
+      opacity: 0;
+      transform: scale(0.4) rotate(-12deg);
+    }
+  }
+
+  @keyframes burst-ring {
+    from {
+      opacity: 0.7;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes heart-pop {
+    40% {
+      transform: scale(1.35);
+    }
+    70% {
+      transform: scale(0.92);
     }
   }
 }
@@ -943,6 +992,12 @@
 }
 
 /* The walkthrough dims the page with its spotlight, which leaves a hole for the highlighted element. */
+/* Celebrations dim the page a little more, so the moment stands out. */
+dialog.celebration::backdrop {
+  background: rgb(4 32 26 / 0.55);
+  backdrop-filter: blur(3px);
+}
+
 dialog.walkthrough::backdrop,
 [data-theme='dark'] dialog.walkthrough::backdrop {
   background: transparent;

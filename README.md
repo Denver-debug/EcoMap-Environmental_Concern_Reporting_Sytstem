@@ -4,7 +4,7 @@
 
 *Report. Respond. Restore.*
 
-Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin, set from their device's GPS or by hand, and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter, who can tell MENRO when a resolved concern persists. Verified reports earn EcoPoints, badges, and challenge rewards, and residents can register for MENRO clean-ups and tree planting, earning points when staff scan their ticket QR code at the event. MENRO staff get road directions to each report, with optional live navigation. Maps offer street, satellite, and terrain layers, clustering, full screen, and an optional 3D view. System administrators set the branding, colours, map defaults, and feature switches from a settings page, and everyone can choose light or dark mode. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
+Residents report environmental concerns (illegal dumping, waste burning, water and coastal pollution, and more) with a map pin, set from their device's GPS or by hand, and photos. Their MENRO office verifies, assigns, responds to, and resolves each report, and every step is visible to the reporter, who can tell MENRO when a resolved concern persists. Verified reports earn EcoPoints, badges, and challenge rewards, and residents can register for MENRO clean-ups and tree planting, earning points when staff scan their ticket QR code at the event. A community gallery shows photos and short videos of places residents, barangays, and MENRO cleaned (with before-and-after comparisons and cheers); approved clean-ups earn EcoPoints and badges. Missions can count clean-ups and event attendance as well as reports, and photo contests let residents or barangays submit entries for MENRO to judge, with the winning photos shown in the gallery. Every barangay can have its own account that posts its clean-ups, enters barangay contests, and follows its eco score and trophies. MENRO staff get road directions to each report, with optional live navigation. Maps offer street, satellite, and terrain layers, clustering, full screen, and an optional 3D view. System administrators set the branding, colours, map defaults, and feature switches from a settings page, and everyone can choose light or dark mode. EcoMap is one platform for many MENRO offices: MENRO Gloria (Oriental Mindoro) is the initial office, and further municipalities are onboarded through the administration screens without code changes.
 
 > EcoMap is not an emergency dispatch service.
 
@@ -117,6 +117,9 @@ These accounts are created by `DemoSeeder` **for local development only**. The p
 | System administrator | `admin@ecomap.test` | `/admin` |
 | MENRO administrator, fictional Demo Town | `demo.admin@ecomap.test` | `/menro` |
 | Community user, fictional Demo Town | `demo.resident@ecomap.test` | `/app` |
+| Barangay official (Rodel Aquino, Brgy. Maligaya) | `brgy.maligaya@ecomap.test` | `/app` |
+
+`brgy.malamig@ecomap.test` and `brgy.agos@ecomap.test` are further barangay accounts, used by the demo barangay photo contest.
 
 The sign-in page lists these accounts only in development builds. If one stops working (password changed, account suspended, or role removed), run `php artisan db:seed` again. It restores the development accounts and never modifies accounts that are not demonstration data.
 
@@ -236,7 +239,7 @@ PHP must accept uploads of at least 5 MB per photo with up to 5 photos per reque
 
 ## Deployment notes
 
-- **Hostinger (Git deployment):** every push to `main` runs `.github/workflows/deploy.yml`, which builds the frontend, installs Composer dependencies without dev packages, and commits the finished release to the `deploy` branch. When the `FTP_SERVER`, `FTP_USERNAME` and `FTP_PASSWORD` repository secrets are set, it also uploads the release to `public_html` over FTPS as one `release.zip` (set the `FTP_PROTOCOL` repository variable to `ftp` if the server lacks TLS); otherwise Hostinger's Git deployment can pull the `deploy` branch. A cron job runs `deploy.sh` (from `deploy/hostinger/`) to migrate, seed reference data once, and cache. `.env` is created once in File Manager and is never in the repository.
+- **Hostinger (Git deployment):** every push to `main` runs `.github/workflows/deploy.yml`, which builds the frontend, installs Composer dependencies without dev packages, and commits the finished release to the `deploy` branch. When the `FTP_SERVER`, `FTP_USERNAME` and `FTP_PASSWORD` repository secrets are set, it also uploads the release to `public_html` over FTPS as one `release.zip` (set the `FTP_PROTOCOL` repository variable to `ftp` if the server lacks TLS); otherwise Hostinger's Git deployment can pull the `deploy` branch. A cron job runs `deploy.sh` (from `deploy/hostinger/`) to migrate, seed reference data once (and add any new badges on every release), and cache. `.env` is created once in File Manager and is never in the repository.
 - **Same origin (recommended):** run `npm run build` and serve `frontend/dist` as static files from the same domain that proxies `/api` and `/sanctum` to Laravel. Rewrite unknown paths to `index.html` so client-side routes work.
 - **Separate origins:** set `VITE_API_BASE_URL`, and set `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN` and `CORS_ALLOWED_ORIGINS` on the API. Both sites need HTTPS and a shared parent domain for cookies.
 - **Production environment:** set `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, and `SESSION_SECURE_COOKIE=true` (the session cookie is then sent over HTTPS only). Run `php artisan migrate --force` and `php artisan db:seed --force`, which loads reference data only; demo data is refused in production.
@@ -245,7 +248,8 @@ PHP must accept uploads of at least 5 MB per photo with up to 5 photos per reque
 - **Scheduler:** run `php artisan schedule:run` every minute from cron (or use `schedule:work` under a process manager).
 - **HTTPS:** browsers only offer device location (report GPS, MENRO navigation) on HTTPS pages, or on `localhost` during development. Without HTTPS those buttons explain the limitation and manual pin placement still works.
 - **Map services:** the default tile, routing, and geocoding servers are free services with fair-use policies (see [Map services](#map-services)). Production deployments should use providers whose terms match the expected traffic.
-- **Backups:** back up the database, `storage/app/private/evidence`, and `storage/app/private/branding`.
+- **Uploads:** gallery posts carry up to four files, one of which may be a video of up to 30 MB (`ECOMAP_GALLERY_MAX_VIDEO_KB`). Set PHP's `upload_max_filesize` to at least `32M`, `post_max_size` to at least `64M`, and `max_file_uploads` to at least `5` (on Hostinger: hPanel → Advanced → PHP Configuration), or lower the video limit to fit the host. Gallery files use disk space; watch the hosting quota.
+- **Backups:** back up the database, `storage/app/private/evidence`, `storage/app/private/gallery`, and `storage/app/private/branding`.
 - **Before go-live:** replace the seeded office details with official contact information, verify barangay names against the latest PSGC release, and import an official municipal boundary.
 
 ## Known limitations

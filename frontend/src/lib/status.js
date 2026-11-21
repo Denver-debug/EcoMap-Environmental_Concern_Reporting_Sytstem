@@ -33,6 +33,10 @@ const STATUS_TONES = {
   archived: 'neutral',
   published: 'success',
   cancelled: 'danger',
+  // Gallery posts
+  pending: 'attention',
+  approved: 'success',
+  removed: 'neutral',
 }
 
 export function statusTone(value) {
@@ -71,6 +75,7 @@ export const CHALLENGE_TYPES = [
   { value: 'community_participation', label: 'Community Participation Challenge' },
   { value: 'barangay_eco', label: 'Barangay Eco Challenge' },
   { value: 'time_bound_mission', label: 'Time-Bound Mission' },
+  { value: 'photo_contest', label: 'Photo Contest' },
   { value: 'custom', label: 'Custom Challenge' },
 ]
 
@@ -79,12 +84,24 @@ export const CHALLENGE_METRICS = [
   { value: 'verified_reports_with_evidence', label: 'Verified reports with photo evidence' },
   { value: 'resolved_reports', label: 'Reports resolved by MENRO' },
   { value: 'distinct_categories', label: 'Different concern categories verified' },
+  { value: 'approved_cleanups', label: 'Clean-up posts approved by MENRO' },
+  { value: 'events_attended', label: 'Eco events attended' },
+  { value: 'contest_entries', label: 'Approved contest entries' },
 ]
+
+/** Metrics fed by reports; category filters apply only to these. */
+export const REPORT_METRICS = ['verified_reports', 'verified_reports_with_evidence', 'resolved_reports', 'distinct_categories']
 
 export const SCORING_METHODS = [
   { value: 'goal_completion', label: 'Reward everyone who reaches the target' },
   { value: 'ranked_individual', label: 'Reward the top participants at the end' },
   { value: 'ranked_barangay', label: 'Reward contributors from the leading barangay' },
+  { value: 'judged', label: 'MENRO picks the winning entries when the contest ends' },
+]
+
+export const CONTEST_ENTRANTS = [
+  { value: 'individual', label: 'Residents enter individually' },
+  { value: 'barangay', label: 'Barangays enter through their barangay accounts' },
 ]
 
 export const EVENT_TYPES = [
@@ -101,6 +118,7 @@ export const CHALLENGE_DEFAULTS = {
   community_participation: { metric: 'verified_reports_with_evidence', scoring_method: 'goal_completion' },
   barangay_eco: { metric: 'verified_reports', scoring_method: 'ranked_barangay' },
   time_bound_mission: { metric: 'verified_reports', scoring_method: 'goal_completion' },
+  photo_contest: { metric: 'contest_entries', scoring_method: 'judged' },
   custom: { metric: 'distinct_categories', scoring_method: 'goal_completion' },
 }
 
@@ -109,12 +127,14 @@ export const ROLE_LABELS = {
   district_admin: 'District Administrator',
   menro_admin: 'MENRO Administrator',
   menro_staff: 'MENRO Staff',
+  barangay_official: 'Barangay Official',
   community: 'Community User',
 }
 
 /** Where a role assignment applies. */
 export function roleScope(role) {
   if (role.office?.name) return role.office.name
+  if (role.barangay?.name) return `Brgy. ${role.barangay.name}`
   if (role.slug === 'system_admin') return 'All municipalities'
   if (role.slug === 'district_admin') return 'District scope'
   return 'Personal'

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $role_id
  * @property int|null $menro_office_id
  * @property int|null $district_id
+ * @property int|null $barangay_id
  * @property int|null $assigned_by_id
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -20,8 +21,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Role $role
  * @property-read MenroOffice|null $office
  * @property-read District|null $district
+ * @property-read Barangay|null $barangay
  */
-#[Fillable(['user_id', 'role_id', 'menro_office_id', 'district_id', 'assigned_by_id'])]
+#[Fillable(['user_id', 'role_id', 'menro_office_id', 'district_id', 'barangay_id', 'assigned_by_id'])]
 class RoleAssignment extends Model
 {
     /**
@@ -54,6 +56,16 @@ class RoleAssignment extends Model
     public function district(): BelongsTo
     {
         return $this->belongsTo(District::class);
+    }
+
+    /**
+     * The barangay a barangay official represents.
+     *
+     * @return BelongsTo<Barangay, $this>
+     */
+    public function barangay(): BelongsTo
+    {
+        return $this->belongsTo(Barangay::class);
     }
 
     /**

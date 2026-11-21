@@ -5,6 +5,7 @@ use App\Models\Badge;
 use App\Models\Challenge;
 use App\Models\ConcernCategory;
 use App\Models\EcoEvent;
+use App\Models\GalleryPost;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\ConcernWorkflowService;
@@ -45,6 +46,8 @@ beforeEach(function () {
         // Published in the resident's own municipality: visible to them, still not manageable.
         'event' => EcoEvent::factory()->forMunicipality($this->municipality)->ongoing()->create()->id,
         'concern' => $concern->id,
+        // The resident's own gallery post: theirs to see, never theirs to review.
+        'post' => GalleryPost::factory()->by($this->resident)->create()->id,
         'slot' => 'primary_logo',
     ];
 });

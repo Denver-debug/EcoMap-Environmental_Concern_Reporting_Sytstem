@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ChallengeEntrant;
 use App\Enums\ChallengeMetric;
 use App\Enums\ChallengeScope;
 use App\Enums\ChallengeStatus;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $instructions
  * @property ChallengeType $type
  * @property ChallengeScope $scope
+ * @property ChallengeEntrant $entrant_type
  * @property int|null $municipality_id
  * @property ChallengeStatus $status
  * @property CarbonImmutable $starts_at
@@ -37,6 +39,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $reward_badge_id
  * @property int|null $max_rewarded_participants
  * @property int|null $per_user_daily_cap
+ * @property int|null $entry_limit
  * @property int $rules_version
  * @property bool $is_demo
  * @property int|null $created_by_id
@@ -54,11 +57,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, Barangay> $barangays
  * @property-read Collection<int, ConcernCategory> $categories
  * @property-read Collection<int, ChallengeParticipation> $participations
+ * @property-read Collection<int, ChallengeWinner> $winners
  */
 #[Fillable([
     'title', 'description', 'instructions', 'type', 'scope', 'municipality_id', 'starts_at', 'ends_at',
     'requires_enrollment', 'metric', 'target_value', 'scoring_method', 'reward_points', 'reward_badge_id',
-    'max_rewarded_participants', 'per_user_daily_cap',
+    'max_rewarded_participants', 'per_user_daily_cap', 'entrant_type', 'entry_limit',
 ])]
 class Challenge extends Model
 {
@@ -74,6 +78,7 @@ class Challenge extends Model
     public const RULE_FIELDS = [
         'type', 'scope', 'municipality_id', 'starts_at', 'requires_enrollment', 'metric', 'target_value',
         'scoring_method', 'reward_points', 'reward_badge_id', 'max_rewarded_participants', 'per_user_daily_cap',
+        'entrant_type', 'entry_limit',
     ];
 
     /**
@@ -81,6 +86,7 @@ class Challenge extends Model
      */
     protected $attributes = [
         'status' => 'draft',
+        'entrant_type' => 'individual',
         'rules_version' => 1,
     ];
 
@@ -92,6 +98,7 @@ class Challenge extends Model
         return [
             'type' => ChallengeType::class,
             'scope' => ChallengeScope::class,
+            'entrant_type' => ChallengeEntrant::class,
             'status' => ChallengeStatus::class,
             'metric' => ChallengeMetric::class,
             'scoring_method' => ScoringMethod::class,
@@ -102,6 +109,7 @@ class Challenge extends Model
             'reward_points' => 'integer',
             'max_rewarded_participants' => 'integer',
             'per_user_daily_cap' => 'integer',
+            'entry_limit' => 'integer',
             'rules_version' => 'integer',
             'is_demo' => 'boolean',
             'published_at' => 'datetime',
@@ -191,9 +199,45 @@ class Challenge extends Model
         return $this->hasMany(EcoPointTransaction::class);
     }
 
+    /**
+     * Podium places: winning contest entries or leading barangays.
+     *
+     * @return HasMany<ChallengeWinner, $this>
+     */
+    public function winners(): HasMany
+    {
+        return $this->hasMany(ChallengeWinner::class)->orderBy('rank')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<GalleryPost, $this>
+     */
+    public function entries(): HasMany
+    {
+        return $this->hasMany(GalleryPost::class);
+    }
+
     public function isMission(): bool
     {
         return $this->type === ChallengeType::TimeBoundMission;
+    }
+
+    public function isContest(): bool
+    {
+        return $this->type === ChallengeType::PhotoContest;
+    }
+
+    public function isBarangayContest(): bool
+    {
+        return $this->isContest() && $this->entrant_type === ChallengeEntrant::Barangay;
+    }
+
+    /**
+     * Entries each resident (or barangay) may submit to a photo contest.
+     */
+    public function entryLimit(): int
+    {
+        return max(1, $this->entry_limit ?? 1);
     }
 
     /**
@@ -209,6 +253,7 @@ class Challenge extends Model
             'title' => $this->title,
             'type' => $this->type->value,
             'scope' => $this->scope->value,
+            'entrant_type' => $this->entrant_type->value,
             'municipality_id' => $this->municipality_id,
             'barangays' => $this->barangays->map(fn (Barangay $barangay) => ['id' => $barangay->id, 'name' => $barangay->name])->values()->all(),
             'categories' => $this->categories->map(fn (ConcernCategory $category) => ['id' => $category->id, 'name' => $category->name])->values()->all(),
@@ -222,6 +267,7 @@ class Challenge extends Model
             'reward_badge' => $this->rewardBadge?->name,
             'max_rewarded_participants' => $this->max_rewarded_participants,
             'per_user_daily_cap' => $this->per_user_daily_cap,
+            'entry_limit' => $this->entry_limit,
             'rules_version' => $this->rules_version,
         ];
     }

@@ -1,24 +1,31 @@
-name: 'District Overview'
+name: Barangays
 description: |-
 
-  Aggregate comparison of municipalities for district and system
-  administrators. Contains no reporter information or internal notes.
+  Barangay pages: how each barangay of a municipality is doing (eco score
+  from verified reports, approved clean-ups, and event check-ins), its
+  trophies from barangay challenges and contests, and its recent
+  clean-ups. Only aggregate figures and public display names are shown.
 endpoints:
   -
     custom: []
     httpMethods:
       - GET
-    uri: api/v1/district/overview
+    uri: api/v1/barangays
     metadata:
       custom: []
-      groupName: 'District Overview'
+      groupName: Barangays
       groupDescription: |-
 
-        Aggregate comparison of municipalities for district and system
-        administrators. Contains no reporter information or internal notes.
+        Barangay pages: how each barangay of a municipality is doing (eco score
+        from verified reports, approved clean-ups, and event check-ins), its
+        trophies from barangay challenges and contests, and its recent
+        clean-ups. Only aggregate figures and public display names are shown.
       subgroup: ''
       subgroupDescription: ''
-      title: ''
+      title: |-
+        Every active barangay of a municipality (the user's own by default),
+        ranked by eco score for the period. Barangays with no activity yet
+        are listed after the ranked ones.
       description: ''
       authenticated: true
       deprecated: false
@@ -28,34 +35,112 @@ endpoints:
       Accept: application/json
     urlParameters: []
     cleanUrlParameters: []
-    queryParameters: []
-    cleanQueryParameters: []
-    bodyParameters:
-      from:
+    queryParameters:
+      municipality_id:
         custom: []
-        name: from
-        description: 'Must be a valid date.'
+        name: municipality_id
+        description: 'An active municipality.'
         required: false
-        example: '2026-11-14T09:27:25'
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      period:
+        custom: []
+        name: period
+        description: 'week, month, year, or all. Defaults to month.'
+        required: false
+        example: month
         type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      municipality_id: 1
+      period: month
+    bodyParameters:
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: true
         deprecated: false
-      to:
+      period:
         custom: []
-        name: to
-        description: 'Must be a valid date. Must be a date after or equal to <code>from</code>.'
+        name: period
+        description: ''
         required: false
-        example: '2052-12-07'
+        example: null
         type: string
         enumValues: []
         exampleWasSpecified: false
         nullable: true
         deprecated: false
     cleanBodyParameters:
-      from: '2026-11-14T09:27:25'
-      to: '2052-12-07'
+      municipality_id: 16
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/v1/barangays/{id}'
+    metadata:
+      custom: []
+      groupName: Barangays
+      groupDescription: |-
+
+        Barangay pages: how each barangay of a municipality is doing (eco score
+        from verified reports, approved clean-ups, and event check-ins), its
+        trophies from barangay challenges and contests, and its recent
+        clean-ups. Only aggregate figures and public display names are shown.
+      subgroup: ''
+      subgroupDescription: ''
+      title: |-
+        One barangay's page: standing this month and overall, trophies,
+        barangay officials (public names), recent approved clean-ups, and the
+        challenges it can take part in.
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: 'The ID of the barangay.'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
     fileParameters: []
     responses: []
     responseFields: []

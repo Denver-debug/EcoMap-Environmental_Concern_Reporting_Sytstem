@@ -93,7 +93,7 @@ class ChallengeController extends ApiController
     private function present(Challenge $challenge): Challenge
     {
         return $this->withStats(Challenge::query())
-            ->with(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'createdBy:id,name', 'updatedBy:id,name'])
+            ->with(['municipality:id,name,timezone', 'barangays:id,name', 'categories:id,name', 'rewardBadge', 'createdBy:id,name', 'updatedBy:id,name', ...ChallengeResource::WINNER_RELATIONS])
             ->findOrFail($challenge->id);
     }
 

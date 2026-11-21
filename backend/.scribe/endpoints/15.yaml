@@ -1,0 +1,276 @@
+name: 'Gallery Moderation'
+description: |-
+
+  MENRO review of gallery posts. Administrators and staff see the posts of
+  the municipalities they work in; administrators approve (paying the
+  clean-up point rule), reject, remove, and feature them.
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/manage/gallery
+    metadata:
+      custom: []
+      groupName: 'Gallery Moderation'
+      groupDescription: |-
+
+        MENRO review of gallery posts. Administrators and staff see the posts of
+        the municipalities they work in; administrators approve (paying the
+        clean-up point rule), reject, remove, and feature them.
+      subgroup: ''
+      subgroupDescription: ''
+      title: ''
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters:
+      status:
+        custom: []
+        name: status
+        description: 'pending (default), approved, rejected, or removed.'
+        required: false
+        example: pending
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      kind:
+        custom: []
+        name: kind
+        description: 'clean_up or contest_entry.'
+        required: false
+        example: architecto
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: 'Municipality id.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      challenge_id:
+        custom: []
+        name: challenge_id
+        description: 'Entries of one photo contest.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      search:
+        custom: []
+        name: search
+        description: 'Matches the title or place.'
+        required: false
+        example: architecto
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      per_page:
+        custom: []
+        name: per_page
+        description: 'Rows per page, 1 to 50.'
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      status: pending
+      kind: architecto
+      municipality_id: 16
+      challenge_id: 16
+      search: architecto
+      per_page: 16
+    bodyParameters:
+      status:
+        custom: []
+        name: status
+        description: ''
+        required: false
+        example: removed
+        type: string
+        enumValues:
+          - pending
+          - approved
+          - rejected
+          - removed
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      kind:
+        custom: []
+        name: kind
+        description: ''
+        required: false
+        example: clean_up
+        type: string
+        enumValues:
+          - clean_up
+          - contest_entry
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      municipality_id:
+        custom: []
+        name: municipality_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      challenge_id:
+        custom: []
+        name: challenge_id
+        description: ''
+        required: false
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      search:
+        custom: []
+        name: search
+        description: 'Must not be greater than 100 characters.'
+        required: false
+        example: 'n'
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      per_page:
+        custom: []
+        name: per_page
+        description: 'Must be at least 1. Must not be greater than 50.'
+        required: false
+        example: 7
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      status: removed
+      kind: clean_up
+      municipality_id: 16
+      challenge_id: 16
+      search: 'n'
+      per_page: 7
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/v1/manage/gallery/{post_id}/review'
+    metadata:
+      custom: []
+      groupName: 'Gallery Moderation'
+      groupDescription: |-
+
+        MENRO review of gallery posts. Administrators and staff see the posts of
+        the municipalities they work in; administrators approve (paying the
+        clean-up point rule), reject, remove, and feature them.
+      subgroup: ''
+      subgroupDescription: ''
+      title: ''
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      X-XSRF-TOKEN: '{XSRF-TOKEN cookie value}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      post_id:
+        custom: []
+        name: post_id
+        description: 'The ID of the post.'
+        required: true
+        example: 16
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      post_id: 16
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      action:
+        custom: []
+        name: action
+        description: ''
+        required: true
+        example: reject
+        type: string
+        enumValues:
+          - approve
+          - reject
+          - remove
+          - feature
+          - unfeature
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      note:
+        custom: []
+        name: note
+        description: 'Must not be greater than 500 characters.'
+        required: false
+        example: b
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      action: reject
+      note: b
+    fileParameters: []
+    responses: []
+    responseFields: []
+    auth:
+      - headers
+      - X-XSRF-TOKEN
+      - 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null

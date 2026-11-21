@@ -15,7 +15,16 @@ import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatNumber, fromLocalInput, toLocalInput } from '../../lib/format'
 import { barangaysQuery, categoriesQuery, municipalitiesQuery } from '../../lib/queries'
-import { CHALLENGE_DEFAULTS, CHALLENGE_METRICS, CHALLENGE_TYPES, SCORING_METHODS } from '../../lib/status'
+import { CHALLENGE_DEFAULTS, CHALLENGE_METRICS, CHALLENGE_TYPES, CONTEST_ENTRANTS, REPORT_METRICS, SCORING_METHODS } from '../../lib/status'
+
+/** Photo contests count entries and are judged; nothing else is. */
+function metricOptions(type) {
+  return CHALLENGE_METRICS.filter((metric) => (type === 'photo_contest') === (metric.value === 'contest_entries'))
+}
+
+function scoringOptions(type) {
+  return SCORING_METHODS.filter((method) => (type === 'photo_contest') === (method.value === 'judged'))
+}
 
 function initialValues(challenge, municipalityId, timeZone) {
   if (challenge) {
@@ -38,6 +47,8 @@ function initialValues(challenge, municipalityId, timeZone) {
       reward_badge_id: challenge.reward_badge?.id ?? '',
       max_rewarded_participants: challenge.max_rewarded_participants ?? '',
       per_user_daily_cap: challenge.per_user_daily_cap ?? '',
+      entrant_type: challenge.entrant_type?.value ?? 'individual',
+      entry_limit: challenge.entry_limit ?? 1,
     }
   }
 
@@ -64,6 +75,8 @@ function initialValues(challenge, municipalityId, timeZone) {
     reward_badge_id: '',
     max_rewarded_participants: '',
     per_user_daily_cap: '',
+    entrant_type: 'individual',
+    entry_limit: 1,
   }
 }
 
@@ -101,6 +114,7 @@ function CheckboxChips({ legend, options, selected, onChange, disabled, error })
 
 function RulesPreview({ values, categories, barangays }) {
   const metric = CHALLENGE_METRICS.find((item) => item.value === values.metric)?.label ?? ''
+  const contest = values.type === 'photo_contest'
   const scoring = SCORING_METHODS.find((item) => item.value === values.scoring_method)?.label ?? ''
   const filters = [
     values.category_ids.length && `only ${categories.filter((item) => values.category_ids.includes(item.id)).map((item) => item.name).join(', ')}`,
@@ -113,18 +127,25 @@ function RulesPreview({ values, categories, barangays }) {
       <h3 className="mt-1 text-lg font-semibold break-words">{values.title || 'Untitled challenge'}</h3>
       <p className="mt-1 text-sm break-words whitespace-pre-line text-muted">{values.description || 'Add a description residents will understand.'}</p>
       <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
-        <li>
-          Target: {formatNumber(values.target_value || 0)} {metric.toLowerCase()}
-          {filters.length ? ` (${filters.join('; ')})` : ''}.
-        </li>
+        {contest ? (
+          <li>
+            {values.entrant_type === 'barangay' ? 'Each barangay account' : 'Each resident'} submits up to {formatNumber(values.entry_limit || 1)}{' '}
+            {Number(values.entry_limit) === 1 ? 'photo' : 'photos'}; MENRO approves them and picks {values.max_rewarded_participants || 3} winners at the end.
+          </li>
+        ) : (
+          <li>
+            Target: {formatNumber(values.target_value || 0)} {metric.toLowerCase()}
+            {filters.length ? ` (${filters.join('; ')})` : ''}.
+          </li>
+        )}
         <li>{scoring}.</li>
         <li>
           Reward: {Number(values.reward_points) > 0 ? `+${formatNumber(values.reward_points)} EcoPoints` : 'recognition only'}
-          {values.max_rewarded_participants ? `, first ${values.max_rewarded_participants} participants` : ''}.
+          {contest ? ' for each winner' : values.max_rewarded_participants ? `, first ${values.max_rewarded_participants} participants` : ''}.
         </li>
-        <li>{values.requires_enrollment ? 'Residents must enroll before their reports count.' : 'Verified reports count automatically.'}</li>
-        {values.per_user_daily_cap && <li>Up to {values.per_user_daily_cap} reports per resident per day.</li>}
-        <li>Only reports that MENRO verifies count. Progress is calculated by the server.</li>
+        {!contest && <li>{values.requires_enrollment ? 'Residents must enroll before anything counts.' : 'Progress counts automatically.'}</li>}
+        {!contest && values.per_user_daily_cap && <li>Up to {values.per_user_daily_cap} per resident per day count.</li>}
+        <li>{contest ? 'Only entries MENRO approves can win.' : 'Only records MENRO verifies or approves count. Progress is calculated by the server.'}</li>
       </ul>
     </Card>
   )
@@ -190,7 +211,7 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
         scope: values.scope,
         municipality_id: values.scope === 'platform' ? null : Number(municipalityId) || null,
         barangay_ids: values.scope === 'barangay' ? values.barangay_ids : [],
-        category_ids: values.category_ids,
+        category_ids: REPORT_METRICS.includes(values.metric) ? values.category_ids : [],
         // Unchanged schedule fields are sent exactly as stored so a live
         // challenge's locked start is not seen as edited.
         starts_at: editing && values.starts_local === initial.starts_local ? challenge.starts_at : fromLocalInput(values.starts_local, timeZone),
@@ -203,6 +224,8 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
         reward_badge_id: values.reward_badge_id ? Number(values.reward_badge_id) : null,
         max_rewarded_participants: values.max_rewarded_participants ? Number(values.max_rewarded_participants) : null,
         per_user_daily_cap: values.per_user_daily_cap ? Number(values.per_user_daily_cap) : null,
+        entrant_type: values.type === 'photo_contest' ? values.entrant_type : 'individual',
+        entry_limit: values.type === 'photo_contest' ? Number(values.entry_limit) || 1 : null,
       }
       return editing ? api.put(`/manage/challenges/${challenge.id}`, body) : api.post('/manage/challenges', body)
     },
@@ -210,6 +233,8 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
   })
 
   const fieldError = (name) => save.error?.field?.(name)
+  const contest = values.type === 'photo_contest'
+  const countsReports = REPORT_METRICS.includes(values.metric)
   const set = (field) => (event) => setValues((current) => ({ ...current, [field]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }))
 
   const scopeOptions = [
@@ -287,14 +312,26 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
                   error={fieldError('barangay_ids') ?? fieldError('barangay_ids.0')}
                 />
               )}
-              <CheckboxChips
-                legend="Count only these categories (optional)"
-                options={(categories.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
-                selected={values.category_ids}
-                onChange={(next) => setValues((current) => ({ ...current, category_ids: next }))}
-                disabled={rulesLocked}
-                error={fieldError('category_ids')}
-              />
+              {countsReports && (
+                <CheckboxChips
+                  legend="Count only these categories (optional)"
+                  options={(categories.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
+                  selected={values.category_ids}
+                  onChange={(next) => setValues((current) => ({ ...current, category_ids: next }))}
+                  disabled={rulesLocked}
+                  error={fieldError('category_ids')}
+                />
+              )}
+              {contest && (
+                <SelectField
+                  label="Who enters"
+                  value={values.entrant_type}
+                  onChange={set('entrant_type')}
+                  options={CONTEST_ENTRANTS}
+                  hint={values.entrant_type === 'barangay' ? 'Only barangay accounts can submit entries, one set per barangay.' : undefined}
+                  error={fieldError('entrant_type')}
+                />
+              )}
             </fieldset>
           </Card>
 
@@ -308,9 +345,13 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
           <Card title="Goal & rewards">
             <fieldset disabled={rulesLocked} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <SelectField label="What counts" required value={values.metric} onChange={set('metric')} options={CHALLENGE_METRICS} error={fieldError('metric')} />
-                <TextField label="Target" type="number" min={1} max={1000} required value={values.target_value} onChange={set('target_value')} error={fieldError('target_value')} />
-                <SelectField label="Scoring" required value={values.scoring_method} onChange={set('scoring_method')} options={SCORING_METHODS} error={fieldError('scoring_method')} className="sm:col-span-2" />
+                <SelectField label="What counts" required value={values.metric} onChange={set('metric')} options={metricOptions(values.type)} error={fieldError('metric')} />
+                {contest ? (
+                  <TextField label="Entries per entrant" type="number" min={1} max={10} required value={values.entry_limit} onChange={set('entry_limit')} error={fieldError('entry_limit')} />
+                ) : (
+                  <TextField label="Target" type="number" min={1} max={1000} required value={values.target_value} onChange={set('target_value')} error={fieldError('target_value')} />
+                )}
+                <SelectField label="Scoring" required value={values.scoring_method} onChange={set('scoring_method')} options={scoringOptions(values.type)} error={fieldError('scoring_method')} className="sm:col-span-2" />
                 <TextField label="Reward EcoPoints" type="number" min={0} max={1000} required value={values.reward_points} onChange={set('reward_points')} error={fieldError('reward_points')} />
                 <SelectField
                   label="Reward badge"
@@ -321,17 +362,20 @@ function ChallengeForm({ basePath, challenge, municipality, isSystemAdmin, onSav
                   error={fieldError('reward_badge_id')}
                 />
                 <TextField
-                  label="Reward limit"
+                  label={contest ? 'Number of winners' : 'Reward limit'}
                   type="number"
                   min={1}
+                  max={contest ? 10 : undefined}
                   value={values.max_rewarded_participants}
                   onChange={set('max_rewarded_participants')}
-                  hint={values.scoring_method === 'ranked_individual' ? 'Top participants rewarded (default 3)' : 'Optional: first N participants'}
+                  hint={contest ? 'MENRO names up to this many winners (default 3)' : values.scoring_method === 'ranked_individual' ? 'Top participants rewarded (default 3)' : 'Optional: first N participants'}
                   error={fieldError('max_rewarded_participants')}
                 />
-                <TextField label="Daily cap per resident" type="number" min={1} max={50} value={values.per_user_daily_cap} onChange={set('per_user_daily_cap')} hint="Optional anti-spam limit" error={fieldError('per_user_daily_cap')} />
+                {!contest && (
+                  <TextField label="Daily cap per resident" type="number" min={1} max={50} value={values.per_user_daily_cap} onChange={set('per_user_daily_cap')} hint="Optional anti-spam limit" error={fieldError('per_user_daily_cap')} />
+                )}
               </div>
-              <Checkbox label="Residents must enroll before their reports count" checked={values.requires_enrollment} onChange={set('requires_enrollment')} />
+              {!contest && <Checkbox label="Residents must enroll before anything counts" checked={values.requires_enrollment} onChange={set('requires_enrollment')} />}
             </fieldset>
           </Card>
 

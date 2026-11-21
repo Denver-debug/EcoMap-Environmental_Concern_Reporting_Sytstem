@@ -161,6 +161,7 @@ return [
 
     'points' => [
         'report_verified' => 25,
+        'cleanup_approved' => 10,
     ],
 
     /*
@@ -182,6 +183,33 @@ return [
         'check_in_opens_minutes' => 60,
         'check_in_closes_minutes' => 120,
         'reminder_hours' => 24,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Gallery
+    |--------------------------------------------------------------------------
+    |
+    | Photos and short videos of places residents, barangays, and MENRO
+    | cleaned, and photo contest entries. Resident and barangay posts wait
+    | for MENRO review before they appear; approval of a clean-up pays the
+    | cleanup_approved point rule, for at most daily_rewarded_cleanups posts
+    | per person per day. Images are re-encoded like report evidence; videos
+    | (MP4 or QuickTime) have their metadata boxes, which hold the recording
+    | location, blanked before they are stored.
+    |
+    */
+
+    'gallery' => [
+        'disk' => env('ECOMAP_GALLERY_DISK', env('ECOMAP_EVIDENCE_DISK', 'local')),
+        'max_files' => 4,
+        'max_image_kilobytes' => 5120,
+        'max_video_kilobytes' => (int) env('ECOMAP_GALLERY_MAX_VIDEO_KB', 30720),
+        'image_mimes' => ['jpg', 'jpeg', 'png', 'webp'],
+        'video_mimes' => ['mp4', 'mov'],
+        'daily_rewarded_cleanups' => 3,
+        // Most winners a judged photo contest can name.
+        'max_contest_winners' => 10,
     ],
 
     /*

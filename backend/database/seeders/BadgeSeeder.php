@@ -21,6 +21,9 @@ class BadgeSeeder extends Seeder
             ['slug' => 'challenge-finisher', 'name' => 'Challenge Finisher', 'icon' => 'flag', 'criteria_type' => BadgeCriteria::ChallengesCompleted, 'threshold' => 1, 'description' => 'You completed an EcoMap challenge or mission.'],
             ['slug' => 'bayanihan-volunteer', 'name' => 'Bayanihan Volunteer', 'icon' => 'leaf', 'criteria_type' => BadgeCriteria::EventsAttended, 'threshold' => 1, 'description' => 'You joined your first MENRO eco event.'],
             ['slug' => 'community-steward', 'name' => 'Community Steward', 'icon' => 'trees', 'criteria_type' => BadgeCriteria::EventsAttended, 'threshold' => 5, 'description' => 'You joined five MENRO eco events.'],
+            ['slug' => 'clean-up-starter', 'name' => 'Clean-Up Starter', 'icon' => 'sparkles', 'criteria_type' => BadgeCriteria::CleanupsApproved, 'threshold' => 1, 'description' => 'MENRO approved your first clean-up post.'],
+            ['slug' => 'clean-up-hero', 'name' => 'Clean-Up Hero', 'icon' => 'hand-heart', 'criteria_type' => BadgeCriteria::CleanupsApproved, 'threshold' => 10, 'description' => 'MENRO approved ten of your clean-up posts.'],
+            ['slug' => 'eco-lens', 'name' => 'Eco Lens', 'icon' => 'camera', 'criteria_type' => BadgeCriteria::ContestWins, 'threshold' => 1, 'description' => 'Your photo won a place in an EcoMap photo contest.'],
         ];
 
         foreach ($badges as $badge) {

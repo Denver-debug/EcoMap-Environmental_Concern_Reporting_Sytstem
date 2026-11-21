@@ -65,6 +65,7 @@ it('signs in with every development account documented in the README', function 
         'admin@ecomap.test' => 'admin',
         'demo.admin@ecomap.test' => 'menro',
         'demo.resident@ecomap.test' => 'community',
+        'brgy.maligaya@ecomap.test' => 'community',
     ];
 
     foreach ($documented as $email => $home) {

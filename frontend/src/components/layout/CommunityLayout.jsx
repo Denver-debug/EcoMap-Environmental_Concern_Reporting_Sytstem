@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CirclePlus, House, Map as MapIcon, Plus, Sparkles, UserRound } from 'lucide-react'
+import { CirclePlus, House, Images, Map as MapIcon, Plus, Sparkles, UserRound } from 'lucide-react'
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
@@ -16,13 +16,15 @@ import { VerifyEmailBanner } from './VerifyEmailBanner'
 import { Walkthrough } from './Walkthrough'
 import { walkthroughSteps } from './walkthroughSteps'
 
-// `tour` names the walkthrough step that points at the link.
+// `tour` names the walkthrough step that points at the link. On phones the
+// gallery takes the profile's place; the profile stays in the account menu.
 const NAV = [
   { to: '/app', label: 'Home', icon: House, end: true },
   { to: '/app/map', label: 'Map', icon: MapIcon, tour: 'map' },
   { to: '/app/report', label: 'Report', icon: Plus, primary: true, tour: 'report' },
+  { to: '/app/gallery', label: 'Gallery', icon: Images, gallery: true, tour: 'gallery' },
   { to: '/app/missions', label: 'Missions', icon: Sparkles, missions: true, tour: 'missions' },
-  { to: '/app/profile', label: 'Profile', icon: UserRound },
+  { to: '/app/profile', label: 'Profile', icon: UserRound, profile: true },
 ]
 
 const DESKTOP_NAV = [
@@ -31,6 +33,7 @@ const DESKTOP_NAV = [
   { to: '/app/events', label: 'Events', events: true, tour: 'events' },
   { to: '/app/reports', label: 'My reports', tour: 'my-reports' },
   { to: '/app/missions', label: 'Missions', missions: true, tour: 'missions' },
+  { to: '/app/gallery', label: 'Gallery', gallery: true, tour: 'gallery' },
   { to: '/app/profile', label: 'Profile' },
 ]
 
@@ -44,8 +47,8 @@ export function CommunityLayout() {
   const { branding, features } = useSettings()
   // Missions holds challenges, the leaderboard, and badges; hidden when all are off.
   const showMissions = features.challenges || features.gamification
-  const nav = NAV.filter((item) => !item.missions || showMissions)
-  const desktopNav = DESKTOP_NAV.filter((item) => (!item.missions || showMissions) && (!item.events || features.events))
+  const nav = NAV.filter((item) => (!item.missions || showMissions) && (!item.gallery || features.gallery) && (!item.profile || !features.gallery))
+  const desktopNav = DESKTOP_NAV.filter((item) => (!item.missions || showMissions) && (!item.events || features.events) && (!item.gallery || features.gallery))
   const walkthrough = useWalkthrough('community')
 
   return (

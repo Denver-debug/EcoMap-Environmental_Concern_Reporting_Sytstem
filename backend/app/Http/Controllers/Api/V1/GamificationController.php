@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\BadgeEvaluator;
 use App\Services\Leaderboard;
 use App\Services\PointLedger;
+use App\Support\EcoLevel;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,13 +43,17 @@ class GamificationController extends ApiController
 
         return response()->json(['data' => [
             'balance' => $ledger->balance($user),
+            // Grows with points earned over time; never goes down.
+            'level' => EcoLevel::for($metrics[BadgeCriteria::PointsEarned->value]),
             'verified_reports' => $metrics[BadgeCriteria::VerifiedReports->value],
             'resolved_reports' => $metrics[BadgeCriteria::ResolvedReports->value],
             'challenges_completed' => $metrics[BadgeCriteria::ChallengesCompleted->value],
             'events_attended' => $metrics[BadgeCriteria::EventsAttended->value],
+            'clean_ups' => $metrics[BadgeCriteria::CleanupsApproved->value],
+            'contest_wins' => $metrics[BadgeCriteria::ContestWins->value],
             'badges' => $badgeProgress,
             'recent_transactions' => PointTransactionResource::collection(
-                $user->pointTransactions()->with(['concern:id,reference', 'challenge:id,title', 'ecoEvent:id,title'])->latest('created_at')->latest('id')->limit(5)->get(),
+                $user->pointTransactions()->with(['concern:id,reference', 'challenge:id,title', 'ecoEvent:id,title', 'galleryPost:id,title'])->latest('created_at')->latest('id')->limit(5)->get(),
             ),
         ]]);
     }
@@ -62,7 +67,7 @@ class GamificationController extends ApiController
 
         return PointTransactionResource::collection(
             $user->pointTransactions()
-                ->with(['concern:id,reference', 'challenge:id,title', 'ecoEvent:id,title'])
+                ->with(['concern:id,reference', 'challenge:id,title', 'ecoEvent:id,title', 'galleryPost:id,title'])
                 ->latest('created_at')
                 ->latest('id')
                 ->paginate($request->integer('per_page', 15))

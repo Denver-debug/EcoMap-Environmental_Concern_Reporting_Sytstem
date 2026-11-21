@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Trophy } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { EmptyState, ErrorState, SkeletonList } from '../../components/ui/feedback'
 import { FilterSelect } from '../../components/ui/inputs'
 import { Pagination } from '../../components/ui/navigation'
@@ -68,7 +69,7 @@ export function LeaderboardPanel({ municipalityId }) {
       ) : leaderboard.isError ? (
         <ErrorState error={leaderboard.error} onRetry={leaderboard.refetch} />
       ) : entries.length === 0 ? (
-        <EmptyState icon={Trophy} title="No rankings yet" description="Rankings appear once reports are verified in this period." />
+        <EmptyState icon={Trophy} title="No rankings yet" description="Rankings appear once there is verified activity in this period." />
       ) : (
         <div>
           <ol className={clsx('divide-y divide-line transition-opacity', leaderboard.isPlaceholderData && 'opacity-60')}>
@@ -84,17 +85,24 @@ export function LeaderboardPanel({ municipalityId }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-ink">
-                    {entry.name}
+                    {type === 'barangay' ? (
+                      <Link to={`/app/barangays/${entry.barangay_id}`} className="hover:text-brand-700 hover:underline">
+                        {entry.name}
+                      </Link>
+                    ) : (
+                      entry.name
+                    )}
                     {entry.is_me && <span className="ml-1.5 text-xs font-medium text-brand-700">(you)</span>}
                   </span>
                   {type === 'barangay' && (
                     <span className="block text-xs text-muted">
-                      {formatNumber(entry.contributors)} {entry.contributors === 1 ? 'contributor' : 'contributors'}
+                      {formatNumber(entry.contributors)} {entry.contributors === 1 ? 'contributor' : 'contributors'} · {formatNumber(entry.verified_reports)} reports, {formatNumber(entry.clean_ups ?? 0)} clean-ups,{' '}
+                      {formatNumber(entry.event_check_ins ?? 0)} check-ins
                     </span>
                   )}
                 </span>
                 <span className="tabular shrink-0 text-sm font-semibold text-ink">
-                  {type === 'barangay' ? `${formatNumber(entry.verified_reports)} verified` : `${formatNumber(entry.points)} pts`}
+                  {type === 'barangay' ? `${formatNumber(entry.score ?? entry.verified_reports)} eco score` : `${formatNumber(entry.points)} pts`}
                 </span>
               </li>
             ))}

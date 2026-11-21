@@ -30,6 +30,13 @@ const MissionsPage = page(() => import('../features/gamification/MissionsPage'),
 const ChallengeDetailPage = page(() => import('../features/gamification/ChallengeDetailPage'), 'ChallengeDetailPage')
 const EventsPage = page(() => import('../features/events/EventsPage'), 'EventsPage')
 const EventDetailPage = page(() => import('../features/events/EventDetailPage'), 'EventDetailPage')
+const GalleryPage = page(() => import('../features/gallery/GalleryPage'), 'GalleryPage')
+const GalleryPostPage = page(() => import('../features/gallery/GalleryPostPage'), 'GalleryPostPage')
+const GalleryPostFormPage = page(() => import('../features/gallery/GalleryPostForm'), 'GalleryPostFormPage')
+const MenroGalleryPostPage = page(() => import('../features/gallery/GalleryPostForm'), 'MenroGalleryPostPage')
+const GalleryModerationPage = page(() => import('../features/menro/GalleryModerationPage'), 'GalleryModerationPage')
+const BarangaysPage = page(() => import('../features/barangays/BarangaysPage'), 'BarangaysPage')
+const BarangayPage = page(() => import('../features/barangays/BarangayPage'), 'BarangayPage')
 const ProfilePage = page(() => import('../features/gamification/ProfilePage'), 'ProfilePage')
 const NotificationsPage = page(() => import('../features/notifications/NotificationsPage'), 'NotificationsPage')
 const AccountPage = page(() => import('../features/auth/AccountPage'), 'AccountPage')
@@ -90,6 +97,12 @@ const eventRoutes = (basePath) => [
   },
 ]
 
+/** Gallery review, shared by the MENRO and admin areas. */
+const galleryRoutes = (basePath) => [
+  { path: 'gallery', element: <GalleryModerationPage basePath={basePath} /> },
+  { path: 'gallery/new', element: <MenroGalleryPostPage basePath={basePath} /> },
+]
+
 const routes = [
   {
     errorElement: <RouteError />,
@@ -147,6 +160,11 @@ const routes = [
                   { path: 'missions/:id', element: <ChallengeDetailPage /> },
                   { path: 'events', element: <EventsPage /> },
                   { path: 'events/:id', element: <EventDetailPage /> },
+                  { path: 'gallery', element: <GalleryPage /> },
+                  { path: 'gallery/new', element: <GalleryPostFormPage /> },
+                  { path: 'gallery/:id', element: <GalleryPostPage /> },
+                  { path: 'barangays', element: <BarangaysPage /> },
+                  { path: 'barangays/:id', element: <BarangayPage /> },
                   { path: 'profile', element: <ProfilePage /> },
                   { path: 'notifications', element: <NotificationsPage /> },
                 ],
@@ -172,6 +190,7 @@ const routes = [
                       { path: 'notifications', element: <NotificationsPage /> },
                       { path: 'account', element: <AccountPage /> },
                       ...eventRoutes('/menro/events'),
+                      ...galleryRoutes('/menro/gallery'),
                       {
                         element: <RequireAbility ability="view_analytics" />,
                         children: [{ path: 'analytics', element: <AnalyticsPage /> }],
@@ -213,6 +232,7 @@ const routes = [
                       { path: 'account', element: <AccountPage /> },
                       ...challengeRoutes('/admin/challenges'),
                       ...eventRoutes('/admin/events'),
+                      ...galleryRoutes('/admin/gallery'),
                     ],
                   },
                 ],

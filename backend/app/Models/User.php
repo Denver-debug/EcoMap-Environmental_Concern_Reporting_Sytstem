@@ -169,6 +169,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(EcoEventRegistration::class);
     }
 
+    /**
+     * @return HasMany<GalleryPost, $this>
+     */
+    public function galleryPosts(): HasMany
+    {
+        return $this->hasMany(GalleryPost::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === UserStatus::Active;
@@ -204,6 +212,13 @@ class User extends Authenticatable implements MustVerifyEmail
     public function assignments(): Collection
     {
         $this->loadMissing(['roleAssignments.role', 'roleAssignments.office']);
+
+        // Barangay officials only, and never the boundary geometry.
+        $unloaded = $this->roleAssignments->filter(fn (RoleAssignment $assignment) => $assignment->barangay_id !== null && ! $assignment->relationLoaded('barangay'));
+
+        if ($unloaded->isNotEmpty()) {
+            $unloaded->load('barangay:id,name,municipality_id');
+        }
 
         return $this->roleAssignments;
     }
@@ -267,6 +282,26 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * IDs of the barangays the user represents as a barangay official.
+     *
+     * @return list<int>
+     */
+    public function representedBarangayIds(): array
+    {
+        return array_values($this->assignments()
+            ->filter(fn (RoleAssignment $assignment) => $assignment->barangay_id !== null
+                && $assignment->role->slug === RoleSlug::BarangayOfficial)
+            ->map(fn (RoleAssignment $assignment) => (int) $assignment->barangay_id)
+            ->unique()
+            ->all());
+    }
+
+    public function representsBarangay(?int $barangayId): bool
+    {
+        return $barangayId !== null && in_array($barangayId, $this->representedBarangayIds(), true);
+    }
+
+    /**
      * @return list<int>
      */
     public function districtIdsFor(RoleSlug ...$roles): array
@@ -284,11 +319,13 @@ class User extends Authenticatable implements MustVerifyEmail
         ?MenroOffice $office = null,
         ?District $district = null,
         ?User $assignedBy = null,
+        ?Barangay $barangay = null,
     ): RoleAssignment {
         $assignment = $this->roleAssignments()->firstOrCreate([
             'role_id' => Role::for($slug)->id,
             'menro_office_id' => $slug->isOfficeRole() ? $office?->id : null,
             'district_id' => $slug === RoleSlug::DistrictAdmin ? $district?->id : null,
+            'barangay_id' => $slug === RoleSlug::BarangayOfficial ? $barangay?->id : null,
         ], [
             'assigned_by_id' => $assignedBy?->id,
         ]);

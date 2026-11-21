@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\Api\V1\BarangayController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\ChallengeController;
 use App\Http\Controllers\Api\V1\ConcernCategoryController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\V1\DistrictController;
 use App\Http\Controllers\Api\V1\EcoEventController;
 use App\Http\Controllers\Api\V1\EmailChangeController;
 use App\Http\Controllers\Api\V1\EvidenceController;
+use App\Http\Controllers\Api\V1\GalleryController;
 use App\Http\Controllers\Api\V1\GamificationController;
 use App\Http\Controllers\Api\V1\GeocodeController;
 use App\Http\Controllers\Api\V1\LinkedAccountController;
@@ -34,6 +36,7 @@ use App\Http\Controllers\Api\V1\Manage\ChallengeActivityController;
 use App\Http\Controllers\Api\V1\Manage\ChallengeController as ManageChallengeController;
 use App\Http\Controllers\Api\V1\Manage\EcoEventActivityController;
 use App\Http\Controllers\Api\V1\Manage\EcoEventController as ManageEcoEventController;
+use App\Http\Controllers\Api\V1\Manage\GalleryController as ManageGalleryController;
 use App\Http\Controllers\Api\V1\MapController;
 use App\Http\Controllers\Api\V1\Menro\AnalyticsController;
 use App\Http\Controllers\Api\V1\Menro\ConcernAssignmentController;
@@ -172,7 +175,26 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/gamification/transactions', [GamificationController::class, 'transactions'])->name('api.gamification.transactions');
         Route::get('/badges', [GamificationController::class, 'badges'])->name('api.badges.index');
         Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
+
+        // Barangay pages: eco score, trophies, and recent clean-ups.
+        Route::get('/barangays', [BarangayController::class, 'index'])->name('api.barangays.index');
+        Route::get('/barangays/{barangay}', [BarangayController::class, 'show'])->name('api.barangays.show');
     });
+
+    // Gallery: photos and videos of cleaned places, and photo contest entries.
+    // Resident and barangay posts appear once MENRO approves them.
+    Route::middleware('feature:gallery')->group(function () {
+        Route::get('/gallery', [GalleryController::class, 'index'])->name('api.gallery.index');
+        Route::post('/gallery', [GalleryController::class, 'store'])->middleware(['verified', 'throttle:gallery'])->name('api.gallery.store');
+        Route::get('/gallery/{post}', [GalleryController::class, 'show'])->name('api.gallery.show');
+        Route::delete('/gallery/{post}', [GalleryController::class, 'destroy'])->name('api.gallery.destroy');
+        Route::post('/gallery/{post}/cheer', [GalleryController::class, 'cheer'])->middleware('throttle:workflow')->name('api.gallery.cheer');
+        Route::delete('/gallery/{post}/cheer', [GalleryController::class, 'uncheer'])->middleware('throttle:workflow')->name('api.gallery.uncheer');
+    });
+
+    // Gallery files, after the post's visibility check. Outside the gallery
+    // switch so contest winners still show on their challenge pages.
+    Route::get('/gallery-media/{media}', [GalleryController::class, 'media'])->name('api.gallery.media.show');
 
     // GIS. Community markers are public-safe; MENRO markers are scoped.
     // Map settings carry boundary geometry, so browsers revalidate with an
@@ -258,7 +280,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::delete('/settings/assets/{slot}', [BrandingAssetController::class, 'destroy'])->name('settings.assets.destroy');
     });
 
-    // Challenge and eco event administration (system and MENRO administrators).
+    // Challenge, eco event, and gallery administration (system and MENRO administrators).
     Route::prefix('manage')->middleware('two-factor')->name('api.manage.')->group(function () {
         Route::get('/challenges', [ManageChallengeController::class, 'index'])->name('challenges.index');
         Route::post('/challenges', [ManageChallengeController::class, 'store'])->name('challenges.store');
@@ -269,6 +291,9 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/challenges/{challenge}/participants', [ChallengeActivityController::class, 'participants'])->name('challenges.participants');
         Route::get('/challenges/{challenge}/revisions', [ChallengeActivityController::class, 'revisions'])->name('challenges.revisions');
         Route::get('/challenges/{challenge}/rewards', [ChallengeActivityController::class, 'rewards'])->name('challenges.rewards');
+        // Photo contests: judge the approved entries and announce the winners once.
+        Route::get('/challenges/{challenge}/entries', [ChallengeActivityController::class, 'entries'])->name('challenges.entries');
+        Route::post('/challenges/{challenge}/winners', [ChallengeActivityController::class, 'announceWinners'])->middleware('throttle:workflow')->name('challenges.winners.store');
 
         // Eco events. MENRO staff may open events and check residents in.
         Route::get('/events', [ManageEcoEventController::class, 'index'])->name('events.index');
@@ -278,6 +303,10 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::post('/events/{event}/transitions', [EcoEventActivityController::class, 'transition'])->name('events.transitions.store');
         Route::get('/events/{event}/registrations', [EcoEventActivityController::class, 'registrations'])->name('events.registrations');
         Route::post('/events/{event}/check-ins', [EcoEventActivityController::class, 'checkIn'])->middleware('throttle:workflow')->name('events.check-ins.store');
+
+        // Gallery review. MENRO staff see the queue; administrators decide.
+        Route::get('/gallery', [ManageGalleryController::class, 'index'])->name('gallery.index');
+        Route::post('/gallery/{post}/review', [ManageGalleryController::class, 'review'])->middleware('throttle:workflow')->name('gallery.review');
     });
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('api.notifications.index');

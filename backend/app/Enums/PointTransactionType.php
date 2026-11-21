@@ -8,6 +8,7 @@ enum PointTransactionType: string
     case ReportResolved = 'report_resolved';
     case ChallengeReward = 'challenge_reward';
     case EventAttendance = 'event_attendance';
+    case CleanupApproved = 'cleanup_approved';
     case Adjustment = 'adjustment';
 
     public function label(): string
@@ -17,6 +18,7 @@ enum PointTransactionType: string
             self::ReportResolved => 'Resolved report',
             self::ChallengeReward => 'Challenge reward',
             self::EventAttendance => 'Event attendance',
+            self::CleanupApproved => 'Approved clean-up',
             self::Adjustment => 'Administrative adjustment',
         };
     }

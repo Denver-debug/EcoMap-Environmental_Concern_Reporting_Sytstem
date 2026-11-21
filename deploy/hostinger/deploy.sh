@@ -37,6 +37,10 @@ if [ ! -f storage/app/.seeded ]; then
     touch storage/app/.seeded
 fi
 
+# Badges added by later releases. The seeder only adds missing badges and
+# leaves existing ones (and administrators' edits) untouched.
+$PHP artisan db:seed --class=BadgeSeeder --force || exit 1
+
 $PHP artisan optimize || exit 1
 $PHP artisan queue:restart
 
