@@ -57,7 +57,25 @@ export async function pushState() {
   if (!data.enabled) return 'off'
   if (Notification.permission === 'denied') return 'denied'
 
-  return (await currentSubscription()) ? 'subscribed' : 'available'
+  const subscription = await currentSubscription()
+  if (!subscription) return 'available'
+
+  // The browser keeps its subscription even when the server lost the record
+  // (database reset, deleted as expired, keys replaced), which would show
+  // "On" while nothing arrives. Re-register it so "On" means reachable.
+  if (Notification.permission !== 'granted' || !sameKey(subscription.options?.applicationServerKey, data.public_key)) return 'available'
+  await register(subscription)
+  return 'subscribed'
+}
+
+async function register(subscription) {
+  const json = subscription.toJSON()
+  const encodings = window.PushManager.supportedContentEncodings ?? ['aes128gcm']
+  await api.post('/push-subscriptions', {
+    endpoint: json.endpoint,
+    keys: json.keys,
+    content_encoding: encodings.includes('aes128gcm') ? 'aes128gcm' : 'aesgcm',
+  })
 }
 
 export const pushStateQuery = { queryKey: ['push-state'], queryFn: pushState, staleTime: Infinity, retry: false }
@@ -78,14 +96,7 @@ export async function enablePush() {
   }
 
   subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data.public_key) })
-
-  const json = subscription.toJSON()
-  const encodings = window.PushManager.supportedContentEncodings ?? ['aes128gcm']
-  await api.post('/push-subscriptions', {
-    endpoint: json.endpoint,
-    keys: json.keys,
-    content_encoding: encodings.includes('aes128gcm') ? 'aes128gcm' : 'aesgcm',
-  })
+  await register(subscription)
 
   return 'subscribed'
 }
