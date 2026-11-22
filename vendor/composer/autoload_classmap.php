@@ -94,6 +94,7 @@ return array(
     'App\\Http\\Controllers\\Api\\V1\\Menro\\ConcernRouteController' => $baseDir . '/app/Http/Controllers/Api/V1/Menro/ConcernRouteController.php',
     'App\\Http\\Controllers\\Api\\V1\\Menro\\ConcernTransitionController' => $baseDir . '/app/Http/Controllers/Api/V1/Menro/ConcernTransitionController.php',
     'App\\Http\\Controllers\\Api\\V1\\Menro\\DashboardController' => $baseDir . '/app/Http/Controllers/Api/V1/Menro/DashboardController.php',
+    'App\\Http\\Controllers\\Api\\V1\\Menro\\DashboardInsightsController' => $baseDir . '/app/Http/Controllers/Api/V1/Menro/DashboardInsightsController.php',
     'App\\Http\\Controllers\\Api\\V1\\Menro\\OfficeController' => $baseDir . '/app/Http/Controllers/Api/V1/Menro/OfficeController.php',
     'App\\Http\\Controllers\\Api\\V1\\Menro\\ResidentController' => $baseDir . '/app/Http/Controllers/Api/V1/Menro/ResidentController.php',
     'App\\Http\\Controllers\\Api\\V1\\Menro\\StaffController' => $baseDir . '/app/Http/Controllers/Api/V1/Menro/StaffController.php',

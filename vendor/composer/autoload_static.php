@@ -649,6 +649,7 @@ class ComposerStaticInitc01825a3b380667a74e330df2fc85e8b
         'App\\Http\\Controllers\\Api\\V1\\Menro\\ConcernRouteController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/Menro/ConcernRouteController.php',
         'App\\Http\\Controllers\\Api\\V1\\Menro\\ConcernTransitionController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/Menro/ConcernTransitionController.php',
         'App\\Http\\Controllers\\Api\\V1\\Menro\\DashboardController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/Menro/DashboardController.php',
+        'App\\Http\\Controllers\\Api\\V1\\Menro\\DashboardInsightsController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/Menro/DashboardInsightsController.php',
         'App\\Http\\Controllers\\Api\\V1\\Menro\\OfficeController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/Menro/OfficeController.php',
         'App\\Http\\Controllers\\Api\\V1\\Menro\\ResidentController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/Menro/ResidentController.php',
         'App\\Http\\Controllers\\Api\\V1\\Menro\\StaffController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/Menro/StaffController.php',
