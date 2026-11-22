@@ -11,7 +11,8 @@ use InvalidArgumentException;
  * validation rules, and whether community-facing pages may read it.
  *
  * Deliberately excluded: authorization, rate limits, provider credentials,
- * and anything else that belongs in code or the server environment.
+ * and anything else that belongs in code or the server environment. The
+ * one security switch is whether staff must use two-factor authentication.
  */
 final class SettingsRegistry
 {
@@ -170,6 +171,11 @@ final class SettingsRegistry
         // Internal: who is told about report activity. Never sent to browsers.
         $definitions['notifications.notify_admins_on_submission'] = self::define('notifications.notify_admins_on_submission', true, ['required', 'boolean'], public: false);
         $definitions['notifications.notify_reporter_on_status_change'] = self::define('notifications.notify_reporter_on_status_change', true, ['required', 'boolean'], public: false);
+
+        // Internal: whether MENRO staff and administrators must use two-factor to sign in
+        // (when off, they are not asked for a code even if they set up an app).
+        // The default follows ECOMAP_STAFF_TWO_FACTOR; accounts report the result as two_factor_required.
+        $definitions['security.staff_two_factor'] = self::define('security.staff_two_factor', (bool) config('auth.two_factor.enforce_for_staff', true), ['required', 'boolean'], public: false);
 
         return $definitions;
     }

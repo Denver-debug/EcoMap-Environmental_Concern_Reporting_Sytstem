@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Staff tools stay closed until a staff account has set up two-factor
- * authentication (when auth.two_factor.enforce_for_staff is on). The
+ * authentication (while the security.staff_two_factor setting is on). The
  * account itself, its settings, and two-factor setup stay reachable.
  */
 class EnsureTwoFactorEnrolled

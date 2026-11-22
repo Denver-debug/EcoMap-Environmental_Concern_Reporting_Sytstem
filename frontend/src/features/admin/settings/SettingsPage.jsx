@@ -23,6 +23,7 @@ const TABS = [
   { value: 'maps', label: 'Maps & navigation', groups: ['map', 'navigation'] },
   { value: 'reports', label: 'Reports & lists', groups: ['reports', 'pagination'] },
   { value: 'features', label: 'Features & notices', groups: ['features', 'notifications', 'announcement'] },
+  { value: 'security', label: 'Security', groups: ['security'] },
   { value: 'appearance', label: 'Appearance', groups: ['appearance'] },
 ]
 
@@ -316,6 +317,28 @@ function SettingsForm({ tab, data }) {
             ]}
             className="max-w-xs"
           />
+        </fieldset>
+      </div>
+    ),
+    security: () => (
+      <div className="space-y-6">
+        <fieldset className="space-y-3">
+          <legend className="text-base font-bold">Signing in</legend>
+          <Checkbox
+            label="Require two-factor authentication for staff and administrators"
+            checked={Boolean(draft.security.staff_two_factor)}
+            onChange={checked('security', 'staff_two_factor')}
+            description="When on, MENRO staff, district and MENRO administrators, and system administrators must set up an authenticator app before they can use staff tools, and enter a code each time they sign in. When off, staff and administrators sign in with their password (or Google) alone, even if they set up an app. Residents who turned it on for themselves are still asked for their code."
+          />
+          {!draft.security.staff_two_factor && (
+            <Notice tone="attention">Without two-factor, a stolen or guessed password is enough to open a staff account.</Notice>
+          )}
+        </fieldset>
+        <fieldset className="space-y-2 border-t border-line pt-6">
+          <legend className="text-base font-bold">Repeated failed sign-ins</legend>
+          <p className="text-sm text-muted">
+            Always on. After 5 wrong passwords for one address, sign-in asks for a human check (when Cloudflare Turnstile is configured); after 20 within 15 minutes, that address is locked for 15 minutes. Each device is also limited to 5 tries a minute per address and 20 a minute overall, and authenticator codes to 5 tries.
+          </p>
         </fieldset>
       </div>
     ),
