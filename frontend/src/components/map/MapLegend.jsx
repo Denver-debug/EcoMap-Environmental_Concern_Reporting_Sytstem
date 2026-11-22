@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
 import { categoryColor, STATUS_GLYPHS, STATUS_GROUPS } from '../../lib/markers'
 import { MapModeToggle } from './MapModeToggle'
@@ -27,7 +28,7 @@ const GROUP_GLYPHS = {
  * map can and cannot show. Scores show where reports concentrate and stay
  * open; they are not pollution measurements.
  */
-function RiskKey({ risk, variant }) {
+function RiskKey({ risk, variant, collapseNotes }) {
   const weights = risk?.data?.weights
   const meta = risk?.meta
 
@@ -41,11 +42,27 @@ function RiskKey({ risk, variant }) {
     meta?.contains_demo_data && 'Demonstration data',
   ].filter(Boolean)
 
+  const body = (
+    <>
+      {scoring && <p className="text-[11px] leading-4 text-muted">{scoring}. Pulsing rings mark the worst areas. Higher scores mean more reported concerns that are still open, not measured pollution.</p>}
+      {notes.length > 0 && <p className="mt-1 text-[11px] leading-4 text-muted">{notes.join(' · ')}.</p>}
+    </>
+  )
+
   return (
     <>
       <RiskScale levels={risk?.data?.levels} variant={variant} className="max-w-md" />
-      {scoring && <p className="text-[11px] leading-4 text-muted">{scoring}. Pulsing rings mark the worst areas. Higher scores mean more reported concerns that are still open, not measured pollution.</p>}
-      {notes.length > 0 && <p className="text-[11px] leading-4 text-muted">{notes.join(' · ')}.</p>}
+      {collapseNotes && (scoring || notes.length > 0) ? (
+        <details className="group/risk text-[11px] leading-4 text-muted">
+          <summary className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md font-semibold text-brand-700 hover:text-brand-800">
+            <ChevronRight aria-hidden="true" className="size-3.5 transition-transform group-open/risk:rotate-90" />
+            How the risk score works
+          </summary>
+          {body}
+        </details>
+      ) : (
+        body
+      )}
     </>
   )
 }
@@ -55,7 +72,8 @@ function RiskKey({ risk, variant }) {
  * boundaries are verified, whether pins are approximate, and that nobody's
  * live location is shown on the map. With `onModeChange`, it also switches
  * between markers and the risk heatmap and explains whichever is shown;
- * `onRiskVariantChange` adds the heat or grid style switch.
+ * `onRiskVariantChange` adds the heat or grid style switch, and
+ * `collapseNotes` folds the risk scoring notes behind a disclosure.
  */
 export function MapLegend({
   config,
@@ -70,6 +88,7 @@ export function MapLegend({
   risk,
   riskVariant = 'heat',
   onRiskVariantChange,
+  collapseNotes = false,
 }) {
   const boundaryNote = !config?.has_boundary && !config?.boundary
     ? 'No municipal boundary configured'
@@ -96,7 +115,7 @@ export function MapLegend({
           {onModeChange && <MapModeToggle value={mode} onChange={onModeChange} />}
           {onRiskVariantChange && <RiskStyleToggle value={riskVariant} onChange={onRiskVariantChange} />}
         </div>
-        <RiskKey risk={risk} variant={riskVariant} />
+        <RiskKey risk={risk} variant={riskVariant} collapseNotes={collapseNotes} />
       </div>
     )
   }

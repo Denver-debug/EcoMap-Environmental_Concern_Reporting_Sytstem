@@ -1,8 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowRight, BadgeCheck, ChartColumn, CircleCheck, ClipboardCheck, ClipboardList, Download, Hourglass, TriangleAlert, UserCheck, Wrench } from 'lucide-react'
+import clsx from 'clsx'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { BarList } from '../../components/charts/BarList'
+import { StatusBreakdown } from '../../components/charts/StatusBreakdown'
 import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
 import { RiskGridLayer } from '../../components/map/RiskGridLayer'
@@ -19,7 +21,7 @@ import { useMapMode, useRiskStyle } from '../../hooks/useMapMode'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
 import { useViewportBbox } from '../../hooks/useViewportBbox'
 import { api, apiUrl } from '../../lib/api'
-import { formatDateTime, formatNumber, formatPercent } from '../../lib/format'
+import { formatDateTime, formatNumber, formatPercent, pluralize } from '../../lib/format'
 import { coverageLabel } from '../../lib/map'
 import { mapConfigQuery, riskGridQuery } from '../../lib/queries'
 import { gridExtent } from '../../lib/riskGrid'
@@ -43,6 +45,7 @@ export function MenroOverviewPage() {
   const showRisk = mapMode === 'risk'
   const [riskStyle, setRiskStyle] = useRiskStyle()
   const [riskFocus, setRiskFocus] = useState(null)
+  const [distribution, setDistribution] = useState('status')
   const markers = useQuery({
     queryKey: ['menro', 'map', municipalityId, { bbox: viewport.bbox }],
     queryFn: ({ signal }) => api.get('/menro/map', { municipality_id: municipalityId, bbox: viewport.bbox ?? undefined }, { signal }),
@@ -117,8 +120,8 @@ export function MenroOverviewPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <Card title={`${municipality.name} environmental concern map`} className="xl:col-span-1" actions={<CardLink to="/menro/analytics">GIS & analytics</CardLink>}>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <Card title={`${municipality.name} environmental concern map`} className="lg:col-span-2" actions={<CardLink to="/menro/analytics">GIS & analytics</CardLink>}>
           <MunicipalityMap
             config={config.data}
             markers={showRisk ? [] : markerList}
@@ -127,7 +130,7 @@ export function MenroOverviewPage() {
             cluster
             colorBy={colorBy}
             onViewportChange={viewport.onViewportChange}
-            className="h-72 sm:h-80"
+            className="h-72 sm:h-96"
             label={coverageLabel(config.data)}
             renderPopup={(marker) => (
               <div className="w-48 space-y-1 text-ink">
@@ -156,65 +159,85 @@ export function MenroOverviewPage() {
             risk={risk.data}
             riskVariant={riskStyle}
             onRiskVariantChange={setRiskStyle}
+            collapseNotes
           />
-          {showRisk && <RiskHotspots grid={risk.data?.data} onShow={setRiskFocus} limit={3} />}
+          {showRisk && <RiskHotspots grid={risk.data?.data} onShow={setRiskFocus} limit={3} tiles />}
           {showRisk && risk.isError && <p className="mt-1 text-[11px] text-danger-700">{risk.error.message}</p>}
           {!showRisk && markers.data?.meta?.truncated && (
             <p className="mt-1 text-[11px] text-muted">Showing the {formatNumber(markers.data.meta.limit)} most recent reports in view. Zoom in to see the rest.</p>
           )}
         </Card>
 
-        <Card title="Needs attention" description="Overdue verification, missed targets, quiet assignments, or high priority">
-          {waiting && <SkeletonList rows={3} />}
-          {data &&
-            (data.needs_attention.length ? (
-              <ul className="space-y-2.5">
-                {data.needs_attention.map((item) => (
-                  <li key={item.id}>
-                    <Link to={`/menro/concerns/${item.id}`} className="block rounded-xl bg-attention-50 p-3 ring-1 ring-attention-100 hover:ring-attention-500">
-                      <p className="flex items-start gap-1.5 text-xs font-semibold text-attention-700">
-                        <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                        <span className="min-w-0">{item.reasons.join(' · ')}</span>
-                      </p>
-                      <p className="mt-1 text-sm font-medium text-attention-700">
-                        <span className="font-mono text-xs">{item.reference}</span> · {item.category?.name}
-                      </p>
-                      <p className="text-xs text-attention-700/90">
-                        {item.barangay?.name ? `Brgy. ${item.barangay.name}` : 'No barangay'} · {formatDateTime(item.submitted_at, timeZone)}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState title="Nothing overdue" description="All reports are within their response targets." className="py-6" />
-            ))}
-          <Button to="/menro/concerns?attention=1" variant="secondary" size="sm" className="mt-4" iconRight={ArrowRight}>
-            Open priority queue
-          </Button>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2 lg:grid lg:grid-cols-2 xl:col-span-1 xl:flex">
+          <Card title="Needs attention" description="Overdue, past target, quiet, or high priority" actions={<CardLink to="/menro/concerns?attention=1">Priority queue</CardLink>}>
+            {waiting && <SkeletonList rows={3} />}
+            {data &&
+              (data.needs_attention.length ? (
+                <ul className="space-y-2.5">
+                  {data.needs_attention.map((item) => (
+                    <li key={item.id}>
+                      <Link to={`/menro/concerns/${item.id}`} className="flex gap-2.5 rounded-xl bg-attention-50 px-3 py-2.5 ring-1 ring-attention-100 hover:ring-attention-500">
+                        <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-attention-600" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-ink">{item.category?.name}</span>
+                          <span className="block text-xs font-semibold text-attention-700">{item.reasons.join(' · ')}</span>
+                          <span className="mt-0.5 block truncate text-xs text-muted">
+                            <span className="font-mono">{item.reference}</span> · {item.barangay?.name ? `Brgy. ${item.barangay.name}` : 'No barangay'} · {formatDateTime(item.submitted_at, timeZone)}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState title="Nothing overdue" description="All reports are within their response targets." className="py-6" />
+              ))}
+          </Card>
 
-        <Card title="Report distribution">
-          {waiting && (
-            <div className="space-y-3">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-28 w-full" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-36 w-full" />
-            </div>
-          )}
-          {data && (
-            <>
-              <h3 className="mb-2 text-sm font-semibold text-ink">By category</h3>
-              <BarList items={data.by_category.map((item) => ({ key: item.id, label: item.name, count: item.count }))} label="Reports by category" />
-              <h3 className="mt-5 mb-2 text-sm font-semibold text-ink">By status</h3>
-              <BarList items={data.by_status.map((item) => ({ key: item.value, label: item.label, count: item.count }))} label="Reports by status" />
-              <p className="mt-3 text-xs text-muted">
-                {formatNumber(stats.total)} total · Ongoing = {formatNumber(stats.assigned)} assigned + {formatNumber(stats.in_progress)} in progress. Each report is counted once.
-              </p>
-            </>
-          )}
-        </Card>
+          <Card title="Report distribution" description={stats ? `${pluralize(stats.total, 'report')} · each counted once` : undefined}>
+            {waiting && (
+              <div className="space-y-3">
+                <Skeleton className="h-3 w-full rounded-full" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-28 w-full" />
+              </div>
+            )}
+            {data && (
+              <>
+                <div role="tablist" aria-label="Distribution" className="mb-3 inline-flex rounded-lg bg-canvas p-0.5 text-xs font-semibold ring-1 ring-line">
+                  {[
+                    ['status', 'By status'],
+                    ['category', 'By category'],
+                  ].map(([value, text]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={distribution === value}
+                      onClick={() => setDistribution(value)}
+                      className={clsx('min-h-8 rounded-md px-3', distribution === value ? 'bg-surface text-brand-700 shadow-sm' : 'text-muted hover:text-ink')}
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </div>
+                <div role="tabpanel">
+                  {distribution === 'status' ? (
+                    <StatusBreakdown items={data.by_status} />
+                  ) : (
+                    <BarList
+                      items={data.by_category.map((item) => ({ key: item.id, label: item.name, count: item.count }))}
+                      label="Reports by category"
+                      emptyText="No reports yet."
+                      showShare
+                      hideEmpty
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </Card>
+        </div>
       </div>
 
       <DashboardInsights municipalityId={municipalityId} />
