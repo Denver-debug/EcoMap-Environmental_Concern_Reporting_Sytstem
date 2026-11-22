@@ -3,7 +3,7 @@
         'name' => 'ecomap/backend',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '8e71084476b3dd5606500bfdfc5556322012c63a',
+        'reference' => 'ee5b2ba0de8de1a641f0d01d99f8c865fe9d867c',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -85,7 +85,7 @@
         'ecomap/backend' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '8e71084476b3dd5606500bfdfc5556322012c63a',
+            'reference' => 'ee5b2ba0de8de1a641f0d01d99f8c865fe9d867c',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

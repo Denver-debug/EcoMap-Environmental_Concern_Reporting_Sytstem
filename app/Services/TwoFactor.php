@@ -23,11 +23,22 @@ class TwoFactor
     public function __construct(private Google2FA $engine) {}
 
     /**
-     * Staff accounts must use two-factor when enforcement is on.
+     * Staff accounts must use two-factor while a system administrator
+     * keeps the security.staff_two_factor setting on.
      */
     public function requiredFor(User $user): bool
     {
-        return (bool) config('auth.two_factor.enforce_for_staff', true) && $user->isStaffMember();
+        return $user->isStaffMember() && app(SystemSettings::class)->enabled('security.staff_two_factor');
+    }
+
+    /**
+     * Whether signing in asks for a code after the password (or Google).
+     * Residents who turned it on are always asked; staff only while the
+     * requirement is on, so switching it off skips their code step too.
+     */
+    public function challengesSignIn(User $user): bool
+    {
+        return $user->hasTwoFactorEnabled() && (! $user->isStaffMember() || $this->requiredFor($user));
     }
 
     /**
