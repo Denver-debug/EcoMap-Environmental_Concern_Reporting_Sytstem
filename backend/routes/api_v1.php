@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\V1\Menro\ConcernResponseController;
 use App\Http\Controllers\Api\V1\Menro\ConcernRouteController;
 use App\Http\Controllers\Api\V1\Menro\ConcernTransitionController;
 use App\Http\Controllers\Api\V1\Menro\DashboardController;
+use App\Http\Controllers\Api\V1\Menro\DashboardInsightsController;
 use App\Http\Controllers\Api\V1\Menro\OfficeController;
 use App\Http\Controllers\Api\V1\Menro\ResidentController;
 use App\Http\Controllers\Api\V1\Menro\StaffController;
@@ -344,6 +345,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/office', [OfficeController::class, 'show'])->name('office.show');
         Route::put('/office', [OfficeController::class, 'replace'])->name('office.update');
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::get('/dashboard/insights', DashboardInsightsController::class)->name('dashboard.insights');
         Route::get('/map', [MapController::class, 'staffConcerns'])->name('map');
         Route::get('/map/risk-grid', [RiskGridController::class, 'staff'])->name('map.risk-grid');
         Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');

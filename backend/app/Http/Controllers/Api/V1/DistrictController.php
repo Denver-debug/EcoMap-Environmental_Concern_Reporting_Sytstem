@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Concerns\ResolvesMunicipality;
+use App\Models\EnvironmentalConcern;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
 use App\Services\AnalyticsService;
@@ -33,7 +34,10 @@ class DistrictController extends ApiController
         $user = $request->user();
         [$from, $to] = $this->reportingPeriod($request, 'Asia/Manila', 12);
 
-        $rows = $analytics->municipalityComparison($jurisdiction->analyticsMunicipalityIds($user), $from, $to);
+        $municipalityIds = $jurisdiction->analyticsMunicipalityIds($user);
+        $rows = $analytics->municipalityComparison($municipalityIds, $from, $to);
+        $reports = EnvironmentalConcern::query();
+        $jurisdiction->restrictToMunicipalities($reports, $municipalityIds);
         $sum = fn (string $key) => array_sum(array_map(fn (array $row) => (int) $row[$key], $rows));
 
         return response()->json(['data' => [
@@ -48,6 +52,7 @@ class DistrictController extends ApiController
                 'resolved' => $sum('resolved'),
                 'participants' => $sum('participants'),
             ],
+            'monthly' => $analytics->monthlyTrend($reports, $from, $to, 'Asia/Manila'),
             'municipalities' => $rows,
         ]]);
     }

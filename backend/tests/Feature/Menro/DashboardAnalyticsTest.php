@@ -92,6 +92,61 @@ describe('dashboard', function () {
     });
 });
 
+describe('dashboard insights', function () {
+    it('summarises trends, backlog age, and response compliance', function () {
+        EnvironmentalConcern::factory()->inBarangay($this->barangay)->create([
+            'concern_category_id' => $this->category->id,
+            'submitted_at' => now()->subDays(10),
+        ]);
+
+        $response = $this->actingAs($this->admin)->getJson(route('api.menro.dashboard.insights'))->assertOk();
+
+        $aging = collect($response->json('data.aging'))->pluck('count', 'key');
+        expect($aging['under_2_days'])->toBe(7)
+            ->and($aging['1_2_weeks'])->toBe(1)
+            ->and($aging->sum())->toBe(8);
+
+        expect($response->json('data.monthly'))->toHaveCount(12)
+            ->and(collect($response->json('data.monthly'))->last()['submitted'])->toBeGreaterThanOrEqual(11)
+            ->and($response->json('data.response_trend'))->toHaveCount(12);
+
+        $response
+            ->assertJsonPath('data.month_to_date.resolved.current', 3)
+            ->assertJsonPath('data.verification_compliance.count', 7)
+            ->assertJsonPath('data.verification_compliance.on_time', 7)
+            ->assertJsonPath('data.category_shift.0.id', $this->category->id)
+            ->assertJsonPath('data.category_shift.0.current', 12)
+            ->assertJsonPath('data.top_barangays.0.id', $this->barangay->id)
+            ->assertJsonPath('data.top_barangays.0.count', 12);
+    });
+
+    it('shows administrators the ongoing workload of each person, including idle staff', function () {
+        $busy = User::factory()->menroStaff($this->office)->create(['name' => 'Busy Staff']);
+        $idle = User::factory()->menroStaff($this->office)->create(['name' => 'Idle Staff']);
+        EnvironmentalConcern::query()->where('municipality_id', $this->municipality->id)
+            ->whereIn('status', [ConcernStatus::Assigned, ConcernStatus::InProgress])
+            ->update(['assigned_to_id' => $busy->id]);
+
+        $workload = collect($this->actingAs($this->admin)->getJson(route('api.menro.dashboard.insights'))->assertOk()->json('data.workload'))->keyBy('id');
+
+        expect($workload[$busy->id]['open'])->toBe(3)
+            ->and($workload[$idle->id]['open'])->toBe(0);
+    });
+
+    it('withholds staff workload from staff', function () {
+        $staff = User::factory()->menroStaff($this->office)->create();
+
+        $this->actingAs($staff)->getJson(route('api.menro.dashboard.insights'))
+            ->assertOk()
+            ->assertJsonPath('data.workload', null);
+    });
+
+    it('returns 403 for a municipality outside the user\'s offices', function () {
+        $this->actingAs($this->admin)->getJson(route('api.menro.dashboard.insights', ['municipality_id' => $this->foreignMunicipality->id]))
+            ->assertForbidden();
+    });
+});
+
 describe('analytics', function () {
     it('summarises the municipality by status, barangay, and month', function () {
         $this->actingAs($this->admin)->getJson(route('api.menro.analytics'))
@@ -201,7 +256,8 @@ describe('district overview', function () {
             ->assertJsonPath('data.totals.onboarded', 1)
             ->assertJsonPath('data.totals.total', 11);
 
-        expect(collect($response->json('data.municipalities'))->pluck('id'))->not->toContain($this->foreignMunicipality->id)
+        expect(collect($response->json('data.monthly'))->sum('submitted'))->toBe(11)
+            ->and(collect($response->json('data.municipalities'))->pluck('id'))->not->toContain($this->foreignMunicipality->id)
             ->and($response->getContent())->not->toContain('@');
     });
 

@@ -5,13 +5,12 @@ import { formatNumber } from '../../lib/format'
  * Validated with the dataviz palette checker against white (worst adjacent
  * CVD ΔE 8.7, normal-vision ΔE 15.1, all ≥ 3:1). Order is fixed per series.
  */
-const SERIES = [
+const REPORT_SERIES = [
   { key: 'submitted', label: 'Submitted', color: 'var(--color-chart-1)' },
   { key: 'verified', label: 'Verified', color: 'var(--color-chart-2)' },
   { key: 'resolved', label: 'Resolved', color: 'var(--color-chart-3)' },
 ]
 
-const HEIGHT = 220
 const MARGIN = { top: 12, right: 16, bottom: 28, left: 36 }
 
 function niceMax(value) {
@@ -36,10 +35,39 @@ function useWidth(ref) {
 }
 
 /**
- * Monthly submitted / verified / resolved counts. A crosshair snaps to the
- * nearest month (pointer or arrow keys) and the tooltip lists every series.
+ * Consecutive runs of months that have a value, so a month with no data
+ * (null) breaks the line instead of dropping it to zero.
  */
-export function TrendChart({ data = [] }) {
+function segments(data, key) {
+  const runs = []
+  let run = []
+  data.forEach((row, index) => {
+    if (row[key] === null || row[key] === undefined) {
+      if (run.length) runs.push(run)
+      run = []
+    } else {
+      run.push(index)
+    }
+  })
+  if (run.length) runs.push(run)
+  return runs
+}
+
+/**
+ * Monthly series on one axis, by default submitted / verified / resolved
+ * report counts. A crosshair snaps to the nearest month (pointer or arrow
+ * keys) and the tooltip lists every series. A single series gets no legend:
+ * the card title names it.
+ */
+export function TrendChart({
+  data = [],
+  series: SERIES = REPORT_SERIES,
+  label = 'Monthly reports',
+  formatValue = formatNumber,
+  formatTick = formatNumber,
+  emptyText = 'No reports in this period.',
+  height: HEIGHT = 220,
+}) {
   const container = useRef(null)
   const width = useWidth(container)
   const [active, setActive] = useState(null)
@@ -48,16 +76,16 @@ export function TrendChart({ data = [] }) {
   const geometry = useMemo(() => {
     const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right)
     const innerHeight = HEIGHT - MARGIN.top - MARGIN.bottom
-    const max = niceMax(Math.max(0, ...data.flatMap((row) => SERIES.map((series) => row[series.key]))))
+    const max = niceMax(Math.max(0, ...data.flatMap((row) => SERIES.map((series) => row[series.key] ?? 0))))
     const x = (index) => MARGIN.left + (data.length <= 1 ? innerWidth / 2 : (index / (data.length - 1)) * innerWidth)
     const y = (value) => MARGIN.top + innerHeight - (value / max) * innerHeight
     const ticks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => Math.round(max * fraction))
     const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(innerWidth / 56))))
 
     return { innerWidth, innerHeight, max, x, y, ticks, labelEvery }
-  }, [data, width])
+  }, [data, width, SERIES, HEIGHT])
 
-  if (!data.length) return <p className="text-sm text-muted">No reports in this period.</p>
+  if (!data.length) return <p className="text-sm text-muted">{emptyText}</p>
 
   const { x, y, ticks, labelEvery } = geometry
   const activeRow = active === null ? null : data[active]
@@ -80,21 +108,23 @@ export function TrendChart({ data = [] }) {
 
   return (
     <div className="min-w-0">
-      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Legend">
-        {SERIES.map((series) => (
-          <li key={series.key} className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full" style={{ background: series.color }} />
-            {series.label}
-          </li>
-        ))}
-      </ul>
+      {SERIES.length > 1 && (
+        <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Legend">
+          {SERIES.map((series) => (
+            <li key={series.key} className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full" style={{ background: series.color }} />
+              {series.label}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div
         ref={container}
         className="relative w-full outline-none"
         tabIndex={0}
         role="img"
-        aria-label={`Monthly reports from ${data[0].label} to ${data[data.length - 1].label}. Use the left and right arrow keys to read each month, or open the table view.`}
+        aria-label={`${label} from ${data[0].label} to ${data[data.length - 1].label}. Use the left and right arrow keys to read each month, or open the table view.`}
         onKeyDown={onKeyDown}
         onBlur={() => setActive(null)}
         onPointerMove={(event) => setActive(nearest(event.clientX))}
@@ -106,7 +136,7 @@ export function TrendChart({ data = [] }) {
               <g key={tick}>
                 <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(tick)} y2={y(tick)} style={{ stroke: 'var(--color-chart-grid)' }} strokeWidth="1" />
                 <text x={MARGIN.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-faint text-[11px] tabular-nums">
-                  {formatNumber(tick)}
+                  {formatTick(tick)}
                 </text>
               </g>
             ))}
@@ -121,25 +151,33 @@ export function TrendChart({ data = [] }) {
 
             {activeRow && <line x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} style={{ stroke: 'var(--color-faint)' }} strokeWidth="1" />}
 
-            {SERIES.map((series) => (
-              <g key={series.key}>
-                <polyline
-                  points={data.map((row, index) => `${x(index)},${y(row[series.key])}`).join(' ')}
-                  fill="none"
-                  style={{ stroke: series.color }}
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-                <circle
-                  cx={x(active ?? data.length - 1)}
-                  cy={y(data[active ?? data.length - 1][series.key])}
-                  r="4"
-                  style={{ fill: series.color, stroke: 'var(--color-surface)' }}
-                  strokeWidth="2"
-                />
-              </g>
-            ))}
+            {SERIES.map((series) => {
+              const focus = active ?? data.length - 1
+              const focusValue = data[focus][series.key]
+
+              return (
+                <g key={series.key}>
+                  {segments(data, series.key).map((run) =>
+                    run.length > 1 ? (
+                      <polyline
+                        key={run[0]}
+                        points={run.map((index) => `${x(index)},${y(data[index][series.key])}`).join(' ')}
+                        fill="none"
+                        style={{ stroke: series.color }}
+                        strokeWidth="2"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                      />
+                    ) : (
+                      <circle key={run[0]} cx={x(run[0])} cy={y(data[run[0]][series.key])} r="2.5" style={{ fill: series.color }} />
+                    ),
+                  )}
+                  {focusValue !== null && focusValue !== undefined && (
+                    <circle cx={x(focus)} cy={y(focusValue)} r="4" style={{ fill: series.color, stroke: 'var(--color-surface)' }} strokeWidth="2" />
+                  )}
+                </g>
+              )
+            })}
           </svg>
         )}
 
@@ -152,7 +190,7 @@ export function TrendChart({ data = [] }) {
             {SERIES.map((series) => (
               <p key={series.key} className="flex items-center gap-2 py-0.5">
                 <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded-full" style={{ background: series.color }} />
-                <span className="tabular font-semibold text-ink">{formatNumber(activeRow[series.key])}</span>
+                <span className="tabular font-semibold text-ink">{activeRow[series.key] === null ? '—' : formatValue(activeRow[series.key])}</span>
                 <span className="text-muted">{series.label}</span>
               </p>
             ))}
@@ -167,7 +205,7 @@ export function TrendChart({ data = [] }) {
       {showTable && (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <caption className="sr-only">Monthly report counts</caption>
+            <caption className="sr-only">{label}</caption>
             <thead>
               <tr className="text-xs text-muted">
                 <th scope="col" className="py-1.5 pr-3 font-semibold">
@@ -188,7 +226,7 @@ export function TrendChart({ data = [] }) {
                   </th>
                   {SERIES.map((series) => (
                     <td key={series.key} className="tabular py-1.5 pr-3 text-right">
-                      {formatNumber(row[series.key])}
+                      {row[series.key] === null ? '—' : formatValue(row[series.key])}
                     </td>
                   ))}
                 </tr>
