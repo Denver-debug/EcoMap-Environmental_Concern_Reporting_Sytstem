@@ -10,6 +10,7 @@ use App\Services\FirebaseTokens;
 use App\Services\GoogleAccounts;
 use App\Services\RecentAuthentication;
 use App\Services\SignIn;
+use App\Services\TwoFactor;
 use App\Support\GoogleIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +38,7 @@ class GoogleSignInController extends ApiController
      * @response 200 {"redirect": "/welcome"}
      * @response 200 scenario="Refused" {"redirect": "/login?error=google_email_unverified"}
      */
-    public function __invoke(GoogleSignInRequest $request, FirebaseTokens $tokens, GoogleAccounts $accounts, RecentAuthentication $confirmation, SignIn $signIn): JsonResponse
+    public function __invoke(GoogleSignInRequest $request, FirebaseTokens $tokens, GoogleAccounts $accounts, RecentAuthentication $confirmation, SignIn $signIn, TwoFactor $twoFactor): JsonResponse
     {
         $intent = $request->validated('intent');
         $intended = $request->string('redirect')->toString();
@@ -85,7 +86,7 @@ class GoogleSignInController extends ApiController
         $remember = $request->boolean('remember');
 
         // Google is the first factor; the authenticator code is still needed.
-        if ($user->hasTwoFactorEnabled()) {
+        if ($twoFactor->challengesSignIn($user)) {
             $signIn->awaitTwoFactor($request, $user, $remember, 'google');
 
             return $this->to('/two-factor-challenge'.($intended ? '?'.http_build_query(['redirect' => $intended]) : ''));

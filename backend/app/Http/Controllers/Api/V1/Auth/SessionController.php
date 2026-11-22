@@ -10,6 +10,7 @@ use App\Rules\TurnstileToken;
 use App\Services\ActivityLogger;
 use App\Services\SignIn;
 use App\Services\Turnstile;
+use App\Services\TwoFactor;
 use App\Support\RateLimitKey;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -38,7 +39,7 @@ class SessionController extends ApiController
      *
      * @unauthenticated
      */
-    public function store(LoginRequest $request, ActivityLogger $activity, SignIn $signIn, Turnstile $turnstile): CurrentUserResource|JsonResponse
+    public function store(LoginRequest $request, ActivityLogger $activity, SignIn $signIn, Turnstile $turnstile, TwoFactor $twoFactor): CurrentUserResource|JsonResponse
     {
         $failuresKey = 'login-failures:'.sha1(RateLimitKey::email($request));
         $failures = RateLimiter::attempts($failuresKey);
@@ -87,7 +88,7 @@ class SessionController extends ApiController
             $provider->rehashPasswordIfRequired($user, $credentials);
         }
 
-        if ($user->hasTwoFactorEnabled()) {
+        if ($twoFactor->challengesSignIn($user)) {
             // The code step is tied to this browser's session; without one there is no way to finish.
             if (! $request->hasSession()) {
                 throw ValidationException::withMessages(['email' => 'Sign in from the web app to enter your authenticator code.']);

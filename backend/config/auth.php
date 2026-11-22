@@ -131,9 +131,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | Codes from an authenticator app, with single-use recovery codes. Anyone
-    | may turn it on; with enforce_for_staff, MENRO staff and administrators
-    | must set it up before using staff tools. challenge_minutes is how long
-    | the code screen waits after the password (or Google) step.
+    | may turn it on; while it is enforced, MENRO staff and administrators
+    | must set it up before using staff tools. enforce_for_staff is only the
+    | default: system administrators switch it under System settings →
+    | Security. challenge_minutes is how long the code screen waits after
+    | the password (or Google) step.
     |
     */
 

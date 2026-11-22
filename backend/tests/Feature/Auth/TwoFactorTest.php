@@ -3,6 +3,7 @@
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotice;
+use App\Services\SystemSettings;
 use App\Services\TwoFactor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -200,6 +201,54 @@ describe('staff accounts', function () {
 
         $this->actingAs($staff)->deleteJson(route('api.profile.two-factor.destroy'))->assertUnprocessable();
         expect($staff->fresh()->hasTwoFactorEnabled())->toBeTrue();
+    });
+
+    it('is no longer required once a system administrator switches it off', function () {
+        $admin = User::factory()->systemAdmin()->create();
+        enableTwoFactorFor($admin);
+        $staff = User::factory()->menroStaff($this->office)->create();
+
+        $this->actingAs($admin)->putJson(route('api.admin.settings.update'), ['security' => ['staff_two_factor' => false]])
+            ->assertOk()->assertJsonPath('data.values.security.staff_two_factor', false);
+
+        $this->actingAs($staff)->getJson(route('api.menro.dashboard'))->assertOk();
+        $this->actingAs($staff)->getJson(route('api.auth.me'))->assertJsonPath('data.two_factor_required', false);
+        expect(ActivityLog::query()->where('action', 'settings.updated')->where('actor_id', $admin->id)->exists())->toBeTrue();
+
+        $this->actingAs($admin)->putJson(route('api.admin.settings.update'), ['security' => ['staff_two_factor' => true]])->assertOk();
+
+        $this->actingAs($staff)->getJson(route('api.menro.dashboard'))
+            ->assertForbidden()->assertJsonPath('code', 'two_factor_required');
+    });
+
+    it('asks staff for the code at sign-in only while the requirement is on', function () {
+        $staff = User::factory()->menroAdmin($this->office)->create();
+        enableTwoFactorFor($staff);
+
+        signInAwaitingCode(new SpaBrowser, $staff);
+
+        config(['auth.two_factor.enforce_for_staff' => false]);
+        app(SystemSettings::class)->flush();
+
+        (new SpaBrowser)->post(route('api.auth.login'), ['email' => $staff->email, 'password' => 'password'])
+            ->assertOk()->assertJsonPath('data.id', $staff->id);
+        expect($staff->fresh()->hasTwoFactorEnabled())->toBeTrue();
+    });
+
+    it('still asks residents who turned it on while the staff requirement is off', function () {
+        config(['auth.two_factor.enforce_for_staff' => false]);
+        $resident = User::factory()->community($this->municipality)->create();
+        enableTwoFactorFor($resident);
+
+        signInAwaitingCode(new SpaBrowser, $resident);
+    });
+
+    it('only lets system administrators switch the requirement', function () {
+        $menroAdmin = User::factory()->menroAdmin($this->office)->create();
+        enableTwoFactorFor($menroAdmin);
+
+        $this->actingAs($menroAdmin)->putJson(route('api.admin.settings.update'), ['security' => ['staff_two_factor' => false]])->assertForbidden();
+        expect(app(TwoFactor::class)->requiredFor($menroAdmin))->toBeTrue();
     });
 
     it('leaves residents free to choose', function () {

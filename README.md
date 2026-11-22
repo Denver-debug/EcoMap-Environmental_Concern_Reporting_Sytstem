@@ -195,7 +195,7 @@ Backend settings live in `backend/.env` (see `.env.example`) and `backend/config
 |---|---|---|
 | `AUTH_PASSWORD_MIN` | `12` | Minimum password length. Every new password, in every environment, also needs upper- and lowercase letters, a number, and a symbol, and at most 64 characters |
 | `AUTH_PASSWORD_BREACH_CHECK` | `true` | Refuse passwords found in known data breaches ([Have I Been Pwned](https://haveibeenpwned.com/Passwords); only the first 5 characters of a SHA-1 hash leave the server). If the service cannot be reached the check is skipped and the error is logged |
-| `ECOMAP_STAFF_TWO_FACTOR` | `true` | MENRO staff and administrators must set up an authenticator app before using staff tools. Residents can turn it on themselves |
+| `ECOMAP_STAFF_TWO_FACTOR` | `true` | Default for whether MENRO staff and administrators must set up an authenticator app before using staff tools; a system administrator can switch it under System settings → Security. While it is off, staff are not asked for a code at sign-in. Residents can turn it on themselves |
 | `AUTH_PASSWORD_TIMEOUT` | `900` | Seconds a sign-in or "confirm it is you" counts as recent for sensitive actions: changing the email address, two-factor, linked Google sign-in, signed-in devices, accounts, roles, and platform settings |
 | `AUTH_REMEMBER_MINUTES` | `43200` | How long "Keep me signed in" lasts (30 days). The option is off by default |
 | `AUTH_INVITATION_EXPIRE` | `4320` | Minutes an invitation link works (3 days). Administrators create accounts without passwords; the person chooses one from the invitation email |

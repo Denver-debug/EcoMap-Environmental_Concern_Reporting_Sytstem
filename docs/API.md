@@ -79,7 +79,7 @@ All endpoints live under `/api` and exchange JSON. Run `php artisan route:list -
 | GET | `/profile/two-factor` | `enabled`, `required`, `recovery_codes_remaining` |
 | POST | `/profile/two-factor` | Start setup: `secret`, `otpauth_url`, `qr_svg`. Needs a recent confirmation |
 | POST | `/profile/two-factor/confirm` | Body: `code` from the app. Turns two-factor on and returns `recovery_codes` (shown once) |
-| DELETE | `/profile/two-factor` | Turn it off. Refused for staff while `ECOMAP_STAFF_TWO_FACTOR` is on. Needs a recent confirmation |
+| DELETE | `/profile/two-factor` | Turn it off. Refused for staff while the `security.staff_two_factor` setting is on (default `ECOMAP_STAFF_TWO_FACTOR`). Needs a recent confirmation |
 | POST | `/profile/two-factor/recovery-codes` | New recovery codes; the old ones stop working. Needs a recent confirmation |
 | DELETE | `/profile/google` | Remove Google sign-in (only when the account has a password). Needs a recent confirmation. Linking signs in with Google in the browser (Firebase popup), then posts the ID token to `POST /auth/google` with `intent=link` |
 | GET | `/profile/sessions` | Signed-in devices: opaque `id`, `ip_address`, `user_agent`, `last_active_at`, `current`. `meta.manageable` is false unless sessions use the database driver |
@@ -293,7 +293,7 @@ Every in-app notification is also pushed to the user's registered devices as `{ 
 
 ## Administration
 
-`manage-platform` endpoints are for system administrators only. Shared endpoints scope MENRO administrators to their own municipality. Creating and editing accounts, granting or revoking roles, the account actions below, and changing settings or branding need a recent sign-in or confirmation (423 otherwise; see `/auth/confirmation`). Staff routes (`/admin`, `/manage`, `/menro`, `/district`) answer 403 with `"code": "two_factor_required"` until a staff account sets up two-factor, while `ECOMAP_STAFF_TWO_FACTOR` is on.
+`manage-platform` endpoints are for system administrators only. Shared endpoints scope MENRO administrators to their own municipality. Creating and editing accounts, granting or revoking roles, the account actions below, and changing settings or branding need a recent sign-in or confirmation (423 otherwise; see `/auth/confirmation`). Staff routes (`/admin`, `/manage`, `/menro`, `/district`) answer 403 with `"code": "two_factor_required"` until a staff account sets up two-factor, while the `security.staff_two_factor` setting is on (system administrators switch it in settings; `ECOMAP_STAFF_TWO_FACTOR` is the default).
 
 | Method | Path | Who | Description |
 |---|---|---|---|
