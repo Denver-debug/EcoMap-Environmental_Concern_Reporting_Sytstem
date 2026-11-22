@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, ClipboardList, Landmark, Users } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { BarList } from '../../components/charts/BarList'
+import { TrendChart } from '../../components/charts/TrendChart'
 import { Card, StatCard } from '../../components/ui/Card'
 import { ErrorState, PageLoader } from '../../components/ui/feedback'
 import { PageHeader, Pagination } from '../../components/ui/navigation'
@@ -44,6 +45,10 @@ export function DistrictOverviewPage({ title = 'District overview' }) {
         <StatCard label="Resolved" value={formatNumber(data.totals.resolved)} hint={`${formatNumber(data.totals.ongoing)} ongoing`} icon={CircleCheck} accent="lagoon" />
         <StatCard label="Participants" value={formatNumber(data.totals.participants)} hint="Residents who earned EcoPoints" icon={Users} accent="sun" />
       </div>
+
+      <Card title="Reports over time" description="Submitted, verified, and resolved each month across your municipalities">
+        <TrendChart data={data.monthly ?? []} />
+      </Card>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Card title="Report volume by municipality">

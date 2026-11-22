@@ -24,11 +24,17 @@ use Illuminate\Http\JsonResponse;
  */
 class OverviewController extends ApiController
 {
+    /**
+     * Platform-wide months are counted in Philippine time, as on the
+     * district overview.
+     */
+    private const TIMEZONE = 'Asia/Manila';
+
     public function __invoke(AnalyticsService $analytics): JsonResponse
     {
         $this->authorize(Abilities::ManagePlatform);
 
-        $from = CarbonImmutable::now()->subMonths(11)->startOfMonth();
+        $from = CarbonImmutable::now(self::TIMEZONE)->subMonths(11)->startOfMonth()->utc();
         $to = CarbonImmutable::now();
 
         $roles = Role::query()->withCount('assignments')->get()->mapWithKeys(fn (Role $role) => [$role->slug->value => $role->assignments_count]);
@@ -48,6 +54,11 @@ class OverviewController extends ApiController
                 ], RoleSlug::cases()),
             ],
             'reports' => $analytics->statusCounts(EnvironmentalConcern::query()),
+            'month_to_date' => $analytics->monthToDate(EnvironmentalConcern::query(), self::TIMEZONE),
+            'monthly' => $analytics->monthlyTrend(EnvironmentalConcern::query(), $from, $to, self::TIMEZONE),
+            'registrations' => $analytics->monthlyCreated(User::query(), $from, $to, self::TIMEZONE),
+            'by_category' => $analytics->byCategory(EnvironmentalConcern::query()->whereBetween('submitted_at', [$from, $to])),
+            'response_times' => $analytics->responseTimes(EnvironmentalConcern::query()->whereBetween('submitted_at', [$from, $to])),
             'active_challenges' => Challenge::query()->where('status', ChallengeStatus::Active)->count(),
             'comparison' => $analytics->municipalityComparison(null, $from, $to),
             'recent_activity' => ActivityLog::query()->with(['actor:id,name', 'municipality:id,name'])->latest('created_at')->latest('id')->limit(10)->get()->map(fn (ActivityLog $log) => [

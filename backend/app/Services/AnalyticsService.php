@@ -11,6 +11,7 @@ use App\Models\ConcernCategory;
 use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
+use App\Models\User;
 use App\Support\GeoGrid;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -384,6 +385,255 @@ class AnalyticsService
                 'active_challenges' => (int) ($activeChallenges[$municipality->id] ?? 0),
             ];
         })->all());
+    }
+
+    /**
+     * Reports submitted and resolved so far this month against the same
+     * number of days of the previous month, so a partial month is compared
+     * fairly.
+     *
+     * @param  Builder<EnvironmentalConcern>  $scope
+     * @return array{submitted: array{current: int, previous: int}, resolved: array{current: int, previous: int}}
+     */
+    public function monthToDate(Builder $scope, string $timezone): array
+    {
+        $now = CarbonImmutable::now($timezone);
+        $currentStart = $now->startOfMonth();
+        $previousStart = $currentStart->subMonth();
+        // Clamp to the previous month's length (31 March compares with 28/29 February).
+        $previousEnd = $previousStart->addSeconds($now->diffInSeconds($currentStart, true))->min($currentStart);
+
+        $count = fn (string $column, CarbonInterface $from, CarbonInterface $to) => (clone $scope)->toBase()->reorder()
+            ->whereBetween($column, [$from->utc(), $to->utc()])
+            ->count();
+
+        return [
+            'submitted' => ['current' => $count('submitted_at', $currentStart, $now), 'previous' => $count('submitted_at', $previousStart, $previousEnd)],
+            'resolved' => ['current' => $count('resolved_at', $currentStart, $now), 'previous' => $count('resolved_at', $previousStart, $previousEnd)],
+        ];
+    }
+
+    /**
+     * Open reports (pending verification or ongoing) grouped by how long ago
+     * they were submitted.
+     *
+     * @param  Builder<EnvironmentalConcern>  $scope
+     * @return list<array{key: string, label: string, count: int}>
+     */
+    public function openAging(Builder $scope): array
+    {
+        $now = CarbonImmutable::now();
+        $buckets = [
+            ['key' => 'under_2_days', 'label' => 'Under 2 days', 'since' => $now->subDays(2)],
+            ['key' => '2_7_days', 'label' => '2–7 days', 'since' => $now->subDays(7)],
+            ['key' => '1_2_weeks', 'label' => '1–2 weeks', 'since' => $now->subDays(14)],
+            ['key' => '2_4_weeks', 'label' => '2–4 weeks', 'since' => $now->subDays(30)],
+            ['key' => '1_3_months', 'label' => '1–3 months', 'since' => $now->subDays(90)],
+            ['key' => 'over_3_months', 'label' => 'Over 3 months', 'since' => null],
+        ];
+
+        $cases = [];
+        $bindings = [];
+
+        foreach ($buckets as $bucket) {
+            if ($bucket['since'] === null) {
+                $cases[] = 'ELSE ?';
+                $bindings[] = $bucket['key'];
+
+                continue;
+            }
+
+            $cases[] = 'WHEN submitted_at >= ? THEN ?';
+            array_push($bindings, $bucket['since'], $bucket['key']);
+        }
+
+        $counts = (clone $scope)->toBase()->reorder()
+            ->whereIn('status', array_map(fn (ConcernStatus $status) => $status->value, [...ConcernStatus::pendingVerification(), ConcernStatus::Verified, ConcernStatus::Assigned, ConcernStatus::InProgress]))
+            ->selectRaw('CASE '.implode(' ', $cases).' END as bucket, COUNT(*) as aggregate', $bindings)
+            ->groupBy('bucket')
+            ->pluck('aggregate', 'bucket');
+
+        return array_map(fn (array $bucket) => [
+            'key' => $bucket['key'],
+            'label' => $bucket['label'],
+            'count' => (int) ($counts[$bucket['key']] ?? 0),
+        ], $buckets);
+    }
+
+    /**
+     * Median hours to verify (by month verified) and to resolve (by month
+     * resolved). Months with no completed reports are null, not zero.
+     *
+     * @param  Builder<EnvironmentalConcern>  $scope
+     * @return list<array{month: string, label: string, verification: float|null, resolution: float|null}>
+     */
+    public function responseTimeTrend(Builder $scope, CarbonInterface $from, CarbonInterface $to, string $timezone): array
+    {
+        $months = [];
+        $cursor = CarbonImmutable::parse($from)->setTimezone($timezone)->startOfMonth();
+        $end = CarbonImmutable::parse($to)->setTimezone($timezone)->startOfMonth();
+
+        while ($cursor->lte($end) && count($months) < 36) {
+            $months[$cursor->format('Y-m')] = ['verification' => collect(), 'resolution' => collect(), 'label' => $cursor->format('M Y')];
+            $cursor = $cursor->addMonth();
+        }
+
+        $rows = (clone $scope)->toBase()->reorder()
+            ->whereNotNull('verified_at')
+            ->where(fn ($query) => $query->whereBetween('verified_at', [$from, $to])->orWhereBetween('resolved_at', [$from, $to]))
+            ->get(['submitted_at', 'verified_at', 'resolved_at']);
+
+        foreach ($rows as $row) {
+            foreach (['verified_at' => 'verification', 'resolved_at' => 'resolution'] as $column => $key) {
+                if ($row->{$column} === null) {
+                    continue;
+                }
+
+                $moment = CarbonImmutable::parse((string) $row->{$column}, 'UTC');
+                $month = $moment->setTimezone($timezone)->format('Y-m');
+
+                if ($moment->betweenIncluded($from, $to) && isset($months[$month])) {
+                    $months[$month][$key]->push($this->hoursBetween((string) $row->submitted_at, (string) $row->{$column}));
+                }
+            }
+        }
+
+        return array_values(array_map(fn (string $month, array $values) => [
+            'month' => $month,
+            'label' => $values['label'],
+            'verification' => $this->summarize($values['verification'])['median_hours'],
+            'resolution' => $this->summarize($values['resolution'])['median_hours'],
+        ], array_keys($months), $months));
+    }
+
+    /**
+     * Share of reports verified within the attention target, among reports
+     * verified in the period.
+     *
+     * @param  Builder<EnvironmentalConcern>  $scope
+     * @return array{target_hours: int, on_time: int, count: int, share: float|null}
+     */
+    public function verificationCompliance(Builder $scope, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $target = (int) config('ecomap.attention.verification_hours', 48);
+        $hours = (clone $scope)->toBase()->reorder()
+            ->whereBetween('verified_at', [$from, $to])
+            ->get(['submitted_at', 'verified_at'])
+            ->map(fn (object $row) => $this->hoursBetween((string) $row->submitted_at, (string) $row->verified_at));
+        $onTime = $hours->filter(fn (float $value) => $value <= $target)->count();
+
+        return [
+            'target_hours' => $target,
+            'on_time' => $onTime,
+            'count' => $hours->count(),
+            'share' => $hours->isEmpty() ? null : round($onTime / $hours->count() * 100, 1),
+        ];
+    }
+
+    /**
+     * Reports per category in the last $days days against the $days before,
+     * ordered by the largest increase. Categories with no reports in either
+     * window are left out.
+     *
+     * @param  Builder<EnvironmentalConcern>  $scope
+     * @return list<array{id: int, name: string, current: int, previous: int, change: int}>
+     */
+    public function categoryShift(Builder $scope, int $days = 30): array
+    {
+        $now = CarbonImmutable::now();
+        $counts = fn (CarbonInterface $from, CarbonInterface $to) => (clone $scope)->toBase()->reorder()
+            ->whereBetween('submitted_at', [$from, $to])
+            ->selectRaw('concern_category_id, COUNT(*) as aggregate')
+            ->groupBy('concern_category_id')
+            ->pluck('aggregate', 'concern_category_id');
+
+        $current = $counts($now->subDays($days), $now);
+        $previous = $counts($now->subDays($days * 2), $now->subDays($days));
+        $ids = $current->keys()->merge($previous->keys())->unique();
+
+        return ConcernCategory::query()->whereIn('id', $ids)->get(['id', 'name'])
+            ->map(fn (ConcernCategory $category) => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'current' => (int) ($current[$category->id] ?? 0),
+                'previous' => (int) ($previous[$category->id] ?? 0),
+                'change' => (int) ($current[$category->id] ?? 0) - (int) ($previous[$category->id] ?? 0),
+            ])
+            ->sortBy([['change', 'desc'], ['current', 'desc'], ['name', 'asc']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Ongoing reports (Assigned + In Progress) per person, including people
+     * with none, and how many of them are past their target date.
+     *
+     * @param  Builder<EnvironmentalConcern>  $scope
+     * @param  Collection<int, User>  $personnel
+     * @return list<array{id: int, name: string, open: int, overdue: int}>
+     */
+    public function workload(Builder $scope, Collection $personnel): array
+    {
+        $working = (clone $scope)->reorder()
+            ->whereIn('status', [ConcernStatus::Assigned->value, ConcernStatus::InProgress->value])
+            ->whereNotNull('assigned_to_id');
+
+        $open = (clone $working)->toBase()
+            ->selectRaw('assigned_to_id, COUNT(*) as aggregate')
+            ->groupBy('assigned_to_id')
+            ->pluck('aggregate', 'assigned_to_id');
+        $overdue = (clone $working)
+            ->whereHas('currentAssignment', fn (Builder $assignment) => $assignment->whereDate('target_date', '<', now()->toDateString()))
+            ->toBase()
+            ->selectRaw('assigned_to_id, COUNT(*) as aggregate')
+            ->groupBy('assigned_to_id')
+            ->pluck('aggregate', 'assigned_to_id');
+
+        // Reports can stay with someone who has since left the office.
+        $people = $personnel->keyBy('id');
+        $missing = $open->keys()->diff($people->keys());
+
+        if ($missing->isNotEmpty()) {
+            $people = $people->union(User::query()->whereIn('id', $missing)->get(['id', 'name'])->keyBy('id'));
+        }
+
+        return $people->map(fn (User $person) => [
+            'id' => $person->id,
+            'name' => $person->name,
+            'open' => (int) ($open[$person->id] ?? 0),
+            'overdue' => (int) ($overdue[$person->id] ?? 0),
+        ])
+            ->sortBy([['open', 'desc'], ['name', 'asc']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Rows created per month, for any table with a created_at column.
+     *
+     * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $query
+     * @return list<array{month: string, label: string, count: int}>
+     */
+    public function monthlyCreated(Builder $query, CarbonInterface $from, CarbonInterface $to, string $timezone): array
+    {
+        $months = [];
+        $cursor = CarbonImmutable::parse($from)->setTimezone($timezone)->startOfMonth();
+        $end = CarbonImmutable::parse($to)->setTimezone($timezone)->startOfMonth();
+
+        while ($cursor->lte($end) && count($months) < 36) {
+            $months[$cursor->format('Y-m')] = ['month' => $cursor->format('Y-m'), 'label' => $cursor->format('M Y'), 'count' => 0];
+            $cursor = $cursor->addMonth();
+        }
+
+        foreach ((clone $query)->toBase()->reorder()->whereBetween('created_at', [$from, $to])->pluck('created_at') as $created) {
+            $month = CarbonImmutable::parse((string) $created, 'UTC')->setTimezone($timezone)->format('Y-m');
+
+            if (isset($months[$month])) {
+                $months[$month]['count']++;
+            }
+        }
+
+        return array_values($months);
     }
 
     /**

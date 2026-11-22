@@ -155,7 +155,10 @@ describe('activity logs', function () {
 it('returns the platform overview only to system administrators', function () {
     $this->actingAs($this->systemAdmin)->getJson(route('api.admin.overview'))
         ->assertOk()
-        ->assertJsonPath('data.municipalities.active', 2);
+        ->assertJsonPath('data.municipalities.active', 2)
+        ->assertJsonCount(12, 'data.monthly')
+        ->assertJsonCount(12, 'data.registrations')
+        ->assertJsonStructure(['data' => ['month_to_date' => ['submitted' => ['current', 'previous']], 'by_category', 'response_times' => ['resolution']]]);
 
     $this->actingAs($this->menroAdmin)->getJson(route('api.admin.overview'))->assertForbidden();
 });

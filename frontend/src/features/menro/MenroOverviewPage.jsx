@@ -23,6 +23,7 @@ import { formatDateTime, formatNumber, formatPercent } from '../../lib/format'
 import { coverageLabel } from '../../lib/map'
 import { mapConfigQuery, riskGridQuery } from '../../lib/queries'
 import { gridExtent } from '../../lib/riskGrid'
+import { DashboardInsights } from './DashboardInsights'
 
 export function MenroOverviewPage() {
   const { user, can } = useAuth()
@@ -215,6 +216,8 @@ export function MenroOverviewPage() {
           )}
         </Card>
       </div>
+
+      <DashboardInsights municipalityId={municipalityId} />
 
       <Card title={`Recent reports · ${municipality.name} only`} actions={<CardLink to="/menro/concerns">All reports</CardLink>}>
         {waiting && <SkeletonList rows={4} />}
