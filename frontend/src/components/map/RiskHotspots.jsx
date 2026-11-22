@@ -15,9 +15,10 @@ export function RiskLevelPill({ level, className }) {
 
 /**
  * The areas with the highest risk scores, each with a button that flies
- * the map to it.
+ * the map to it. `tiles` lays them side by side on wider screens, for cards
+ * where a stacked list would make the map card too tall.
  */
-export function RiskHotspots({ grid, onShow, limit = 5, className }) {
+export function RiskHotspots({ grid, onShow, limit = 5, tiles = false, className }) {
   const cells = topCells(grid, limit)
 
   if (!cells.length) return null
@@ -27,9 +28,9 @@ export function RiskHotspots({ grid, onShow, limit = 5, className }) {
       <h3 id="risk-hotspots" className="text-xs font-semibold tracking-wide text-faint uppercase">
         Top areas
       </h3>
-      <ol className="mt-1.5 divide-y divide-line">
+      <ol className={clsx('mt-1.5', tiles ? 'grid gap-2 sm:grid-cols-3' : 'divide-y divide-line')}>
         {cells.map((cell, index) => (
-          <li key={`${cell.i}:${cell.j}`} className="flex items-center gap-3 py-2">
+          <li key={`${cell.i}:${cell.j}`} className={clsx('flex items-center gap-3', tiles ? 'rounded-xl bg-canvas-raised px-2.5 py-2 ring-1 ring-line' : 'py-2')}>
             <span className="w-4 shrink-0 text-center text-xs font-bold text-faint tabular-nums">{index + 1}</span>
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-ink">
