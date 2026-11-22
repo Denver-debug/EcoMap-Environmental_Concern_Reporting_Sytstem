@@ -316,6 +316,8 @@ describe('district overview', function () {
             return count(DB::getQueryLog());
         };
 
+        // Warm-up: the first request also loads the cached system settings.
+        $countQueries();
         $withOne = $countQueries();
         Municipality::factory()->inDistrict($district)->count(4)->create()->each(
             fn (Municipality $municipality) => EnvironmentalConcern::factory()->inMunicipality($municipality)->withStatus(ConcernStatus::Resolved)->create(),
