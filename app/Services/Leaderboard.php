@@ -50,7 +50,7 @@ class Leaderboard
         $totals = EcoPointTransaction::query()
             ->where('municipality_id', $municipalityId)
             ->when($from, fn ($query) => $query->where('created_at', '>=', $from))
-            // Redeeming a reward never costs a resident their rank.
+            // Redeeming a reward or caring for a pet never costs a resident their rank.
             ->excludingSpending()
             ->whereHas('user', fn ($user) => $user->where('status', UserStatus::Active))
             ->selectRaw('user_id, SUM(points) as total')

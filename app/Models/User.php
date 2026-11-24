@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -48,6 +49,7 @@ use Illuminate\Support\Str;
  * @property-read Barangay|null $barangay
  * @property-read Collection<int, RoleAssignment> $roleAssignments
  * @property-read Collection<int, PushSubscription> $pushSubscriptions
+ * @property-read Pet|null $pet
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'municipality_id', 'barangay_id', 'appearance'])]
 #[Hidden(['password', 'remember_token', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_last_step'])]
@@ -183,6 +185,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function galleryPosts(): HasMany
     {
         return $this->hasMany(GalleryPost::class);
+    }
+
+    /**
+     * The resident's eco pet, once adopted.
+     *
+     * @return HasOne<Pet, $this>
+     */
+    public function pet(): HasOne
+    {
+        return $this->hasOne(Pet::class);
     }
 
     public function isActive(): bool
