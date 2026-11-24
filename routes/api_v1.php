@@ -217,6 +217,8 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
 
     // Readable place name for a report pin (OpenStreetMap Nominatim).
     Route::get('/geocode/reverse', GeocodeController::class)->middleware('throttle:geocode')->name('api.geocode.reverse');
+    // Municipality and barangay at a point, to fill in the report form.
+    Route::get('/map/locate', [MapController::class, 'locate'])->middleware('throttle:geocode')->name('api.map.locate');
 
     // Aggregate comparisons for district and system administrators.
     Route::get('/district/overview', [DistrictController::class, 'overview'])->middleware('two-factor')->name('api.district.overview');
