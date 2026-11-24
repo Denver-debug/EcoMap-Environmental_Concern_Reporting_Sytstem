@@ -42,16 +42,18 @@ class AnalyticsController extends ApiController
         $municipality = $this->resolveMunicipality($request, $jurisdiction->analyticsMunicipalityIds($user));
         [$from, $to] = $this->reportingPeriod($request, $municipality->timezone);
 
-        $scope = EnvironmentalConcern::query()
+        $filtered = fn () => EnvironmentalConcern::query()
             ->where('municipality_id', $municipality->id)
-            ->whereBetween('submitted_at', [$from, $to])
             ->when($request->filled('category_id'), fn ($query) => $query->where('concern_category_id', $request->integer('category_id')))
             ->when($request->filled('barangay_id'), fn ($query) => $query->where('barangay_id', $request->integer('barangay_id')));
 
-        $trendScope = EnvironmentalConcern::query()
-            ->where('municipality_id', $municipality->id)
-            ->when($request->filled('category_id'), fn ($query) => $query->where('concern_category_id', $request->integer('category_id')))
-            ->when($request->filled('barangay_id'), fn ($query) => $query->where('barangay_id', $request->integer('barangay_id')));
+        $scope = $filtered()->whereBetween('submitted_at', [$from, $to]);
+        $trendScope = $filtered();
+
+        // The same length of time just before the period, for comparison.
+        $previousTo = $from->subSecond();
+        $previousFrom = $previousTo->subSeconds((int) $from->diffInSeconds($to, true));
+        $previousScope = $filtered()->whereBetween('submitted_at', [$previousFrom, $previousTo]);
 
         $totals = $analytics->statusCounts($scope);
 
@@ -69,6 +71,11 @@ class AnalyticsController extends ApiController
             'by_barangay' => $analytics->byBarangay($scope, $municipality->id),
             'monthly' => $analytics->monthlyTrend($trendScope, $from, $to, $municipality->timezone),
             'response_times' => $analytics->responseTimes($scope),
+            'previous' => [
+                'period' => ['from' => $previousFrom->toIso8601String(), 'to' => $previousTo->toIso8601String()],
+                'totals' => $analytics->statusCounts($previousScope),
+                'response_times' => $analytics->responseTimes($previousScope),
+            ],
             'hotspots' => $analytics->hotspots($verifiedScope),
             'participation' => $analytics->participation($municipality->id, $from, $to),
             'contains_demo_data' => $analytics->containsDemoData($scope),

@@ -980,6 +980,17 @@
   border-radius: 0;
 }
 
+/*
+ * GIS & analytics on phones: the analytics sheet covers the bottom 46% of
+ * the map, so the zoom buttons and attribution sit just above it. Unlayered
+ * like the rest of this file, so it beats leaflet.css.
+ */
+@media (width < 48rem) {
+  .map-sheet-open .leaflet-bottom {
+    bottom: calc(46% + 0.75rem);
+  }
+}
+
 /* Dark mode: softer glows behind the page, darker overlays, lighter dot grid. */
 [data-theme='dark'] body {
   background-image:
