@@ -33,9 +33,14 @@ class SessionController extends ApiController
      * {"data": {"two_factor": true}} and nobody is signed in yet: send the
      * authenticator code to POST /auth/two-factor-challenge.
      *
-     * After 5 failed attempts for one address (from any device) within 15
+     * After 3 failed attempts for one address (from any device) within 10
      * minutes, `captcha_token` from Cloudflare Turnstile is required when
-     * it is configured; after 20, sign-in is refused until the window passes.
+     * it is configured; after 5, sign-in is refused until the window passes.
+     *
+     * A failed sign-in names the wrong field: `email` when no account uses
+     * the address, `password` (with the attempts left) when it is incorrect.
+     * Once the next attempt needs the human check, the answer also carries a
+     * `captcha_token` error so the app can show the check straight away.
      *
      * @unauthenticated
      */
@@ -44,11 +49,11 @@ class SessionController extends ApiController
         $failuresKey = 'login-failures:'.sha1(RateLimitKey::email($request));
         $failures = RateLimiter::attempts($failuresKey);
 
-        if ($failures >= (int) config('auth.login_failures.lock_after', 20)) {
+        if ($failures >= (int) config('auth.login_failures.lock_after', 5)) {
             $this->refuseLockedOut($request, $failuresKey, $activity);
         }
 
-        if ($failures >= (int) config('auth.login_failures.captcha_after', 5) && Turnstile::configured()
+        if ($failures >= (int) config('auth.login_failures.captcha_after', 3) && Turnstile::configured()
             && ! $turnstile->verify($request->string('captcha_token')->toString() ?: null, $request->ip())) {
             throw ValidationException::withMessages(['captcha_token' => TurnstileToken::MESSAGE]);
         }
@@ -58,18 +63,28 @@ class SessionController extends ApiController
         $guard = Auth::guard('web');
 
         if (! $guard->validate($credentials)) {
-            RateLimiter::hit($failuresKey, 60 * (int) config('auth.login_failures.decay_minutes', 15));
+            RateLimiter::hit($failuresKey, 60 * (int) config('auth.login_failures.decay_minutes', 10));
 
-            // Recorded for existing accounts only, so unknown addresses cannot flood the audit trail.
             $attempted = $guard->getLastAttempted();
 
-            if ($attempted instanceof User) {
+            // Point at the field that is wrong. Registration already tells whether an address is taken,
+            // so naming it here reveals nothing new; the per-address captcha and lockout still apply.
+            if (! $attempted instanceof User) {
+                $messages = ['email' => 'No account uses this email address. Check it for typos, or create an account.'];
+            } else {
+                // Recorded for existing accounts only, so unknown addresses cannot flood the audit trail.
                 $activity->log('user.login_failed', $attempted, [], null, $attempted->municipality_id);
+
+                $messages = ['password' => $attempted->hasPassword()
+                    ? $this->wrongPasswordMessage($failuresKey, $failures + 1)
+                    : 'This account signs in with Google. Use "Continue with Google", or reset your password to add one.'];
             }
 
-            throw ValidationException::withMessages([
-                'email' => 'These credentials do not match our records.',
-            ]);
+            if ($this->nextAttemptNeedsCaptcha($failures + 1)) {
+                $messages['captcha_token'] = TurnstileToken::MESSAGE;
+            }
+
+            throw ValidationException::withMessages($messages);
         }
 
         /** @var User $user */
@@ -120,6 +135,41 @@ class SessionController extends ApiController
     }
 
     /**
+     * "Incorrect password." plus how many tries remain before the address is locked out.
+     */
+    private function wrongPasswordMessage(string $failuresKey, int $failures): string
+    {
+        $remaining = max(0, (int) config('auth.login_failures.lock_after', 5) - $failures);
+
+        if ($remaining === 0) {
+            // The window starts at the first failure, so the pause can be shorter than the full window.
+            $window = $this->minutes((int) ceil(max(1, RateLimiter::availableIn($failuresKey)) / 60));
+
+            return "Incorrect password. Sign-in for this account is paused for {$window}. Try again later, or reset your password.";
+        }
+
+        $tries = $remaining === 1 ? '1 attempt' : "{$remaining} attempts";
+        $window = $this->minutes((int) config('auth.login_failures.decay_minutes', 10));
+
+        return "Incorrect password. {$tries} left before sign-in is paused for {$window}.";
+    }
+
+    /**
+     * Whether the attempt after this many failures must carry a Turnstile token (rather than being locked out).
+     */
+    private function nextAttemptNeedsCaptcha(int $failures): bool
+    {
+        return Turnstile::configured()
+            && $failures >= (int) config('auth.login_failures.captcha_after', 3)
+            && $failures < (int) config('auth.login_failures.lock_after', 5);
+    }
+
+    private function minutes(int $minutes): string
+    {
+        return "{$minutes} ".($minutes === 1 ? 'minute' : 'minutes');
+    }
+
+    /**
      * @throws ThrottleRequestsException
      */
     private function refuseLockedOut(LoginRequest $request, string $failuresKey, ActivityLogger $activity): never
@@ -131,10 +181,10 @@ class SessionController extends ApiController
             $activity->log('user.login_locked', $user, [], null, $user->municipality_id);
         }
 
-        $minutes = (int) ceil($seconds / 60);
+        $minutes = $this->minutes((int) ceil($seconds / 60));
 
         throw new ThrottleRequestsException(
-            "Too many failed sign-ins for this account. Try again in {$minutes} ".($minutes === 1 ? 'minute' : 'minutes').', or reset your password.',
+            "Too many failed sign-ins for this account. Try again in {$minutes}, or reset your password.",
             headers: ['Retry-After' => $seconds],
         );
     }
