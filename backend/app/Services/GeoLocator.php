@@ -53,6 +53,54 @@ class GeoLocator
     }
 
     /**
+     * The active municipality and barangay a point falls in, used to fill in
+     * a report from the reporter's location. Municipalities match by
+     * boundary, or by the nearest center (within the report distance) when
+     * none is configured. Barangays match by boundary, otherwise by the
+     * nearest centroid, which is only a best guess.
+     *
+     * @return array{municipality: Municipality|null, barangay: Barangay|null, barangay_match: 'boundary'|'nearest'|null}
+     */
+    public function locate(float $latitude, float $longitude): array
+    {
+        $municipalities = Municipality::query()->active()->get();
+
+        $municipality = $municipalities->first(function (Municipality $candidate) use ($latitude, $longitude) {
+            $boundary = $candidate->boundary();
+
+            return $boundary !== null && $this->contains($boundary, $latitude, $longitude);
+        }) ?? $municipalities
+            ->filter(fn (Municipality $candidate) => ! $candidate->hasBoundary() && $candidate->hasMapCenter())
+            ->map(fn (Municipality $candidate) => [
+                'municipality' => $candidate,
+                'distance' => $this->distanceKm((float) $candidate->center_lat, (float) $candidate->center_lng, $latitude, $longitude),
+            ])
+            ->filter(fn (array $match) => $match['distance'] <= (float) config('ecomap.max_report_distance_km'))
+            ->sortBy('distance')
+            ->first()['municipality'] ?? null;
+
+        if ($municipality === null) {
+            return ['municipality' => null, 'barangay' => null, 'barangay_match' => null];
+        }
+
+        $barangay = $this->barangayAt($municipality, $latitude, $longitude);
+
+        if ($barangay !== null) {
+            return ['municipality' => $municipality, 'barangay' => $barangay, 'barangay_match' => 'boundary'];
+        }
+
+        $barangay = $municipality->barangays()
+            ->active()
+            ->whereNotNull('centroid_lat')
+            ->whereNotNull('centroid_lng')
+            ->get()
+            ->sortBy(fn (Barangay $candidate) => $this->distanceKm((float) $candidate->centroid_lat, (float) $candidate->centroid_lng, $latitude, $longitude))
+            ->first();
+
+        return ['municipality' => $municipality, 'barangay' => $barangay, 'barangay_match' => $barangay ? 'nearest' : null];
+    }
+
+    /**
      * @param  array<string, mixed>  $geojson
      */
     public function contains(array $geojson, float $latitude, float $longitude): bool

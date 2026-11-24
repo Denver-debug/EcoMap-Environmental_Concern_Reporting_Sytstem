@@ -15,6 +15,7 @@ import { useCelebration } from '../../hooks/useCelebration'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useDraft } from '../../hooks/useDraft'
+import { geolocationBlocker } from '../../hooks/useGeolocation'
 import { useReverseGeocode } from '../../hooks/useReverseGeocode'
 import { useSettings } from '../../hooks/useSettings'
 import { api, toFormData } from '../../lib/api'
@@ -22,6 +23,7 @@ import { formatDateTime } from '../../lib/format'
 import { toPoint } from '../../lib/geo'
 import { DynamicIcon } from '../../components/ui/DynamicIcon'
 import { barangaysQuery, categoriesQuery, mapConfigQuery, municipalitiesQuery } from '../../lib/queries'
+import { LocationPrompt } from './LocationPrompt'
 import { NearbyReportsHint } from './NearbyReportsHint'
 
 function CategoryPicker({ categories, value, onChange, error }) {
@@ -91,6 +93,12 @@ export function ReportFormPage() {
   const [photos, setPhotos] = useState([])
   const address = useReverseGeocode(location.position)
 
+  // Camera first, then one prompt to fill the location from the device.
+  const [locationPrompt, setLocationPrompt] = useState(false)
+  const [initialFix, setInitialFix] = useState(null)
+  const [autofill, setAutofill] = useState(null)
+  const pendingDetails = useRef(null)
+
   const snapshot = useDebouncedValue(JSON.stringify({ values: { ...values, accuracy_confirmed: undefined }, location }), 500)
   useEffect(() => {
     const { values: saved, location: savedLocation } = JSON.parse(snapshot)
@@ -151,6 +159,44 @@ export function ReportFormPage() {
     setLocation({ position, source, accuracy: source === 'gps' ? accuracy : null })
     setLocationError(null)
   }, [])
+  function askForLocation() {
+    if (!location.position && !geolocationBlocker()) setLocationPrompt(true)
+  }
+
+  function handleLocated({ fix, place }) {
+    setLocationPrompt(false)
+    if (place && !place.municipality) {
+      setAutofill({ outside: true })
+      return
+    }
+
+    const municipalityId = place?.municipality?.id ?? values.municipality_id
+    setValues((current) => ({
+      ...current,
+      municipality_id: municipalityId,
+      barangay_id: place?.barangay?.id ?? (String(municipalityId) === String(current.municipality_id) ? current.barangay_id : ''),
+    }))
+    setLocation({ position: { lat: fix.lat, lng: fix.lng }, source: 'gps', accuracy: fix.accuracy })
+    setLocationError(null)
+    setInitialFix(fix)
+    setAutofill({ barangayGuess: place?.barangay?.match === 'nearest' })
+    pendingDetails.current = { position: fix, skip: [place?.municipality?.name, place?.barangay?.name].filter(Boolean) }
+  }
+
+  // Once the address for the device fix arrives, offer its most specific
+  // part (usually the street) as the location details, unless typed already.
+  useEffect(() => {
+    const pending = pendingDetails.current
+    if (!pending || !address.label || location.position?.lat !== pending.position.lat || location.position?.lng !== pending.position.lng) return
+    pendingDetails.current = null
+    const skip = pending.skip.map((name) => name.toLowerCase())
+    const street = address.label
+      .split(', ')
+      .slice(0, -1)
+      .find((part) => !skip.some((name) => name.includes(part.toLowerCase()) || part.toLowerCase().includes(name)))
+    if (street) setValues((current) => (current.location_description.trim() ? current : { ...current, location_description: street.slice(0, 160) }))
+  }, [address.label, location.position])
+
   const fieldError = (name) => submit.error?.field?.(name)
   const municipalityName = municipalities.data?.find((item) => String(item.id) === String(values.municipality_id))?.name
   const officeName = municipalities.data?.find((item) => String(item.id) === String(values.municipality_id))?.office?.name
@@ -226,6 +272,11 @@ export function ReportFormPage() {
 
         <Card ref={locationRef} className="scroll-mt-24" title="Location" description={municipalityName && values.barangay_id ? `${barangays.data?.find((item) => String(item.id) === String(values.barangay_id))?.name ?? ''}, ${municipalityName}` : undefined}>
           <div className="space-y-4">
+            {autofill?.outside && (
+              <Notice tone="attention" title="You seem to be outside the covered area">
+                Choose the municipality and place the pin on the map where the concern is.
+              </Notice>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SelectField
                 label="Municipality"
@@ -236,6 +287,8 @@ export function ReportFormPage() {
                 onChange={(event) => {
                   setValues({ ...values, municipality_id: event.target.value, barangay_id: '' })
                   setLocation({ position: null, source: 'manual', accuracy: null })
+                  setInitialFix(null)
+                  setAutofill(null)
                 }}
                 error={fieldError('municipality_id')}
               />
@@ -245,8 +298,12 @@ export function ReportFormPage() {
                 disabled={!values.municipality_id}
                 options={(barangays.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
                 value={values.barangay_id}
-                onChange={(event) => setValues({ ...values, barangay_id: event.target.value })}
+                onChange={(event) => {
+                  setValues({ ...values, barangay_id: event.target.value })
+                  setAutofill((current) => current && { ...current, barangayGuess: false })
+                }}
                 error={fieldError('barangay_id')}
+                hint={autofill?.barangayGuess ? 'Closest match to your location. Change it if it is wrong.' : undefined}
               />
             </div>
             <TextField
@@ -259,8 +316,9 @@ export function ReportFormPage() {
             />
             {values.municipality_id ? (
               <LocationPicker
-                key={values.municipality_id}
+                key={`${values.municipality_id}-${initialFix?.at ?? ''}`}
                 config={config.data}
+                initialFix={initialFix}
                 value={location.position}
                 source={location.source}
                 address={address}
@@ -287,6 +345,8 @@ export function ReportFormPage() {
             required={rules.require_photo}
             max={rules.max_photos}
             maxMegabytes={rules.max_photo_mb}
+            autoOpenCamera
+            onAutoCameraDone={askForLocation}
             error={fieldError('photos') ?? fieldError('photos.0') ?? fieldError('photos.1') ?? fieldError('photos.2') ?? fieldError('photos.3') ?? fieldError('photos.4')}
           />
         </Card>
@@ -312,6 +372,8 @@ export function ReportFormPage() {
           </div>
         </Card>
       </form>
+
+      <LocationPrompt open={locationPrompt} onClose={() => setLocationPrompt(false)} onLocated={handleLocated} />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { authFile, mockJson, overrideSettings, settle } from './support'
+import { authFile, mockJson, overrideSettings, settle, skipReportPrompts } from './support'
 
 /**
  * Report location capture: device GPS (granted and denied), moving the pin
@@ -29,6 +29,7 @@ test('GPS places the concern pin; moving it keeps the device marker and saves th
 
   await page.goto('/app/report')
   await settle(page)
+  await skipReportPrompts(page)
   await fillReportBasics(page, 'E2E location test: burning plastic waste beside the drainage canal.')
 
   await page.getByRole('button', { name: 'Use my current location' }).click()
@@ -54,11 +55,43 @@ test('GPS places the concern pin; moving it keeps the device marker and saves th
   await context.close()
 })
 
+test('the arrival prompt fills the pin, municipality, barangay, and street from the device location', async ({ browser }) => {
+  const context = await browser.newContext({
+    storageState: authFile('community'),
+    viewport: { width: 390, height: 844 },
+    geolocation: DEVICE,
+    permissions: ['geolocation'],
+  })
+  const page = await context.newPage()
+  await overrideSettings(page, { map: { geocoding_available: true } })
+  await mockJson(page, '**/api/geocode/reverse?*', { data: { label: ADDRESS, display_name: ADDRESS, attribution: 'Address from Nominatim' } })
+
+  await page.goto('/app/report')
+  await settle(page)
+  const camera = page.getByRole('dialog', { name: 'Take a photo' })
+  await expect(camera).toBeVisible()
+  await camera.getByRole('button', { name: 'Close dialog' }).click()
+
+  const prompt = page.getByRole('dialog', { name: 'Use your current location?' })
+  await prompt.getByRole('button', { name: 'Use my location' }).click()
+  await expect(prompt).toBeHidden()
+
+  await expect(page.getByLabel('Municipality').locator('option:checked')).toHaveText('Gloria')
+  // Seeded barangays have centroids only, so the nearest one is suggested.
+  await expect(page.getByLabel('Barangay').locator('option:checked')).toHaveText('Bulaklakan')
+  await expect(page.getByText('Closest match to your location. Change it if it is wrong.')).toBeVisible()
+  await expect(page.getByLabel('Location details')).toHaveValue('Rizal Street')
+  await expect(page.getByText('Concern location: 12.97120° N, 121.47830° E')).toBeVisible()
+
+  await context.close()
+})
+
 test('a denied location permission explains how to continue', async ({ browser }) => {
   const context = await browser.newContext({ storageState: authFile('community'), viewport: { width: 1024, height: 900 } })
   const page = await context.newPage()
   await page.goto('/app/report')
   await settle(page)
+  await skipReportPrompts(page)
 
   await page.getByRole('button', { name: 'Use my current location' }).click()
   await expect(page.getByText(/Location permission was denied/)).toBeVisible()
@@ -77,6 +110,7 @@ test('a report cannot be sent without a location', async ({ browser }) => {
 
   await page.goto('/app/report')
   await settle(page)
+  await skipReportPrompts(page)
   await fillReportBasics(page, 'E2E location test: a report submitted before choosing a location.')
   await page.getByRole('button', { name: 'Submit concern' }).click()
 
