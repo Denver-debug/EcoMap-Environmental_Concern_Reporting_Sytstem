@@ -17,15 +17,18 @@ import {
   Lock,
   Medal,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScrollText,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
   Wrench,
   X,
 } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useMatches } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useMatches } from 'react-router'
 import { StaffMunicipalityProvider } from '../../app/StaffMunicipalityProvider'
 import { useAuth } from '../../hooks/useAuth'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
@@ -85,6 +88,25 @@ const NAVIGATION = {
 }
 
 const AREA_TITLES = { menro: 'MENRO workspace', admin: 'Platform administration', district: 'District overview' }
+
+const SIDEBAR_KEY = 'ecomap.staffSidebar'
+
+function readSidebarOpen() {
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) !== 'collapsed'
+  } catch {
+    return true
+  }
+}
+
+function writeSidebarOpen(open) {
+  try {
+    if (open) window.localStorage.removeItem(SIDEBAR_KEY)
+    else window.localStorage.setItem(SIDEBAR_KEY, 'collapsed')
+  } catch {
+    // Storage may be unavailable (private mode); the choice simply resets.
+  }
+}
 
 function ScopeSummary({ area }) {
   const { user } = useAuth()
@@ -201,6 +223,32 @@ function MunicipalitySwitcher() {
   )
 }
 
+// Lets a system administrator jump between the platform console and the
+// MENRO workspace without opening the account menu.
+function AreaSwitch({ area }) {
+  const { user } = useAuth()
+  const abilities = user?.abilities ?? {}
+  if (!abilities.manage_platform || !abilities.access_menro) return null
+
+  const target = {
+    admin: { to: '/menro', label: 'MENRO workspace', icon: ClipboardList },
+    menro: { to: '/admin', label: 'Admin platform', icon: ShieldCheck },
+  }[area]
+  if (!target) return null
+
+  return (
+    <Link
+      to={target.to}
+      title={`Switch to ${target.label}`}
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-2.5 text-sm font-medium text-ink-soft transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
+    >
+      <target.icon aria-hidden="true" className="size-4 shrink-0 text-brand-600" />
+      <span className="hidden sm:inline">{target.label}</span>
+      <span className="sr-only sm:hidden">Switch to {target.label}</span>
+    </Link>
+  )
+}
+
 function StaffShell({ area }) {
   const { user } = useAuth()
   const location = useLocation()
@@ -208,6 +256,10 @@ function StaffShell({ area }) {
   // space below the header instead of scrolling inside a padded column.
   const fullBleed = useMatches().some((match) => match.handle?.fullBleed)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen)
+  // Full-size map pages keep the sidebar out of the way; the header button
+  // opens it as an overlay drawer there instead.
+  const docked = sidebarOpen && !fullBleed
   const walkthrough = useWalkthrough(area)
 
   useEffect(() => {
@@ -223,18 +275,32 @@ function StaffShell({ area }) {
 
   const notificationsPath = `/${area}/notifications`
 
+  const toggleDesktopNav = () => {
+    if (fullBleed) {
+      setDrawerOpen(true)
+      return
+    }
+    writeSidebarOpen(!sidebarOpen)
+    setSidebarOpen(!sidebarOpen)
+  }
+
   return (
-    <div className={clsx('lg:pl-64 print:block print:h-auto print:min-h-0 print:pl-0', fullBleed ? 'flex h-dvh flex-col' : 'min-h-dvh')}>
+    <div className={clsx(docked && 'lg:pl-64', 'print:block print:h-auto print:min-h-0 print:pl-0', fullBleed ? 'flex h-dvh flex-col' : 'min-h-dvh')}>
       <a href="#main" className="sr-only z-[1300] rounded-lg bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
 
-      <aside className="palette-light fixed inset-y-0 left-0 z-[1001] hidden w-64 overflow-hidden bg-gradient-to-b from-nav via-nav to-nav-raised lg:block print:hidden">
+      <aside
+        className={clsx(
+          'palette-light fixed inset-y-0 left-0 z-[1001] hidden w-64 overflow-hidden bg-gradient-to-b from-nav via-nav to-nav-raised print:hidden',
+          docked && 'lg:block',
+        )}
+      >
         <SidebarContent area={area} />
       </aside>
 
       {drawerOpen && (
-        <div className="fixed inset-0 z-[1200] lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+        <div className="fixed inset-0 z-[1200]" role="dialog" aria-modal="true" aria-label="Navigation">
           <button type="button" className="absolute inset-0 animate-fade-in bg-nav-deep/60 backdrop-blur-[2px]" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />
           <div className="palette-light absolute inset-y-0 left-0 w-[min(18rem,85vw)] animate-slide-up overflow-hidden bg-gradient-to-b from-nav via-nav to-nav-raised shadow-[var(--shadow-raised)]">
             <button
@@ -263,10 +329,22 @@ function StaffShell({ area }) {
           >
             <Menu aria-hidden="true" className="size-5" />
           </button>
+          <button
+            type="button"
+            onClick={toggleDesktopNav}
+            data-tour={docked ? undefined : 'staff-menu'}
+            className="hidden size-10 items-center justify-center rounded-xl text-ink-soft hover:bg-brand-50 lg:inline-flex"
+            aria-label={docked ? 'Collapse navigation' : 'Open navigation'}
+            aria-expanded={docked || drawerOpen}
+            title={docked ? 'Collapse navigation' : 'Open navigation'}
+          >
+            {docked ? <PanelLeftClose aria-hidden="true" className="size-5" /> : <PanelLeftOpen aria-hidden="true" className="size-5" />}
+          </button>
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <p className="hidden truncate text-sm font-semibold text-ink sm:block lg:hidden">{AREA_TITLES[area]}</p>
+            <p className={clsx('hidden truncate text-sm font-semibold text-ink sm:block', docked && 'lg:hidden')}>{AREA_TITLES[area]}</p>
             <MunicipalitySwitcher />
           </div>
+          <AreaSwitch area={area} />
           <span className="hidden text-sm text-muted xl:inline">{formatDate(new Date())}</span>
           <AppearanceMenu />
           <NotificationBell to={notificationsPath} />
