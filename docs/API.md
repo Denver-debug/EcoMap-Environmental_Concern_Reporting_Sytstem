@@ -172,6 +172,7 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 - totals, plus breakdowns by status, category, and barangay;
 - monthly trend;
 - median and average verification and resolution hours;
+- `previous`: totals and response times for the same length of time just before the period (same filters), for comparison;
 - hotspots (recurring locations): verified-or-later reports grouped on a ~500 m grid, so rejected, duplicate, and unverified reports never make a location recurring;
 - challenge participation;
 - `can_export`.

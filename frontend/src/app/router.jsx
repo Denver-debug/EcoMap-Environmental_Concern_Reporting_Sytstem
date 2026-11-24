@@ -198,7 +198,7 @@ const routes = [
                       ...galleryRoutes('/menro/gallery'),
                       {
                         element: <RequireAbility ability="view_analytics" />,
-                        children: [{ path: 'analytics', element: <AnalyticsPage /> }],
+                        children: [{ path: 'analytics', element: <AnalyticsPage />, handle: { fullBleed: true } }],
                       },
                       {
                         element: <RequireAbility ability="manage_office" />,
@@ -251,7 +251,7 @@ const routes = [
                     element: <StaffLayout area="district" />,
                     children: [
                       { index: true, element: <DistrictOverviewPage /> },
-                      { path: 'analytics', element: <AnalyticsPage /> },
+                      { path: 'analytics', element: <AnalyticsPage />, handle: { fullBleed: true } },
                       { path: 'notifications', element: <NotificationsPage /> },
                       { path: 'account', element: <AccountPage /> },
                     ],

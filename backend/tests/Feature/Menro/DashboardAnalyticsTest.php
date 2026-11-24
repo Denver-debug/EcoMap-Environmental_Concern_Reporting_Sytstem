@@ -11,6 +11,7 @@ use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
@@ -168,6 +169,34 @@ describe('analytics', function () {
         $this->actingAs($this->admin)->getJson(route('api.menro.analytics'))
             ->assertOk()
             ->assertJsonPath('data.response_times.verification.median_hours', 6);
+    });
+
+    it('compares the period with the same length of time just before it', function () {
+        EnvironmentalConcern::factory()->inBarangay($this->barangay)->withStatus(ConcernStatus::Resolved)->create([
+            'concern_category_id' => $this->category->id,
+            'submitted_at' => now()->subDays(40),
+        ]);
+        // Before the previous period too: counted in neither.
+        EnvironmentalConcern::factory()->inBarangay($this->barangay)->create([
+            'concern_category_id' => $this->category->id,
+            'submitted_at' => now()->subDays(75),
+        ]);
+
+        $timezone = $this->municipality->timezone;
+        $from = now($timezone)->subDays(29)->toDateString();
+        $to = now($timezone)->toDateString();
+
+        $response = $this->actingAs($this->admin)->getJson(route('api.menro.analytics', ['from' => $from, 'to' => $to]))->assertOk();
+
+        $response
+            ->assertJsonPath('data.totals.total', 11)
+            ->assertJsonPath('data.previous.totals.total', 1)
+            ->assertJsonPath('data.previous.totals.resolved', 1);
+
+        expect(CarbonImmutable::parse($response->json('data.previous.period.to'))->setTimezone($timezone)->toDateString())
+            ->toBe(now($timezone)->subDays(30)->toDateString())
+            ->and(CarbonImmutable::parse($response->json('data.previous.period.from'))->setTimezone($timezone)->toDateString())
+            ->toBe(now($timezone)->subDays(59)->toDateString());
     });
 
     it('groups nearby verified reports into hotspots with their leading barangay and category', function () {

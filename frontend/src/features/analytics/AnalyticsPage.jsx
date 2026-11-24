@@ -1,35 +1,32 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { CircleCheck, ClipboardList, Download, Hourglass, Printer, Timer } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { CircleMarker, Tooltip } from 'react-leaflet'
+import clsx from 'clsx'
+import { Navigation } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { BarList } from '../../components/charts/BarList'
-import { TrendChart } from '../../components/charts/TrendChart'
-import { MapLegend } from '../../components/map/MapLegend'
 import { MunicipalityMap } from '../../components/map/MunicipalityMap'
+import { RiskGridLayer } from '../../components/map/RiskGridLayer'
 import { StatusBadge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
-import { Card, StatCard } from '../../components/ui/Card'
-import { DemoBanner, EmptyState, ErrorState, PageLoader } from '../../components/ui/feedback'
-import { FilterSelect } from '../../components/ui/inputs'
-import { PageHeader } from '../../components/ui/navigation'
+import { EmptyState } from '../../components/ui/feedback'
 import { useAuth } from '../../hooks/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useRiskStyle } from '../../hooks/useMapMode'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
+import { useStoredChoice } from '../../hooks/useStoredChoice'
+import { ANALYTICS_MAP_MODES, availableModes, barangayPlaces, placesExtent } from '../../lib/analyticsMap'
 import { api, apiUrl } from '../../lib/api'
-import { formatDate, formatDuration, formatNumber, formatPercent, toDateInput } from '../../lib/format'
-import { coverageLabel } from '../../lib/map'
-import { MAP_COLORS } from '../../lib/mapColors'
-import { barangaysQuery, categoriesQuery, mapConfigQuery } from '../../lib/queries'
+import { formatDate, toDateInput } from '../../lib/format'
+import { statusGroup } from '../../lib/markers'
+import { barangaysQuery, categoriesQuery, mapConfigQuery, riskGridQuery } from '../../lib/queries'
+import { gridExtent } from '../../lib/riskGrid'
+import { MapKey, MapToolbar } from './AnalyticsMapControls'
+import { BarangayLayer, MapFocus, RecurringLocations } from './AnalyticsMapLayers'
+import { AnalyticsPanel } from './AnalyticsPanel'
 import { AnalyticsPrintReport } from './AnalyticsPrintReport'
 
-const PERIODS = [
-  { value: '30', label: 'Last 30 days' },
-  { value: '90', label: 'Last 90 days' },
-  { value: '180', label: 'Last 6 months' },
-  { value: '365', label: 'Last 12 months' },
-  { value: 'custom', label: 'Custom range' },
-]
+const EMPTY = []
+const MODE_VALUES = ANALYTICS_MAP_MODES.map((mode) => mode.value)
+const WIDE = '(min-width: 768px)'
 
 function rangeFor(days, timeZone) {
   const to = toDateInput(new Date(), timeZone)
@@ -37,53 +34,159 @@ function rangeFor(days, timeZone) {
   return { from, to }
 }
 
+function layerNotice(query, what) {
+  if (!query.isError) return null
+  return query.error?.status === 403 ? `${what} are not available for this municipality.` : `${what} could not be loaded.`
+}
+
 export function AnalyticsPage() {
   useDocumentTitle('GIS & analytics')
-  const { can, user } = useAuth()
   const { municipality } = useStaffMunicipality()
-  const timeZone = municipality?.timezone
+
+  if (!municipality) {
+    return (
+      <div className="px-4 py-5 sm:px-6">
+        <EmptyState title="No municipality available" description="Your account has no analytics scope yet." />
+      </div>
+    )
+  }
+
+  // A fresh workspace per municipality: barangay filters and map focus do not carry over.
+  return <AnalyticsWorkspace key={municipality.id} municipality={municipality} />
+}
+
+/**
+ * GIS & analytics as one full-size map with the analytics floating over
+ * it. Figures, filters, and lists drive the map (selecting a barangay or a
+ * recurring location flies to it); the map's layers show reports, the risk
+ * heatmap, or barangays shaded by their reports.
+ */
+function AnalyticsWorkspace({ municipality }) {
+  const { can, user } = useAuth()
+  const isStaff = can('access_menro')
+  const canManage = can('manage_office')
+  const timeZone = municipality.timezone
+  const isWide = useMediaQuery(WIDE)
+
   const [period, setPeriod] = useState('180')
   const [range, setRange] = useState(() => rangeFor(180, timeZone))
   const [filters, setFilters] = useState({ category_id: '', barangay_id: '' })
+
+  const modes = availableModes(isStaff)
+  const [storedMode, setMode] = useStoredChoice('ecomap.mapMode.analytics', MODE_VALUES, 'markers')
+  const mode = modes.includes(storedMode) ? storedMode : modes[0]
   const [colorBy, setColorBy] = useState('status')
+  const [riskStyle, setRiskStyle] = useRiskStyle()
+  const [riskFocus, setRiskFocus] = useState(null)
+  const [showHotspots, setShowHotspots] = useState(true)
+  const [hiddenGroups, setHiddenGroups] = useState(() => new Set())
+  const [legendOpen, setLegendOpen] = useState(() => window.matchMedia?.(WIDE).matches ?? true)
+  const [focus, setFocus] = useState(null)
+
+  const [panelOpen, setPanelOpen] = useState(true)
+  const [expanded, setExpanded] = useState(false)
+  const [tab, setTab] = useState('overview')
+  const panelRef = useRef(null)
 
   const query = useMemo(
     () => ({
-      municipality_id: municipality?.id,
+      municipality_id: municipality.id,
       from: range.from || undefined,
       to: range.to || undefined,
       category_id: filters.category_id || undefined,
       barangay_id: filters.barangay_id || undefined,
     }),
-    [municipality, range, filters],
+    [municipality.id, range, filters],
   )
 
   const analytics = useQuery({
     queryKey: ['analytics', query],
     queryFn: ({ signal }) => api.get('/menro/analytics', query, { signal }).then((response) => response.data),
-    enabled: Boolean(municipality?.id),
     placeholderData: keepPreviousData,
   })
-  const config = useQuery(mapConfigQuery(municipality?.id))
+  const config = useQuery(mapConfigQuery(municipality.id))
   const categories = useQuery(categoriesQuery())
-  const barangays = useQuery(barangaysQuery(municipality?.id))
+  const barangays = useQuery(barangaysQuery(municipality.id))
   const markers = useQuery({
-    queryKey: ['menro', 'map', municipality?.id, query],
+    queryKey: ['menro', 'map', municipality.id, query],
     queryFn: ({ signal }) => api.get('/menro/map', query, { signal }),
-    enabled: Boolean(municipality?.id) && can('access_menro'),
+    enabled: isStaff && mode !== 'risk',
     placeholderData: keepPreviousData,
   })
-  const markerList = can('access_menro') ? (markers.data?.data ?? []) : []
-
-  if (!municipality) return <EmptyState title="No municipality available" description="Your account has no analytics scope yet." />
-  if (analytics.isLoading) return <PageLoader label="Loading analytics" />
-  if (analytics.isError) return <ErrorState error={analytics.error} onRetry={analytics.refetch} />
+  const risk = useQuery(riskGridQuery('/menro/map/risk-grid', query, { enabled: isStaff && mode === 'risk' }))
 
   const data = analytics.data
-  const totals = data.totals
-  const accepted = totals.total - totals.rejected - totals.duplicate
-  const reportingBarangays = data.by_barangay.filter((row) => row.count > 0)
-  const quietBarangays = data.by_barangay.length - reportingBarangays.length
+  const markerList = (isStaff && markers.data?.data) || EMPTY
+  const visibleMarkers = useMemo(
+    () => (hiddenGroups.size ? markerList.filter((marker) => !hiddenGroups.has(statusGroup(marker.status).id)) : markerList),
+    [markerList, hiddenGroups],
+  )
+  const places = useMemo(() => barangayPlaces(config.data?.barangays, data?.by_barangay, markerList, data?.hotspots), [config.data, data, markerList])
+  const barangayExtent = useMemo(() => placesExtent(places.places), [places])
+  const riskExtent = useMemo(() => gridExtent(risk.data?.data) ?? EMPTY, [risk.data])
+
+  // The part of the map the panel covers, so "fly to" targets land beside or above it.
+  const getInset = useCallback(() => {
+    const node = panelRef.current
+    if (!node || !panelOpen) return { left: 0, bottom: 0 }
+    const { width, height } = node.getBoundingClientRect()
+    return isWide ? { left: width + 12, bottom: 0 } : { left: 0, bottom: height + 8 }
+  }, [isWide, panelOpen])
+
+  // On phones an expanded sheet hides the map, so showing something there shrinks it first.
+  const revealMap = () => {
+    if (!isWide) setExpanded(false)
+  }
+
+  const setBarangay = (value) => {
+    const next = filters.barangay_id === value ? '' : value
+    setFilters((current) => ({ ...current, barangay_id: next }))
+    const place = next && places.places.find((item) => String(item.id) === next)
+    if (place) {
+      revealMap()
+      setFocus(place.bounds ? { bounds: place.bounds, zoom: 16 } : { lat: place.point.lat, lng: place.point.lng, zoom: 14 })
+    }
+  }
+
+  const actions = {
+    setTab,
+    setMode,
+    setBarangay,
+    setCategory: (value) => setFilters((current) => ({ ...current, category_id: current.category_id === value ? '' : value })),
+    showSpot: (spot) => {
+      setShowHotspots(true)
+      revealMap()
+      setFocus({ lat: spot.lat, lng: spot.lng, zoom: 16 })
+    },
+    showRiskCell: (cell) => {
+      revealMap()
+      setRiskFocus(cell)
+    },
+  }
+
+  const changeFilters = (changes) => {
+    if ('barangay_id' in changes && changes.barangay_id !== filters.barangay_id) {
+      // Choosing a barangay in the list also zooms the map to it.
+      if (changes.barangay_id) setBarangay(changes.barangay_id)
+      else setFilters((current) => ({ ...current, barangay_id: '' }))
+      if (Object.keys(changes).length === 1) return
+    }
+    setFilters((current) => ({ ...current, ...changes }))
+  }
+
+  const changePeriod = (value) => {
+    setPeriod(value)
+    if (value !== 'custom') setRange(rangeFor(value, timeZone))
+  }
+
+  const toggleGroup = (id) =>
+    setHiddenGroups((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
   const filtersLabel = [
     filters.category_id && categories.data?.find((item) => String(item.id) === filters.category_id)?.name,
     filters.barangay_id && `Brgy. ${barangays.data?.find((item) => String(item.id) === filters.barangay_id)?.name ?? ''}`,
@@ -91,203 +194,130 @@ export function AnalyticsPage() {
     .filter(Boolean)
     .join(', ')
 
+  const notice = mode === 'markers' ? layerNotice(markers, 'Report markers') : mode === 'risk' ? layerNotice(risk, 'Risk scores') : null
+
+  const overlay = (
+    // Below the map's own buttons (z 1000), except an expanded phone sheet, which covers them.
+    <div className={clsx('pointer-events-none absolute inset-0 z-[900] flex flex-col gap-2 p-2 sm:p-3 md:flex-row md:gap-3', expanded && 'max-md:z-[1001]')}>
+      <AnalyticsPanel
+        ref={panelRef}
+        open={panelOpen}
+        expanded={expanded}
+        isWide={isWide}
+        onOpen={() => setPanelOpen(true)}
+        onClose={() => setPanelOpen(false)}
+        onExpandedChange={setExpanded}
+        municipality={municipality}
+        timeZone={timeZone}
+        analytics={analytics}
+        period={period}
+        onPeriodChange={changePeriod}
+        range={range}
+        onRangeChange={setRange}
+        filters={filters}
+        onFiltersChange={changeFilters}
+        categories={categories.data}
+        barangays={barangays.data}
+        filtersLabel={filtersLabel}
+        exportUrl={apiUrl('/menro/analytics/export', query)}
+        tab={tab}
+        onTabChange={setTab}
+        actions={actions}
+        isStaff={isStaff}
+        canManage={canManage}
+        mode={mode}
+        risk={risk}
+      />
+
+      {/* pr-12 keeps clear of the map's own buttons in the top and bottom right corners. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-2 overflow-hidden pr-12">
+        <MapToolbar
+          modes={modes}
+          mode={mode}
+          onModeChange={setMode}
+          colorBy={colorBy}
+          onColorByChange={setColorBy}
+          riskStyle={riskStyle}
+          onRiskStyleChange={setRiskStyle}
+          showHotspots={showHotspots}
+          onShowHotspotsChange={setShowHotspots}
+          hotspotCount={data?.hotspots.length}
+          legendOpen={legendOpen}
+          onLegendToggle={() => setLegendOpen((current) => !current)}
+          notice={notice}
+        />
+        {legendOpen && (
+          <div className="mb-5 flex min-h-0 flex-col justify-end">
+            <MapKey
+              mode={mode}
+              colorBy={colorBy}
+              markers={markerList}
+              hiddenGroups={hiddenGroups}
+              onToggleGroup={toggleGroup}
+              showClosed={isStaff}
+              risk={risk.data}
+              riskStyle={riskStyle}
+              places={{ max: places.max, unmapped: places.unmapped, count: places.places.length }}
+              showHotspots={showHotspots}
+              config={config.data}
+              demo={Boolean(data?.contains_demo_data)}
+              truncated={markers.data?.meta?.truncated ? markers.data.meta.limit : 0}
+              onClose={() => setLegendOpen(false)}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <>
-      <div className="space-y-5 print:hidden">
-        <div className="space-y-1">
-          <DemoBanner show={data.contains_demo_data} scope={`${municipality.name} only`} />
-          <PageHeader
-            title="GIS & analytics"
-            subtitle={`${municipality.name} · ${formatDate(data.period.from, timeZone)} to ${formatDate(data.period.to, timeZone)}`}
-            actions={
-              <>
-                <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
-                  Print report
-                </Button>
-                {data.can_export && (
-                  <Button variant="secondary" icon={Download} href={apiUrl('/menro/analytics/export', query)}>
-                    Export CSV
-                  </Button>
-                )}
-              </>
-            }
-          />
-        </div>
-
-        <div className={`card grid grid-cols-1 gap-3 p-3 min-[480px]:grid-cols-2 sm:p-4 lg:grid-cols-5 ${analytics.isFetching ? 'opacity-80' : ''}`}>
-          <FilterSelect
-            label="Period"
-            value={period}
-            onChange={(event) => {
-              setPeriod(event.target.value)
-              if (event.target.value !== 'custom') setRange(rangeFor(event.target.value, timeZone))
-            }}
-            options={PERIODS}
-          />
-          {period === 'custom' && (
-            <>
-              <label className="min-w-0 text-xs font-medium text-muted">
-                From
-                <input type="date" value={range.from} max={range.to} onChange={(event) => setRange({ ...range, from: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
-              </label>
-              <label className="min-w-0 text-xs font-medium text-muted">
-                To
-                <input type="date" value={range.to} min={range.from} onChange={(event) => setRange({ ...range, to: event.target.value })} className="mt-1 block h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
-              </label>
-            </>
+      {/* On phones the open sheet covers the bottom: map-sheet-open lifts the zoom buttons and attribution above it. */}
+      <div className={clsx('h-full print:hidden', panelOpen && !expanded && 'map-sheet-open')}>
+        <MunicipalityMap
+          config={config.data}
+          markers={mode === 'markers' ? visibleMarkers : EMPTY}
+          fitPoints={mode === 'risk' ? riskExtent : mode === 'barangays' ? barangayExtent : undefined}
+          fitLabel={mode === 'risk' ? 'Fit the risk grid' : mode === 'barangays' ? 'Fit every barangay' : undefined}
+          cluster
+          colorBy={colorBy}
+          scrollWheelZoom
+          locate
+          framed={false}
+          zoomPosition="bottomright"
+          overlay={overlay}
+          className="size-full"
+          renderPopup={(marker) => (
+            <div className="w-52 space-y-1.5 text-ink">
+              <p className="font-mono text-xs text-muted">{marker.reference}</p>
+              <p className="font-semibold">{marker.category.name}</p>
+              <StatusBadge status={marker.status} />
+              <p className="text-xs text-muted">
+                {marker.barangay ? `Brgy. ${marker.barangay}` : 'Barangay not set'} · {formatDate(marker.submitted_on, timeZone)}
+              </p>
+              {marker.assignee && <p className="text-xs text-muted">Assigned to {marker.assignee}</p>}
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                <Link to={`/menro/concerns/${marker.id}`} className="inline-block text-sm font-semibold text-brand-700">
+                  Open report
+                </Link>
+                <Link to={`/menro/concerns/${marker.id}/navigate`} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
+                  <Navigation aria-hidden="true" className="size-3.5" />
+                  Directions
+                </Link>
+              </div>
+            </div>
           )}
-          <FilterSelect
-            label="Category"
-            value={filters.category_id}
-            onChange={(event) => setFilters({ ...filters, category_id: event.target.value })}
-            options={[{ value: '', label: 'All categories' }, ...(categories.data ?? []).map((item) => ({ value: String(item.id), label: item.name }))]}
-          />
-          <FilterSelect
-            label="Barangay"
-            value={filters.barangay_id}
-            onChange={(event) => setFilters({ ...filters, barangay_id: event.target.value })}
-            options={[{ value: '', label: 'All barangays' }, ...(barangays.data ?? []).map((item) => ({ value: String(item.id), label: item.name }))]}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatCard label="Reports in period" value={formatNumber(totals.total)} hint={`${formatNumber(totals.pending_verification)} pending verification`} icon={ClipboardList} accent="water" />
-          <StatCard label="Resolved" value={formatNumber(totals.resolved)} hint={accepted > 0 ? `${formatPercent((totals.resolved / accepted) * 100)} of accepted reports` : 'No accepted reports'} icon={CircleCheck} />
-          <StatCard
-            label="Median time to verify"
-            value={formatDuration(data.response_times.verification.median_hours)}
-            hint={`${formatNumber(data.response_times.verification.count)} verified reports`}
-            icon={Timer}
-            accent="sun"
-          />
-          <StatCard
-            label="Median time to resolve"
-            value={formatDuration(data.response_times.resolution.median_hours)}
-            hint={`${formatNumber(data.response_times.resolution.count)} resolved reports`}
-            icon={Hourglass}
-            accent="coral"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Card
-            title="Concern map"
-            description={can('access_menro') ? 'Report markers and frequently reported locations' : 'Frequently reported locations (aggregated, no individual reports)'}
-          >
-            <MunicipalityMap
-              config={config.data}
-              markers={markerList}
-              cluster
-              colorBy={colorBy}
-              className="h-80 lg:h-[26rem]"
-              label={coverageLabel(config.data)}
-              renderPopup={(marker) => (
-                <div className="w-48 space-y-1 text-ink">
-                  <p className="font-mono text-xs text-muted">{marker.reference}</p>
-                  <p className="font-semibold">{marker.category.name}</p>
-                  <StatusBadge status={marker.status} />
-                  <p className="text-xs text-muted">{marker.barangay ? `Brgy. ${marker.barangay}` : 'Barangay not set'}</p>
-                  <Link to={`/menro/concerns/${marker.id}`} className="inline-block text-sm font-semibold text-brand-700">
-                    Open report
-                  </Link>
-                </div>
-              )}
-            >
-              {data.hotspots.map((spot) => (
-                <CircleMarker
-                  key={`${spot.lat}-${spot.lng}`}
-                  center={[spot.lat, spot.lng]}
-                  radius={10 + Math.min(18, spot.count * 2)}
-                  pathOptions={{ color: MAP_COLORS.hotspot, weight: 1.5, fillColor: MAP_COLORS.hotspot, fillOpacity: 0.12, dashArray: '4 4' }}
-                >
-                  <Tooltip>
-                    {spot.count} reports · {spot.top_category ?? 'Mixed'}
-                    {spot.barangay ? ` · ${spot.barangay}` : ''}
-                  </Tooltip>
-                </CircleMarker>
-              ))}
-            </MunicipalityMap>
-            <MapLegend
-              config={config.data}
-              approximate={!can('access_menro')}
-              showClosed={can('access_menro')}
-              demo={data.contains_demo_data}
-              colorBy={colorBy}
-              onColorByChange={can('access_menro') ? setColorBy : undefined}
-              markers={markerList}
-            />
-            {markers.data?.meta?.truncated && (
-              <p className="mt-1 text-[11px] text-muted">Showing the {formatNumber(markers.data.meta.limit)} most recent matching reports. Narrow the period or filters to see the rest.</p>
-            )}
-            <p className="mt-1 text-[11px] text-muted">Dashed circles mark areas with repeated reports. Clustering shows where reports concentrate; it does not establish a cause.</p>
-          </Card>
-
-          <Card title="Monthly trend" description="Reports submitted, verified, and resolved each month">
-            <TrendChart data={data.monthly} />
-          </Card>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <Card title="By category">
-            <BarList items={data.by_category.map((item) => ({ key: item.id, label: item.name, count: item.count }))} label="Reports by category" />
-          </Card>
-          <Card title="By status">
-            <BarList items={data.by_status.map((item) => ({ key: item.value, label: item.label, count: item.count }))} label="Reports by status" />
-          </Card>
-          <Card title="Participation" description="Challenges and EcoPoints in this period">
-            <dl className="grid grid-cols-2 gap-3">
-              {[
-                ['Active challenges', data.participation.active_challenges],
-                ['Participants', data.participation.participants],
-                ['Counted reports', data.participation.verified_contributions],
-                ['EcoPoints issued', data.participation.points_issued],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-canvas-raised p-3">
-                  <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="tabular mt-1 text-xl font-semibold text-ink">{formatNumber(value)}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Card
-            title="Reports by barangay"
-            description={quietBarangays > 0 ? `${formatNumber(quietBarangays)} ${quietBarangays === 1 ? 'barangay has' : 'barangays have'} no reports in this period` : undefined}
-          >
-            <BarList items={reportingBarangays.map((row) => ({ key: row.id ?? 'none', label: row.name, count: row.count }))} label="Reports by barangay" />
-          </Card>
-          <Card title="Frequently reported locations" description="Verified reports grouped within about 500 m">
-            {data.hotspots.length ? (
-              <ol className="divide-y divide-line">
-                {data.hotspots.map((spot, index) => (
-                  <li key={`${spot.lat}-${spot.lng}`} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="tabular inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-canvas text-xs font-bold text-muted">{index + 1}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-ink">{spot.barangay ? `Brgy. ${spot.barangay}` : 'Unspecified barangay'}</span>
-                      <span className="block text-xs text-muted">
-                        Mostly {spot.top_category ?? 'mixed concerns'} · near {spot.lat.toFixed(3)}, {spot.lng.toFixed(3)}
-                      </span>
-                    </span>
-                    <span className="tabular shrink-0 font-semibold">{formatNumber(spot.count)}</span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-sm text-muted">No locations with repeated verified reports in this period.</p>
-            )}
-          </Card>
-        </div>
+        >
+          {mode === 'risk' && risk.data?.data && <RiskGridLayer grid={risk.data.data} variant={riskStyle} focus={riskFocus} />}
+          {mode === 'barangays' && data && (
+            <BarangayLayer places={places.places} max={places.max} total={data.totals.total} selectedId={filters.barangay_id} onFilter={(value) => changeFilters({ barangay_id: value })} />
+          )}
+          {showHotspots && data && <RecurringLocations hotspots={data.hotspots} />}
+          <MapFocus focus={focus} getInset={getInset} />
+        </MunicipalityMap>
       </div>
 
-      <AnalyticsPrintReport
-        data={data}
-        officeName={config.data?.office?.name}
-        filtersLabel={filtersLabel}
-        preparedBy={user?.name}
-        timeZone={timeZone}
-      />
+      {data && <AnalyticsPrintReport data={data} officeName={config.data?.office?.name} filtersLabel={filtersLabel} preparedBy={user?.name} timeZone={timeZone} />}
     </>
   )
 }

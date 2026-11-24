@@ -2,7 +2,7 @@ import 'leaflet/dist/leaflet.css'
 import clsx from 'clsx'
 import L from 'leaflet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { GeoJSON, MapContainer, TileLayer, useMap, ZoomControl } from 'react-leaflet'
 import { useSettings } from '../../hooks/useSettings'
 import { toPoint } from '../../lib/geo'
 import { MAP_COLORS } from '../../lib/mapColors'
@@ -119,6 +119,11 @@ function initialView(focus, config, mapSettings) {
  * municipal and barangay outlines, and report markers that cluster when
  * crowded. Everything geographic comes from the API; nothing is
  * hard-coded for a particular municipality.
+ *
+ * `overlay` floats interface over the map, outside the map's own event
+ * handling, and goes full screen with it. `zoomPosition` moves the zoom
+ * buttons (a Leaflet corner); `framed={false}` drops the rounded border
+ * for a map that fills the page.
  */
 export function MunicipalityMap({
   config,
@@ -139,6 +144,9 @@ export function MunicipalityMap({
   fitPoints,
   fitLabel,
   onViewportChange,
+  overlay,
+  zoomPosition = 'topleft',
+  framed = true,
 }) {
   const { map: mapSettings } = useSettings()
   const shellRef = useRef(null)
@@ -189,7 +197,8 @@ export function MunicipalityMap({
     <div
       ref={shellRef}
       className={clsx(
-        'map-shell relative isolate overflow-hidden rounded-xl bg-map-bg ring-1 ring-line',
+        'map-shell relative isolate overflow-hidden bg-map-bg',
+        framed && 'rounded-xl ring-1 ring-line',
         fullscreen === 'fallback' ? 'map-shell--expanded' : className,
         fullscreen === 'native' && 'map-shell--native',
       )}
@@ -203,7 +212,7 @@ export function MunicipalityMap({
         dragging={interactive}
         touchZoom={interactive}
         doubleClickZoom={interactive}
-        zoomControl={interactive}
+        zoomControl={interactive && zoomPosition === 'topleft'}
         keyboard={interactive}
         attributionControl
         className="size-full"
@@ -216,6 +225,7 @@ export function MunicipalityMap({
           maxZoom={19}
           eventHandlers={tileHandlers}
         />
+        {interactive && zoomPosition !== 'topleft' && <ZoomControl position={zoomPosition} />}
         <ResizeWatcher />
         <Recenter lat={view.lat} lng={view.lng} zoom={view.zoom} />
         <FitToMarkers markers={markers} enabled={fitToMarkers} />
@@ -250,6 +260,8 @@ export function MunicipalityMap({
         )}
       </MapContainer>
 
+      {overlay}
+
       {!tilesReady && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center bg-map-bg/70">
           <span className="animate-pulse rounded-full bg-surface/90 px-3 py-1 text-xs font-medium text-muted shadow-sm">Loading map…</span>
@@ -267,7 +279,7 @@ export function MunicipalityMap({
         <span
           className={clsx(
             'pointer-events-none absolute top-2.5 z-[500] truncate rounded-md bg-surface/90 px-2 py-1 text-[11px] font-medium text-muted shadow-sm',
-            interactive ? 'left-[3.25rem] max-w-[calc(100%-7rem)]' : 'left-2.5 max-w-[calc(100%-1.25rem)]',
+            interactive && zoomPosition === 'topleft' ? 'left-[3.25rem] max-w-[calc(100%-7rem)]' : 'left-2.5 max-w-[calc(100%-1.25rem)]',
           )}
         >
           {label}

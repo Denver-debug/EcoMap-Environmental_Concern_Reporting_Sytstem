@@ -25,7 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useMatches } from 'react-router'
 import { StaffMunicipalityProvider } from '../../app/StaffMunicipalityProvider'
 import { useAuth } from '../../hooks/useAuth'
 import { useStaffMunicipality } from '../../hooks/useStaffMunicipality'
@@ -204,6 +204,9 @@ function MunicipalitySwitcher() {
 function StaffShell({ area }) {
   const { user } = useAuth()
   const location = useLocation()
+  // Pages that are one full-size map (route handle `fullBleed`) fill the
+  // space below the header instead of scrolling inside a padded column.
+  const fullBleed = useMatches().some((match) => match.handle?.fullBleed)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const walkthrough = useWalkthrough(area)
 
@@ -221,7 +224,7 @@ function StaffShell({ area }) {
   const notificationsPath = `/${area}/notifications`
 
   return (
-    <div className="min-h-dvh lg:pl-64 print:min-h-0 print:pl-0">
+    <div className={clsx('lg:pl-64 print:block print:h-auto print:min-h-0 print:pl-0', fullBleed ? 'flex h-dvh flex-col' : 'min-h-dvh')}>
       <a href="#main" className="sr-only z-[1300] rounded-lg bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
@@ -247,7 +250,7 @@ function StaffShell({ area }) {
         </div>
       )}
 
-      <header className="sticky top-0 z-[1000] border-b border-line bg-surface/90 backdrop-blur-md print:hidden">
+      <header className="sticky top-0 z-[1000] shrink-0 border-b border-line bg-surface/90 backdrop-blur-md print:hidden">
         <div aria-hidden="true" className="h-[3px] bg-gradient-to-r from-brand-500 via-lagoon-400 to-sun-400" />
         <div className="flex h-16 items-center gap-2 px-3 sm:px-6 lg:px-8">
           <button
@@ -271,14 +274,20 @@ function StaffShell({ area }) {
         </div>
       </header>
 
-      <div className="print:hidden">
+      <div className="shrink-0 print:hidden">
         <AnnouncementBanner />
         <VerifyEmailBanner />
       </div>
 
-      <main id="main" className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 print:max-w-none print:p-0">
+      <main
+        id="main"
+        className={clsx(
+          'w-full print:max-w-none print:p-0',
+          fullBleed ? 'relative min-h-[22rem] flex-1' : 'mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8',
+        )}
+      >
         <Suspense fallback={<PageLoader />}>
-          <div key={location.pathname} className="animate-page-in">
+          <div key={location.pathname} className={clsx('animate-page-in', fullBleed && 'h-full print:h-auto')}>
             <Outlet />
           </div>
         </Suspense>
