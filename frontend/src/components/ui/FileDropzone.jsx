@@ -40,22 +40,68 @@ async function prepareImage(file) {
 }
 
 /**
+ * How to open the camera without a tap on it: a file input only opens right
+ * after a tap (the button that led to the page counts), while the live
+ * preview needs no tap, only camera permission.
+ */
+function autoCameraMode() {
+  if (prefersNativeCamera() && navigator.userActivation?.isActive !== false) return 'native'
+  return canUseLiveCamera() ? 'live' : 'none'
+}
+
+/**
  * Photo picker with previews. "Take photo" opens the device camera: the
  * native camera app on touch devices, or a live preview elsewhere. `allowVideo` also takes one MP4 or MOV video
  * of up to `maxVideoMegabytes`; videos are uploaded as they are (the
  * server removes their location metadata).
+ *
+ * `autoOpenCamera` opens the camera once on mount; `onAutoCameraDone` runs
+ * when that first camera session ends (photo taken, cancelled, or the camera
+ * could not be opened).
  */
-export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label = 'Photos', hint, error, required, allowVideo = false, maxVideoMegabytes = 30 }) {
+export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label = 'Photos', hint, error, required, allowVideo = false, maxVideoMegabytes = 30, autoOpenCamera = false, onAutoCameraDone }) {
   const id = useId()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState(null)
-  const [cameraOpen, setCameraOpen] = useState(false)
+  const [autoMode] = useState(() => (autoOpenCamera ? autoCameraMode() : null))
+  const [cameraOpen, setCameraOpen] = useState(autoMode === 'live')
   const captureRef = useRef(null)
   const filesRef = useRef(files)
   filesRef.current = files
+  const autoSession = useRef(autoMode)
+  const onAutoCameraDoneRef = useRef(onAutoCameraDone)
+  onAutoCameraDoneRef.current = onAutoCameraDone
   const previews = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file), video: isVideoFile(file) })), [files])
 
   useEffect(() => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)), [previews])
+
+  function finishAutoCamera(kind) {
+    if (autoSession.current !== kind) return
+    autoSession.current = 'done'
+    onAutoCameraDoneRef.current?.()
+  }
+
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (autoStarted.current) return
+    autoStarted.current = true
+    if (autoMode === 'native') captureRef.current?.click()
+    else if (autoMode === 'none') finishAutoCamera('none')
+  }, [autoMode])
+
+  // Closing the native camera without a photo fires "cancel" on the input.
+  useEffect(() => {
+    const input = captureRef.current
+    const handleCancel = () => finishAutoCamera('native')
+    input?.addEventListener('cancel', handleCancel)
+    return () => input?.removeEventListener('cancel', handleCancel)
+  }, [])
+
+  const wasCameraOpen = useRef(false)
+  useEffect(() => {
+    if (wasCameraOpen.current && !cameraOpen) finishAutoCamera('live')
+    wasCameraOpen.current = cameraOpen
+  }, [cameraOpen])
 
   async function handleSelect(event) {
     const selected = Array.from(event.target.files ?? [])
@@ -168,7 +214,19 @@ export function FileDropzone({ files, onChange, max = 5, maxMegabytes = 5, label
         className="sr-only"
         aria-describedby={message ? `${id}-error` : `${id}-hint`}
       />
-      <input ref={captureRef} type="file" accept="image/*" capture="environment" onChange={handleSelect} tabIndex={-1} aria-hidden="true" className="sr-only" />
+      <input
+        ref={captureRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={async (event) => {
+          await handleSelect(event)
+          finishAutoCamera('native')
+        }}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="sr-only"
+      />
 
       {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCapture={(file) => addFiles([file])} />}
 

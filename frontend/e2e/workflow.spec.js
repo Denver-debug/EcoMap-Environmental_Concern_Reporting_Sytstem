@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { ACCOUNTS, authFile, settle, SPA_HEADERS } from './support'
+import { ACCOUNTS, authFile, settle, skipReportPrompts, SPA_HEADERS } from './support'
 
 const PHOTO = resolve(import.meta.dirname, 'fixtures/sample-photo.jpg')
 
@@ -16,6 +16,7 @@ test('a report moves from submission to resolution across roles', async ({ brows
   const residentPage = await resident.newPage()
   await residentPage.goto('/app/report')
   await settle(residentPage)
+  await skipReportPrompts(residentPage)
 
   await residentPage.getByText('Illegal Dumping', { exact: true }).click()
   await residentPage.getByLabel('Description').fill('E2E test: sacks of household waste dumped beside the barangay road drainage.')

@@ -115,13 +115,14 @@ function AddressLine({ address }) {
  *
  * purpose="concern" (report form) distinguishes the reporter's device
  * location from the concern location; purpose="center" is the plain picker
- * used for a municipality's map center.
+ * used for a municipality's map center. `initialFix` is a device fix taken
+ * before the picker mounted (the report form's location prompt).
  */
-export function LocationPicker({ config, value, onChange, error, label, purpose = 'concern', source, address }) {
+export function LocationPicker({ config, value, onChange, error, label, purpose = 'concern', source, address, initialFix = null }) {
   const forConcern = purpose === 'concern'
   const geolocation = useGeolocation()
-  const [device, setDevice] = useState(null)
-  const [flyTarget, setFlyTarget] = useState(null)
+  const [device, setDevice] = useState(initialFix)
+  const [flyTarget, setFlyTarget] = useState(initialFix)
   const [showManual, setShowManual] = useState(false)
 
   const position = value?.lat !== undefined && value?.lat !== null && value?.lat !== '' ? value : null

@@ -13,6 +13,7 @@ use App\Models\EnvironmentalConcern;
 use App\Models\Municipality;
 use App\Models\User;
 use App\Permissions\V1\Abilities;
+use App\Services\GeoLocator;
 use App\Services\Jurisdiction;
 use App\Services\PointLedger;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,6 +62,27 @@ class MapController extends ApiController
             'barangays' => $barangays->values(),
             // Shown on the report form: points are credited only after verification.
             'verification_points' => $ledger->pointsFor(PointEvent::ReportVerified, $municipality->id),
+        ]]);
+    }
+
+    /**
+     * The municipality and barangay at a point, so the report form can fill
+     * them in from the reporter's location. A barangay matched by its
+     * nearest centroid (`match: nearest`) is a suggestion to confirm. The
+     * coordinates are not stored or linked to the user here.
+     */
+    public function locate(Request $request, GeoLocator $geo): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        ['municipality' => $municipality, 'barangay' => $barangay, 'barangay_match' => $match] = $geo->locate((float) $validated['lat'], (float) $validated['lng']);
+
+        return response()->json(['data' => [
+            'municipality' => $municipality ? ['id' => $municipality->id, 'name' => $municipality->name] : null,
+            'barangay' => $barangay ? ['id' => $barangay->id, 'name' => $barangay->name, 'match' => $match] : null,
         ]]);
     }
 

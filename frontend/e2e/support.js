@@ -38,6 +38,17 @@ export async function settle(page) {
   await page.waitForTimeout(400)
 }
 
+/**
+ * The report form opens the camera on arrival, then asks to use the device
+ * location. Close both to reach the form itself.
+ */
+export async function skipReportPrompts(page) {
+  const camera = page.getByRole('dialog', { name: 'Take a photo' })
+  if (await camera.isVisible().catch(() => false)) await camera.getByRole('button', { name: 'Close dialog' }).click()
+  const prompt = page.getByRole('dialog', { name: 'Use your current location?' })
+  await prompt.getByRole('button', { name: 'Not now' }).click({ timeout: 5_000 }).catch(() => {})
+}
+
 function deepMerge(base, patch) {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return patch
   const merged = { ...base }
