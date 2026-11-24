@@ -163,9 +163,34 @@ describe('login', function () {
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.login'), [
             'email' => 'ana@example.com',
             'password' => 'wrong-password',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['password' => 'Incorrect password. 4 attempts left before sign-in is paused for 10 minutes.'])
+            ->assertJsonMissingValidationErrors('email');
 
         $this->assertGuest('web');
+    });
+
+    it('counts down the attempts left with each wrong password', function () {
+        User::factory()->create(['email' => 'ana@example.com']);
+
+        foreach (range(1, 3) as $attempt) {
+            $this->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'wrong'], ['REMOTE_ADDR' => "10.0.2.{$attempt}"]);
+        }
+
+        $this->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'wrong'], ['REMOTE_ADDR' => '10.0.3.1'])
+            ->assertJsonValidationErrors(['password' => 'Incorrect password. 1 attempt left before sign-in is paused for 10 minutes.']);
+
+        $this->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'wrong'], ['REMOTE_ADDR' => '10.0.3.2'])
+            ->assertJsonValidationErrors(['password' => 'Incorrect password. Sign-in for this account is paused for 10 minutes. Try again later, or reset your password.']);
+    });
+
+    it('points a Google-only account to Google sign-in', function () {
+        User::factory()->create(['email' => 'ana@example.com', 'password' => null]);
+
+        $this->withHeaders(spaHeaders())->postJson(route('api.auth.login'), [
+            'email' => 'ana@example.com',
+            'password' => 'anything',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['password' => 'This account signs in with Google. Use "Continue with Google", or reset your password to add one.']);
     });
 
     it('requires an email and password', function () {
@@ -174,11 +199,13 @@ describe('login', function () {
             ->assertJsonValidationErrors(['email', 'password']);
     });
 
-    it('gives an unknown email the same answer as a wrong password', function () {
+    it('tells an unknown email apart from a wrong password', function () {
         $this->withHeaders(spaHeaders())->postJson(route('api.auth.login'), [
             'email' => 'nobody@example.com',
             'password' => 'password',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => 'No account uses this email address. Check it for typos, or create an account.'])
+            ->assertJsonMissingValidationErrors('password');
 
         $this->assertGuest('web');
     });

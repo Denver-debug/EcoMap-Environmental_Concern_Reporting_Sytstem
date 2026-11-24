@@ -47,7 +47,17 @@ test.describe('sign in', () => {
     await page.locator('input[name=password]').fill('not-the-password')
     await page.getByRole('button', { name: 'Sign in' }).click()
 
-    await expect(page.getByText('These credentials do not match our records.')).toBeVisible()
+    await expect(page.getByText(/^Incorrect password\. \d+ attempts? left/)).toBeVisible()
+    await expect(page).toHaveURL(/\/login$/)
+  })
+
+  test('an unknown email is reported on the email field', async ({ page }) => {
+    await page.goto('/login')
+    await page.locator('input[name=email]').fill('nobody@ecomap.test')
+    await page.locator('input[name=password]').fill('password')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+
+    await expect(page.getByText('No account uses this email address.', { exact: false })).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
   })
 

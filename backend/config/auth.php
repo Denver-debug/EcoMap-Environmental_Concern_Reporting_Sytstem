@@ -146,9 +146,9 @@ return [
     ],
 
     'login_failures' => [
-        'captcha_after' => 5,
-        'lock_after' => 20,
-        'decay_minutes' => 15,
+        'captcha_after' => 3,
+        'lock_after' => 5,
+        'decay_minutes' => 10,
     ],
 
     /*

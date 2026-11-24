@@ -66,10 +66,14 @@ describe('when configured', function () {
             ->assertUnprocessable()->assertJsonValidationErrors('captcha_token');
     });
 
-    it('is required to sign in after five failures for one address', function () {
+    it('is required to sign in after three failures for one address', function () {
         turnstileOn();
         User::factory()->create(['email' => 'ana@example.com']);
-        failSignIn('ana@example.com', 5);
+        failSignIn('ana@example.com', 2);
+
+        // The third failure already asks for the check, so the app can show it before the next try.
+        $this->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'wrong'], ['REMOTE_ADDR' => '10.2.0.9'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['password', 'captcha_token' => TurnstileToken::MESSAGE]);
 
         $this->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'password'], ['REMOTE_ADDR' => '10.2.0.1'])
             ->assertUnprocessable()->assertJsonValidationErrors(['captcha_token' => TurnstileToken::MESSAGE]);
@@ -95,9 +99,9 @@ describe('when not configured', function () {
 });
 
 describe('repeated failures', function () {
-    it('lock one address for 15 minutes after 20 failures, from any device', function () {
+    it('lock one address for 10 minutes after 5 failures, from any device', function () {
         $user = User::factory()->create(['email' => 'ana@example.com']);
-        failSignIn('ana@example.com', 20);
+        failSignIn('ana@example.com', 5);
 
         $this->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'password'], ['REMOTE_ADDR' => '10.3.0.1'])
             ->assertTooManyRequests()
@@ -110,7 +114,7 @@ describe('repeated failures', function () {
         User::factory()->create(['email' => 'joel@example.com']);
         $this->postJson(route('api.auth.login'), ['email' => 'joel@example.com', 'password' => 'password'], ['REMOTE_ADDR' => '10.3.0.2'])->assertOk();
 
-        $this->travel(16)->minutes();
+        $this->travel(11)->minutes();
         $this->app['auth']->forgetGuards();
         $this->postJson(route('api.auth.login'), ['email' => 'ana@example.com', 'password' => 'password'], ['REMOTE_ADDR' => '10.3.0.3'])->assertOk();
     });

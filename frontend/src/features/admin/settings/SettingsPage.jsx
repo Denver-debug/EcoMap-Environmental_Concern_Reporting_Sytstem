@@ -337,7 +337,7 @@ function SettingsForm({ tab, data }) {
         <fieldset className="space-y-2 border-t border-line pt-6">
           <legend className="text-base font-bold">Repeated failed sign-ins</legend>
           <p className="text-sm text-muted">
-            Always on. After 5 wrong passwords for one address, sign-in asks for a human check (when Cloudflare Turnstile is configured); after 20 within 15 minutes, that address is locked for 15 minutes. Each device is also limited to 5 tries a minute per address and 20 a minute overall, and authenticator codes to 5 tries.
+            Always on. After 3 wrong passwords for one address, sign-in asks for a human check (when Cloudflare Turnstile is configured); after 5 within 10 minutes, that address is locked for 10 minutes. Each device is also limited to 5 tries a minute per address and 20 a minute overall, and authenticator codes to 5 tries.
           </p>
         </fieldset>
       </div>
