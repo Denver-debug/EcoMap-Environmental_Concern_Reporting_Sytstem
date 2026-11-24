@@ -27,7 +27,7 @@ class AdoptPetRequest extends ApiRequest
     {
         return [
             'name' => self::nameRules(),
-            'species' => ['required', 'string', Rule::in(PetCatalog::SPECIES)],
+            'species' => ['required', 'string', Rule::in(array_keys(PetCatalog::SPECIES))],
             'coat' => ['required', 'string', Rule::in(array_keys(PetCatalog::COATS))],
         ];
     }

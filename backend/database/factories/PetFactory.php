@@ -20,7 +20,7 @@ class PetFactory extends Factory
         return [
             'user_id' => User::factory(),
             'name' => fake()->randomElement(['Bantay', 'Mingming', 'Choco', 'Tisoy', 'Luna']),
-            'species' => fake()->randomElement(PetCatalog::SPECIES),
+            'species' => fake()->randomElement(['dog', 'cat']),
             'coat' => fake()->randomElement(array_keys(PetCatalog::COATS)),
             'fullness' => 50,
             'happiness' => 50,

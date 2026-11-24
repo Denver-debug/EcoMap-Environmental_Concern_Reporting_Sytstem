@@ -200,13 +200,13 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 
 ## Eco pet
 
-A dog or cat each user can adopt (one per account). Every endpoint returns the same body: `data.pet` (null before adopting), `data.owner` (`balance`, eco `level`), and `data.catalog` (species, coats, stages, foods, outfits, rules). The pet carries `stage` and `next_stage` (with `min_level` and `min_growth`), `can_evolve`, `growth`, `fullness` and `happiness` as of now (0–100; they fall 4 and 3 per hour), `mood` (`hungry`, `sad`, `happy`, `okay`), `hat`, `neck`, `owned_outfits`, `plays_left` (resets at midnight in the owner's municipality), and `show_companion`. Refusals are 422 with the reason under `pet`, `food`, `outfit`, `hat`, or `neck`; actions before adopting are 404. Writes use the `workflow` rate limit.
+A pet each user can adopt (one per account): a dog or cat at first, with five more species (`leafbun`, `sparkit`, `emberfox`, `tidalot`, `drakelet`) unlocking at eco levels 2–6. Every endpoint returns the same body: `data.pet` (null before adopting), `data.owner` (`balance`, eco `level`), and `data.catalog` (species, coats, stages, foods, outfits, rules). The pet carries `stage` and `next_stage` (with `min_level` and `min_growth`), `can_evolve`, `growth`, `fullness` and `happiness` as of now (0–100; they fall 4 and 3 per hour), `mood` (`hungry`, `sad`, `happy`, `okay`), `hat`, `neck`, `owned_outfits`, `plays_left` (resets at midnight in the owner's municipality), and `show_companion`. Refusals are 422 with the reason under `pet`, `species`, `food`, `outfit`, `hat`, or `neck`; actions before adopting are 404. Writes use the `workflow` rate limit.
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/pet` | The pet, owner, and catalog |
-| POST | `/pet` | Adopt: `name` (1–24 letters, numbers, spaces, `'`, `.`, `-`), `species` (`dog`, `cat`), `coat`. 201; 422 when the account already has a pet |
-| PATCH | `/pet` | Any of `name`, `coat`, `hat` / `neck` (an owned outfit for that slot, or null), `show_companion` |
+| POST | `/pet` | Adopt: `name` (1–24 letters, numbers, spaces, `'`, `.`, `-`), `species` (any key in the catalog the owner's eco level has unlocked), `coat`. 201; 422 when the account already has a pet or the species is locked |
+| PATCH | `/pet` | Any of `name`, `species` (free; an unlocked species, keeping stage, growth, and outfits), `coat`, `hat` / `neck` (an owned outfit for that slot, or null), `show_companion` |
 | POST | `/pet/feed` | `food`: spends its cost from the balance (`pet_food` ledger entry). Refused below the food's eco level, when the balance is short, or when the pet is full (fullness 95+). Growth is 125% while happiness is 70+ |
 | POST | `/pet/play` | Free: +12 happiness, five times a day |
 | POST | `/pet/evolve` | Next life stage once the owner's eco level and the pet's growth reach it; fills happiness |

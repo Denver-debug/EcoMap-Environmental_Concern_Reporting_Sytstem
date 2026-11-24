@@ -15,9 +15,17 @@ export function announcePetEvent(kind) {
   }
 }
 
-export const SPECIES_LABELS = { dog: 'Dog', cat: 'Cat' }
+export function prefersReducedMotion() {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
 
-const SOUNDS = { dog: 'Woof!', cat: 'Mew!' }
+export const SPECIES_LABELS = { dog: 'Dog', cat: 'Cat', leafbun: 'Leafbun', sparkit: 'Sparkit', emberfox: 'Emberfox', tidalot: 'Tidalot', drakelet: 'Drakelet' }
+
+const SOUNDS = { dog: 'Woof!', cat: 'Mew!', leafbun: 'Pip pip!', sparkit: 'Bzzt!', emberfox: 'Kyu!', tidalot: 'Splish!', drakelet: 'Rawr!' }
 
 export const MOOD_LABELS = { happy: 'Happy', okay: 'Content', hungry: 'Hungry', sad: 'Lonely' }
 
@@ -52,6 +60,14 @@ export function foodState(food, pet, owner, rules) {
   else if (!affordable) reason = `Needs ${food.cost - balance} more EcoPoints`
 
   return { locked, full, affordable, reason }
+}
+
+/**
+ * Whether a species can be chosen now, and why not. `reason` is null when it can.
+ */
+export function speciesState(species, owner) {
+  const locked = (owner?.level?.level ?? 1) < species.min_level
+  return { locked, reason: locked ? `Unlocks at level ${species.min_level} · ${levelName(species.min_level)}` : null }
 }
 
 /**
@@ -172,6 +188,8 @@ export function encouragement({ pathname = '/app', pet, owner, catalog, user, ra
   } else if (progress && !progress.growthMet) {
     lines.push(`${progress.growthNeeded} more growth and I can become a ${progress.next.name}! Meals help me grow.`)
   }
+  const nextSpecies = (catalog?.species ?? []).filter((species) => species.min_level > level).sort((a, b) => a.min_level - b.min_level)[0]
+  if (nextSpecies) lines.push(`At ${levelName(nextSpecies.min_level)}, I can transform into a ${nextSpecies.name}!`)
   if (pet.plays_left > 0 && pet.happiness < (catalog?.rules?.happy_at ?? 70)) {
     lines.push('Play with me? I grow faster when I\'m happy!')
   }

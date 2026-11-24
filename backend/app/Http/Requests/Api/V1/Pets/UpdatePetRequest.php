@@ -8,8 +8,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
 /**
- * Validates PATCH /pet: any of name, coat, the outfit in each slot (null
- * takes it off), and whether the pet follows the owner around the app.
+ * Validates PATCH /pet: any of name, species (one the owner has unlocked),
+ * coat, the outfit in each slot (null takes it off), and whether the pet
+ * follows the owner around the app.
  */
 class UpdatePetRequest extends ApiRequest
 {
@@ -30,6 +31,7 @@ class UpdatePetRequest extends ApiRequest
 
         return [
             'name' => ['sometimes', ...AdoptPetRequest::nameRules()],
+            'species' => ['sometimes', 'required', 'string', Rule::in(array_keys(PetCatalog::SPECIES))],
             'coat' => ['sometimes', 'required', 'string', Rule::in(array_keys(PetCatalog::COATS))],
             'hat' => ['sometimes', 'nullable', 'string', Rule::in($outfitsFor('hat'))],
             'neck' => ['sometimes', 'nullable', 'string', Rule::in($outfitsFor('neck'))],

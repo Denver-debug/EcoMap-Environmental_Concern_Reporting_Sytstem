@@ -11,9 +11,22 @@ namespace App\Support;
 final class PetCatalog
 {
     /**
-     * @var list<string>
+     * What the pet can be. Dogs and cats are open to everyone; the other
+     * creatures unlock as the owner's eco level rises, and an unlocked pet
+     * can change into any of them for free, keeping its stage, growth, and
+     * outfits. `coat` is the coat suggested when choosing one.
+     *
+     * @var array<string, array{name: string, description: string, min_level: int, coat: string}>
      */
-    public const SPECIES = ['dog', 'cat'];
+    public const SPECIES = [
+        'dog' => ['name' => 'Dog', 'description' => 'A loyal, fluffy pup.', 'min_level' => 1, 'coat' => 'ash'],
+        'cat' => ['name' => 'Cat', 'description' => 'A curious, cuddly kitten.', 'min_level' => 1, 'coat' => 'ginger'],
+        'leafbun' => ['name' => 'Leafbun', 'description' => 'A garden bunny with leafy ears and a sprout on its head.', 'min_level' => 2, 'coat' => 'snow'],
+        'sparkit' => ['name' => 'Sparkit', 'description' => 'An electric squirrel that crackles with clean solar energy.', 'min_level' => 3, 'coat' => 'sunny'],
+        'emberfox' => ['name' => 'Emberfox', 'description' => 'A fox kit whose tail glows like a campfire.', 'min_level' => 4, 'coat' => 'ginger'],
+        'tidalot' => ['name' => 'Tidalot', 'description' => 'A river otter that keeps the waterways clean.', 'min_level' => 5, 'coat' => 'ocean'],
+        'drakelet' => ['name' => 'Drakelet', 'description' => 'A baby forest dragon, guardian of the old trees.', 'min_level' => 6, 'coat' => 'jade'],
+    ];
 
     /**
      * Fur colours. Free to choose and to change.
@@ -27,6 +40,10 @@ final class PetCatalog
         'ash' => ['name' => 'Ash', 'color' => '#8d949c'],
         'ginger' => ['name' => 'Ginger', 'color' => '#e8833a'],
         'midnight' => ['name' => 'Midnight', 'color' => '#3d4150'],
+        'sunny' => ['name' => 'Sunny', 'color' => '#f5c542'],
+        'jade' => ['name' => 'Jade', 'color' => '#4fae7a'],
+        'ocean' => ['name' => 'Ocean', 'color' => '#4a90c8'],
+        'violet' => ['name' => 'Violet', 'color' => '#8c6bc8'],
     ];
 
     /**
@@ -167,7 +184,7 @@ final class PetCatalog
         );
 
         return [
-            'species' => self::SPECIES,
+            'species' => $keyed(self::SPECIES),
             'coats' => $keyed(self::COATS),
             'stages' => array_map(
                 fn (array $stage, int $index) => ['number' => $index + 1, ...$stage],

@@ -19,11 +19,11 @@ export function PetDashboardCard() {
 
   if (!pet) {
     return (
-      <Card title="Adopt an eco pet" description="A dog or cat that grows as you care for the environment.">
+      <Card title="Adopt an eco pet" description="A dog or cat that grows as you care for the environment, with more creatures to unlock.">
         <Link to="/app/pet" className="group flex items-center gap-3">
           <span className="flex -space-x-3">
-            <PetPortrait species="dog" coat={coatColor(catalog, 'honey')} className="size-14 transition-transform group-hover:-rotate-6" />
-            <PetPortrait species="cat" coat={coatColor(catalog, 'ash')} className="size-14 transition-transform group-hover:rotate-6" />
+            <PetPortrait species="dog" coat={coatColor(catalog, 'ash')} className="size-14 transition-transform group-hover:-rotate-6" />
+            <PetPortrait species="cat" coat={coatColor(catalog, 'ginger')} className="size-14 transition-transform group-hover:rotate-6" />
           </span>
           <span className="min-w-0 text-sm text-ink-soft">
             Feed it with EcoPoints, dress it up, and help it evolve as your eco level grows.

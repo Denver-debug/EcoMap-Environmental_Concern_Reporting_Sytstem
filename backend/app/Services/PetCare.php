@@ -55,6 +55,8 @@ class PetCare
             throw ValidationException::withMessages(['pet' => 'You already have a pet.']);
         }
 
+        $this->ensureSpeciesUnlocked($user, $attributes['species']);
+
         try {
             return Pet::query()->create([
                 'user_id' => $user->id,
@@ -72,12 +74,17 @@ class PetCare
     }
 
     /**
-     * Rename, recolour, dress, or hide the companion. Outfits must be owned.
+     * Rename, change species, recolour, dress, or hide the companion. The
+     * species must be unlocked and outfits owned.
      *
-     * @param  array{name?: string, coat?: string, hat?: string|null, neck?: string|null, show_companion?: bool}  $attributes
+     * @param  array{name?: string, species?: string, coat?: string, hat?: string|null, neck?: string|null, show_companion?: bool}  $attributes
      */
     public function update(User $user, Pet $pet, array $attributes): Pet
     {
+        if (isset($attributes['species']) && $attributes['species'] !== $pet->species) {
+            $this->ensureSpeciesUnlocked($user, $attributes['species']);
+        }
+
         $owned = $pet->ownedOutfits($this->ownerLevel($user)['level']);
 
         foreach (PetCatalog::SLOTS as $slot) {
@@ -213,6 +220,18 @@ class PetCare
 
             return $pet;
         });
+    }
+
+    /**
+     * Refuse a species above the owner's eco level.
+     */
+    private function ensureSpeciesUnlocked(User $user, string $species): void
+    {
+        $item = PetCatalog::SPECIES[$species];
+
+        if ($this->ownerLevel($user)['level'] < $item['min_level']) {
+            throw ValidationException::withMessages(['species' => sprintf('Reach eco level %d (%s) to unlock the %s.', $item['min_level'], EcoLevel::LEVELS[$item['min_level'] - 1]['name'], $item['name'])]);
+        }
     }
 
     /**

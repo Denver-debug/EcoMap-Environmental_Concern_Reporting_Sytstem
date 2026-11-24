@@ -163,14 +163,14 @@ Residents who build up EcoPoints spend them on rewards from their MENRO office's
 
 ## Eco pet
 
-A dog or cat each user adopts and raises with EcoPoints, to give residents a long-term goal.
+A pet each user adopts and raises with EcoPoints, to give residents a long-term goal: a dog or cat at first, and more creatures (each with its own unlock level) to change into as the eco level rises.
 
 - **Catalog in code.** `Support\PetCatalog` holds the species, coats, five life stages, foods, and outfits, each gated by the owner's eco level; the API sends it with every response so the app never hard-codes it.
 - **One writer.** `PetCare` makes every change. Spending locks the owner's row and the pet's row in one transaction, checks the balance, and writes a negative ledger entry through `PointLedger::spend()`; an outfit's key (`pet:{id}:outfit:{key}`) makes paying for it twice impossible.
 - **Stats decay lazily.** Fullness and happiness are stored with `stats_at` and read through `currentFullness()` / `currentHappiness()`, so no scheduler is needed. Food is refused when the pet is full, which also paces growth to a few meals a day. Play is free, five times a day in the owner's local time.
 - **Evolving** is a deliberate action once the owner's level and the pet's growth reach the next stage, so it can be celebrated.
-- **3D.** The pet is drawn with three.js from simple toon-shaded shapes (`features/pets/petScene.js`, no model files). three.js loads only when a pet is shown; drawing pauses off screen and in hidden tabs, honours reduced motion, and falls back to an SVG portrait without WebGL.
-- **Companion.** `PetCompanion` follows the user across the community pages with page-specific encouragement and needs (`lib/pets.js`), cheers along with every celebration, and can be tucked away or turned off.
+- **3D.** The pet is drawn with three.js from simple shapes (`features/pets/petScene.js`, no model files): fur is stacked shells cut into strands by a shader, markings are painted per species onto each part's texture, and a studio environment gives the fur its sheen and the eyes their gloss. The pet sits when idle and trots when walking. three.js loads only when a pet is shown; drawing pauses off screen and in hidden tabs, honours reduced motion, and falls back to an SVG portrait without WebGL.
+- **Companion.** `PetCompanion` strolls along the bottom of the community pages (it can be picked up and dropped), stopping for page-specific encouragement and needs (`lib/pets.js`), cheers along with every celebration, and can be tucked away or turned off.
 - Switched off with `features.pets` or `features.gamification`; pets are kept.
 
 ## Dynamic challenges

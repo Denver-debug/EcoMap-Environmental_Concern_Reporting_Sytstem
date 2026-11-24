@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('name', 24);
-            // dog | cat
+            // A key of PetCatalog::SPECIES: dog, cat, leafbun, sparkit, emberfox, tidalot, drakelet
             $table->string('species', 8);
             $table->string('coat', 16);
             // 1 = baby ... 5 = legend

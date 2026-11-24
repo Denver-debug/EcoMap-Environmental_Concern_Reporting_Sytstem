@@ -286,6 +286,59 @@ describe('outfits', function () {
     });
 });
 
+describe('species', function () {
+    it('lists every species with the eco level that unlocks it', function () {
+        $this->actingAs($this->resident)->getJson(route('api.pet.show'))
+            ->assertOk()
+            ->assertJsonPath('data.catalog.species.0.key', 'dog')
+            ->assertJsonPath('data.catalog.species.0.min_level', 1)
+            ->assertJsonPath('data.catalog.species.3.key', 'sparkit')
+            ->assertJsonPath('data.catalog.species.3.min_level', 3);
+    });
+
+    it('refuses to adopt a species above the owner\'s eco level', function () {
+        earnPetPoints($this->resident, 120);
+
+        $this->actingAs($this->resident)->postJson(route('api.pet.store'), ['name' => 'Kidlat', 'species' => 'sparkit', 'coat' => 'sunny'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['species' => 'Reach eco level 3 (Sapling) to unlock the Sparkit.']);
+
+        expect(Pet::query()->count())->toBe(0);
+    });
+
+    it('adopts an unlocked species', function () {
+        earnPetPoints($this->resident, 120);
+
+        $this->actingAs($this->resident)->postJson(route('api.pet.store'), ['name' => 'Dahon', 'species' => 'leafbun', 'coat' => 'snow'])
+            ->assertCreated()
+            ->assertJsonPath('data.pet.species', 'leafbun');
+    });
+
+    it('changes an unlocked species for free, keeping stage, growth, and outfits', function () {
+        earnPetPoints($this->resident, 320);
+        $pet = Pet::factory()->ownedBy($this->resident)->atStage(2)->create(['species' => 'dog', 'hat' => 'leaf_sprig']);
+
+        $this->actingAs($this->resident)->patchJson(route('api.pet.update'), ['species' => 'sparkit'])
+            ->assertOk()
+            ->assertJsonPath('data.pet.species', 'sparkit')
+            ->assertJsonPath('data.pet.stage.number', 2)
+            ->assertJsonPath('data.pet.growth', $pet->growth)
+            ->assertJsonPath('data.pet.hat', 'leaf_sprig')
+            ->assertJsonPath('data.owner.balance', 320);
+    });
+
+    it('refuses to change into a locked species', function () {
+        earnPetPoints($this->resident, 320);
+        $pet = Pet::factory()->ownedBy($this->resident)->create(['species' => 'cat']);
+
+        $this->actingAs($this->resident)->patchJson(route('api.pet.update'), ['species' => 'drakelet'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['species' => 'Reach eco level 6 (Eco Legend) to unlock the Drakelet.']);
+
+        expect($pet->fresh()->species)->toBe('cat');
+    });
+});
+
 describe('evolving', function () {
     it('evolves once the eco level and growth allow it', function () {
         earnPetPoints($this->resident, 100);
