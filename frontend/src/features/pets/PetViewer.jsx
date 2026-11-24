@@ -1,14 +1,7 @@
 import clsx from 'clsx'
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../../lib/pets'
 import { PetPortrait } from './PetPortrait'
-
-function prefersReducedMotion() {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  } catch {
-    return false
-  }
-}
 
 /**
  * The 3D pet. three.js loads on first use, so pages without a pet never
@@ -16,20 +9,33 @@ function prefersReducedMotion() {
  * hidden. Without WebGL it shows the flat portrait instead.
  *
  * `ref.current.react(kind, detail)` plays a reaction: boop, play, eat
- * (detail: food key), evolve, cheer, or outfit.
+ * (detail: food key), evolve, cheer, or outfit. `ref.current.setLocomotion(
+ * { moving, facing, speed, carried })` walks the pet (see petScene.js).
  */
-export function PetViewer({ ref, species, coat, stage, hat, neck, mood, label, interactive = false, scenery = false, maxFps = 60, onBoop, className }) {
+export function PetViewer({ ref, species, coat, stage, hat, neck, mood, label, interactive = false, scenery = false, maxFps = 60, furLayers = 14, onBoop, className }) {
   const canvas = useRef(null)
   const scene = useRef(null)
   const [fallback, setFallback] = useState(false)
   // The newest props, for the scene created after three.js finishes loading.
   const latest = useRef({ appearance: null, onBoop: null })
+  // The last walk requested, replayed once the scene exists.
+  const locomotion = useRef(null)
 
   useEffect(() => {
     latest.current = { appearance: { species, coat, stage, hat: hat ?? null, neck: neck ?? null, mood }, onBoop }
   })
 
-  useImperativeHandle(ref, () => ({ react: (kind, detail) => scene.current?.react(kind, detail) }), [])
+  useImperativeHandle(
+    ref,
+    () => ({
+      react: (kind, detail) => scene.current?.react(kind, detail),
+      setLocomotion: (next) => {
+        locomotion.current = next
+        scene.current?.setLocomotion(next)
+      },
+    }),
+    [],
+  )
 
   // Options are read once: changing them remounts the viewer (give it a key).
   useEffect(() => {
@@ -54,6 +60,7 @@ export function PetViewer({ ref, species, coat, stage, hat, neck, mood, label, i
             interactive,
             scenery,
             maxFps,
+            furLayers,
             reducedMotion: prefersReducedMotion(),
             onBoop: () => latest.current.onBoop?.(),
           })
@@ -62,6 +69,7 @@ export function PetViewer({ ref, species, coat, stage, hat, neck, mood, label, i
           return
         }
         scene.current.setAppearance(latest.current.appearance)
+        if (locomotion.current) scene.current.setLocomotion(locomotion.current)
         resizeObserver = new ResizeObserver(() => scene.current?.resize())
         resizeObserver.observe(node)
         intersectionObserver = new IntersectionObserver(([entry]) => {

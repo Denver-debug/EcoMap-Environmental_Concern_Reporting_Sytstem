@@ -16,6 +16,7 @@ import {
   Sprout,
   Trophy,
   Utensils,
+  Wand2,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
@@ -33,6 +34,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { useToast } from '../../hooks/useToast'
 import { formatNumber } from '../../lib/format'
 import {
+  byKey,
   coatColor,
   encouragement,
   evolutionProgress,
@@ -41,13 +43,22 @@ import {
   MOOD_LABELS,
   outfitState,
   SPECIES_LABELS,
+  speciesState,
   stageStatus,
 } from '../../lib/pets'
 import { PetPortrait } from './PetPortrait'
 import { PetViewer } from './PetViewer'
 import { petError, usePet, usePetAction, usePetsEnabled } from './usePet'
 
-const NAME_IDEAS = { dog: ['Bantay', 'Choco', 'Brownie', 'Bruno'], cat: ['Mingming', 'Luna', 'Mochi', 'Tisay'] }
+const NAME_IDEAS = {
+  dog: ['Bantay', 'Choco', 'Brownie', 'Bruno'],
+  cat: ['Mingming', 'Luna', 'Mochi', 'Tisay'],
+  leafbun: ['Dahon', 'Pechay', 'Usbong', 'Clover'],
+  sparkit: ['Kidlat', 'Volt', 'Sinag', 'Zappy'],
+  emberfox: ['Apoy', 'Ember', 'Alab', 'Blaze'],
+  tidalot: ['Alon', 'Ilog', 'Bubbles', 'Marina'],
+  drakelet: ['Bakunawa', 'Gubat', 'Jade', 'Draco'],
+}
 
 const FOOD_ICONS = { berries: Apple, veggie_bowl: Utensils, eco_feast: Drumstick }
 
@@ -60,15 +71,15 @@ export function PetPage() {
   if (pet.isLoading) return <PageLoader label="Visiting your pet" />
   if (pet.isError) return <ErrorState error={pet.error} onRetry={pet.refetch} />
 
-  return pet.data.pet ? <PetHome state={pet.data} /> : <AdoptPet catalog={pet.data.catalog} />
+  return pet.data.pet ? <PetHome state={pet.data} /> : <AdoptPet catalog={pet.data.catalog} owner={pet.data.owner} />
 }
 
-/** Choose a dog or a cat, its coat, and its name. */
-function AdoptPet({ catalog }) {
+/** Choose a species (dog and cat for everyone, more as the eco level rises), its coat, and its name. */
+function AdoptPet({ catalog, owner }) {
   const { celebrate } = useCelebration()
   const action = usePetAction()
   const [species, setSpecies] = useState('dog')
-  const [coat, setCoat] = useState('honey')
+  const [coat, setCoat] = useState(() => byKey(catalog.species, 'dog')?.coat ?? 'ash')
   const [name, setName] = useState('')
   const [error, setError] = useState(null)
   const trimmed = name.trim()
@@ -108,7 +119,7 @@ function AdoptPet({ catalog }) {
               mood="happy"
               scenery
               interactive
-              label={`Your new ${SPECIES_LABELS[species].toLowerCase()}`}
+              label={`Your new ${(SPECIES_LABELS[species] ?? 'pet').toLowerCase()}`}
             />
             <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center">
               <span className="rounded-full bg-surface/85 px-2.5 py-1 text-xs font-medium text-ink-soft shadow-sm">Drag to turn · tap to say hi</span>
@@ -119,22 +130,46 @@ function AdoptPet({ catalog }) {
         <Card title="Your new companion">
           <form onSubmit={adopt} className="space-y-5">
             <fieldset>
-              <legend className="text-sm font-medium text-ink">Dog or cat?</legend>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {catalog.species.map((option) => (
-                  <label
-                    key={option}
-                    className={clsx(
-                      'flex cursor-pointer items-center gap-3 rounded-xl p-3 ring-1 transition-colors ring-inset has-focus-visible:ring-2 has-focus-visible:ring-brand-500',
-                      species === option ? 'bg-brand-50 ring-brand-400' : 'ring-line-strong hover:bg-canvas',
-                    )}
-                  >
-                    <input type="radio" name="species" value={option} checked={species === option} onChange={() => setSpecies(option)} className="sr-only" />
-                    <PetPortrait species={option} coat={coatColor(catalog, coat)} className="size-11" />
-                    <span className="font-semibold">{SPECIES_LABELS[option]}</span>
-                  </label>
-                ))}
+              <legend className="text-sm font-medium text-ink">Choose your pet</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                {catalog.species.map((option) => {
+                  const status = speciesState(option, owner)
+                  return (
+                    <label
+                      key={option.key}
+                      className={clsx(
+                        'flex items-center gap-2.5 rounded-xl p-2.5 ring-1 transition-colors ring-inset has-focus-visible:ring-2 has-focus-visible:ring-brand-500',
+                        status.locked && 'cursor-not-allowed bg-canvas ring-line',
+                        !status.locked && (species === option.key ? 'cursor-pointer bg-brand-50 ring-brand-400' : 'cursor-pointer ring-line-strong hover:bg-canvas'),
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="species"
+                        value={option.key}
+                        checked={species === option.key}
+                        disabled={status.locked}
+                        onChange={() => {
+                          setSpecies(option.key)
+                          setCoat(option.coat)
+                        }}
+                        className="sr-only"
+                      />
+                      <PetPortrait species={option.key} coat={coatColor(catalog, option.coat)} className={clsx('size-10', status.locked && 'opacity-60 grayscale')} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">{option.name}</span>
+                        {status.locked && (
+                          <span className="flex items-center gap-1 text-xs text-muted">
+                            <Lock aria-hidden="true" className="size-3" />
+                            Level {option.min_level}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  )
+                })}
               </div>
+              <p className="mt-2 text-xs text-muted">More creatures unlock as your eco level rises. You can change your pet into any unlocked one later.</p>
             </fieldset>
 
             <CoatPicker catalog={catalog} value={coat} onChange={setCoat} />
@@ -150,7 +185,7 @@ function AdoptPet({ catalog }) {
                 hint="Up to 24 letters or numbers. You can rename it later."
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {NAME_IDEAS[species].map((idea) => (
+                {(NAME_IDEAS[species] ?? NAME_IDEAS.dog).map((idea) => (
                   <button
                     key={idea}
                     type="button"
@@ -260,6 +295,7 @@ function PetHome({ state }) {
   const tabs = [
     { value: 'food', label: 'Food' },
     { value: 'outfits', label: 'Outfits' },
+    { value: 'forms', label: 'Forms' },
     { value: 'evolution', label: 'Evolution' },
     { value: 'settings', label: 'Settings' },
   ]
@@ -362,6 +398,7 @@ function PetHome({ state }) {
           <Tabs tabs={tabs} value={tab} onChange={setTab} label={`${pet.name}'s care`} />
           {tab === 'food' && <FoodPanel state={state} busy={action.isPending} onFeed={feed} />}
           {tab === 'outfits' && <OutfitPanel state={state} action={action} run={run} />}
+          {tab === 'forms' && <FormsPanel state={state} action={action} run={run} />}
           {tab === 'evolution' && <EvolutionPath state={state} />}
           {tab === 'settings' && <PetSettings state={state} action={action} run={run} />}
           <HowToEarn />
@@ -511,6 +548,41 @@ function OutfitPanel({ state, action, run }) {
         confirmLabel="Unlock"
         loading={action.isPending}
       />
+    </Card>
+  )
+}
+
+/** Change into any species the owner's eco level has unlocked; free, and the pet keeps everything else. */
+function FormsPanel({ state, action, run }) {
+  const { pet, owner, catalog } = state
+  const coat = coatColor(catalog, pet.coat)
+
+  const transform = (species) => run({ method: 'patch', path: '/pet', body: { species: species.key } }, { reaction: 'evolve', say: `Ta-da! I'm a ${species.name} now!` })
+
+  return (
+    <Card title="Forms" description={`New creatures unlock as your eco level rises. Changing is free, and ${pet.name} keeps its stage, growth, and outfits.`}>
+      <ul className="space-y-2">
+        {catalog.species.map((species) => {
+          const status = speciesState(species, owner)
+          const current = pet.species === species.key
+          return (
+            <li key={species.key} className={clsx('flex items-center gap-3 rounded-xl p-3 ring-1 ring-inset', current ? 'bg-brand-50 ring-brand-300' : 'ring-line', status.locked && 'bg-canvas')}>
+              <PetPortrait species={species.key} coat={status.locked ? coatColor(catalog, species.coat) : coat} stage={pet.stage.number} className={clsx('size-12', status.locked && 'opacity-60 grayscale')} />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink">{species.name}</p>
+                <p className="text-xs text-muted">{status.locked ? status.reason : species.description}</p>
+              </div>
+              {current && <Badge tone="brand">Now</Badge>}
+              {!current && !status.locked && (
+                <Button size="sm" variant="secondary" icon={Wand2} onClick={() => transform(species)} disabled={action.isPending} aria-label={`Change ${pet.name} into a ${species.name}`}>
+                  Change
+                </Button>
+              )}
+              {status.locked && <Lock aria-label="Locked" className="size-4 shrink-0 text-faint" />}
+            </li>
+          )
+        })}
+      </ul>
     </Card>
   )
 }

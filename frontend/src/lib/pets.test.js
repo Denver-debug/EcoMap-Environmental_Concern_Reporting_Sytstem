@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cheer, encouragement, evolutionProgress, foodState, outfitState, stageStatus } from './pets.js'
+import { cheer, encouragement, evolutionProgress, foodState, outfitState, speciesState, stageStatus } from './pets.js'
 
 const catalog = {
   foods: [
@@ -83,6 +83,18 @@ test('adds goal nudges to the page lines', () => {
   assert.equal(encouragement({ pathname: '/app/profile', pet: basePet, owner: owner(1, 0, 40), catalog, random: last }), 'When you reach Sprout, I can grow into a Junior!')
   assert.equal(encouragement({ pathname: '/app/profile', pet: basePet, owner: owner(2, 0, 150, { next_name: 'Sapling', next_min: 300 }), catalog, random: last }), '60 more growth and I can become a Junior! Meals help me grow.')
   assert.equal(encouragement({ pathname: '/app/profile', pet: { ...basePet, happiness: 40 }, owner: owner(2, 0, 150, { next_name: 'Sapling', next_min: 300 }), catalog, random: last }), 'Play with me? I grow faster when I\'m happy!')
+})
+
+test('locks a species until the owner reaches its eco level', () => {
+  const sparkit = { key: 'sparkit', name: 'Sparkit', min_level: 3 }
+  assert.deepEqual(speciesState(sparkit, owner(2, 0)), { locked: true, reason: 'Unlocks at level 3 · Sapling' })
+  assert.deepEqual(speciesState(sparkit, owner(3, 0)), { locked: false, reason: null })
+})
+
+test('nudges towards the next species to unlock', () => {
+  const withSpecies = { ...catalog, species: [{ key: 'dog', name: 'Dog', min_level: 1 }, { key: 'drakelet', name: 'Drakelet', min_level: 6 }, { key: 'sparkit', name: 'Sparkit', min_level: 3 }] }
+  const pet = { ...basePet, next_stage: null }
+  assert.equal(encouragement({ pathname: '/app/profile', pet, owner: owner(2, 0, 150, { next_name: 'Sapling', next_min: 300 }), catalog: withSpecies, random: () => 0.999 }), 'At Sapling, I can transform into a Sparkit!')
 })
 
 test('cheers in the pet\'s own voice', () => {
