@@ -19,7 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * @group Eco Pet
  *
- * A virtual dog or cat that grows with the resident. Food and outfits cost
+ * A virtual pet that grows with the resident: a dog or cat at first, with
+ * more creatures to change into as the eco level rises. Food and outfits cost
  * EcoPoints from the balance (never the eco level or a leaderboard rank);
  * life stages, bigger meals, and better outfits open up as the eco level
  * rises. Every response carries the pet, the owner's balance and level,
@@ -55,14 +56,14 @@ class PetController extends ApiController
     }
 
     /**
-     * Rename, recolour, change outfits, or hide the companion.
+     * Rename, change species, recolour, change outfits, or hide the companion.
      */
     public function update(UpdatePetRequest $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        /** @var array{name?: string, coat?: string, hat?: string|null, neck?: string|null, show_companion?: bool} $attributes */
+        /** @var array{name?: string, species?: string, coat?: string, hat?: string|null, neck?: string|null, show_companion?: bool} $attributes */
         $attributes = $request->validated();
 
         return $this->state($request, $user, $this->care->update($user, $this->petOf($user), $attributes));
