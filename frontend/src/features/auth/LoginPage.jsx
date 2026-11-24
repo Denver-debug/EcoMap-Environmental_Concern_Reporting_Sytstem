@@ -89,7 +89,8 @@ export function LoginPage() {
         className={clsx('mt-5 space-y-3.5', shaking && 'animate-shake')}
         noValidate
       >
-        {error && !error.field?.('email') && <Notice tone="danger">{error.message}</Notice>}
+        {/* A wrong email or password is shown under that field instead. */}
+        {error && !error.field?.('email') && !error.field?.('password') && <Notice tone="danger">{error.message}</Notice>}
         <TextField
           label="Email"
           type="email"
