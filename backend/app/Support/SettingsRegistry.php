@@ -144,6 +144,8 @@ final class SettingsRegistry
             'features.events' => [true, ['required', 'boolean']],
             // Clean-up photos and videos, and photo contest entries.
             'features.gallery' => [true, ['required', 'boolean']],
+            // Residents' eco pets. They live on EcoPoints, so they also hide when gamification is off.
+            'features.pets' => [true, ['required', 'boolean']],
             // The environmental risk grid on the public landing page.
             'features.public_risk_map' => [true, ['required', 'boolean']],
 

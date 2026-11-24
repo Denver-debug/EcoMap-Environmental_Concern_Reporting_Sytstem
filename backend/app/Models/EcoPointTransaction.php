@@ -124,7 +124,8 @@ class EcoPointTransaction extends Model
     }
 
     /**
-     * Every entry except reward spending and refunds: what leaderboards rank.
+     * Every entry except spending (rewards, the eco pet) and reward refunds:
+     * what leaderboards rank.
      *
      * @param  Builder<self>  $query
      */

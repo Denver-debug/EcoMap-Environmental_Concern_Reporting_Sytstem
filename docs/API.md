@@ -198,6 +198,20 @@ Reads are scoped by the `Jurisdiction` service. Administrators see their municip
 | POST | `/reward-redemptions/{id}/cancellation` | Cancel your own redemption before collecting it; the points are refunded. 422 once claimed or cancelled; 404 for someone else's |
 | GET | `/barangays/{id}` | A barangay's page: `standing` (`month`, `all`), `trophies`, `officials` (public names), `residents` count, six `recent_posts`, open `challenges` it can take part in. 404 for inactive barangays |
 
+## Eco pet
+
+A dog or cat each user can adopt (one per account). Every endpoint returns the same body: `data.pet` (null before adopting), `data.owner` (`balance`, eco `level`), and `data.catalog` (species, coats, stages, foods, outfits, rules). The pet carries `stage` and `next_stage` (with `min_level` and `min_growth`), `can_evolve`, `growth`, `fullness` and `happiness` as of now (0–100; they fall 4 and 3 per hour), `mood` (`hungry`, `sad`, `happy`, `okay`), `hat`, `neck`, `owned_outfits`, `plays_left` (resets at midnight in the owner's municipality), and `show_companion`. Refusals are 422 with the reason under `pet`, `food`, `outfit`, `hat`, or `neck`; actions before adopting are 404. Writes use the `workflow` rate limit.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/pet` | The pet, owner, and catalog |
+| POST | `/pet` | Adopt: `name` (1–24 letters, numbers, spaces, `'`, `.`, `-`), `species` (`dog`, `cat`), `coat`. 201; 422 when the account already has a pet |
+| PATCH | `/pet` | Any of `name`, `coat`, `hat` / `neck` (an owned outfit for that slot, or null), `show_companion` |
+| POST | `/pet/feed` | `food`: spends its cost from the balance (`pet_food` ledger entry). Refused below the food's eco level, when the balance is short, or when the pet is full (fullness 95+). Growth is 125% while happiness is 70+ |
+| POST | `/pet/play` | Free: +12 happiness, five times a day |
+| POST | `/pet/evolve` | Next life stage once the owner's eco level and the pet's growth reach it; fills happiness |
+| POST | `/pet/outfits` | `outfit`: unlocks it (paid outfits cost EcoPoints once, keyed `pet:{id}:outfit:{key}`; free ones need only the level) and puts it on |
+
 ## Gallery
 
 Photos and videos of cleaned places, and photo contest entries. Resident and barangay posts are `pending` until a MENRO administrator approves them; MENRO posts are published directly. Turned off for residents by `features.gallery` (404).
@@ -339,4 +353,4 @@ Every in-app notification is also pushed to the user's registered devices as `{ 
 | POST | `/admin/settings/reset` | System admin | Body: `group` (`branding`, `theme`, `appearance`, `map`, `navigation`, `reports`, `features`, `notifications`, `announcement`, `pagination`). Uploaded images are kept |
 | POST / DELETE | `/admin/settings/assets/{slot}` | System admin | Upload (`file`: PNG, JPG, or WebP up to 2 MB, 32–4096 px; the favicon must be a square PNG or WebP) or remove a logo or the favicon. SVG is refused. Images are re-encoded and resized on the server |
 
-When challenges, gamification, or eco events are switched off in the settings, `/challenges*`, `/gamification/*`, `/badges`, `/leaderboard`, `/rewards`, `/reward-redemptions*`, and `/events*` answer 404 ("This feature is turned off.") to community members. Staff keep access, and points continue to accrue.
+When challenges, gamification, eco pets, or eco events are switched off in the settings, `/challenges*`, `/gamification/*`, `/badges`, `/leaderboard`, `/rewards`, `/reward-redemptions*`, `/pet*` (also off with gamification), and `/events*` answer 404 ("This feature is turned off.") to community members. Staff keep access, and points continue to accrue.

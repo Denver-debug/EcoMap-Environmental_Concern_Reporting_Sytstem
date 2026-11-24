@@ -297,6 +297,12 @@ function SettingsForm({ tab, data }) {
             onChange={checked('features', 'gallery')}
             description="Photos and videos of places people cleaned, and photo contest entries. When off, residents can no longer browse or post; staff can still review posts, and contest winners stay on their challenge pages."
           />
+          <Checkbox
+            label="Eco pets"
+            checked={Boolean(draft.features.pets)}
+            onChange={checked('features', 'pets')}
+            description="A dog or cat residents raise with their EcoPoints, which follows them around the app with encouragement. Also hidden while EcoPoints are off. When off, pets are kept, so nothing is lost if you turn this back on."
+          />
         </fieldset>
         <fieldset className="space-y-3 border-t border-line pt-6">
           <legend className="text-base font-bold">Notifications</legend>

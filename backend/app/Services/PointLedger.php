@@ -190,6 +190,24 @@ class PointLedger
     }
 
     /**
+     * Debit EcoPoints the user spends on their pet. The caller checks the
+     * balance while holding a lock on the user. Returns null when the
+     * amount is zero or the key was already used.
+     */
+    public function spend(User $user, int $points, PointTransactionType $type, string $reason, string $idempotencyKey): ?EcoPointTransaction
+    {
+        return $this->record([
+            'user_id' => $user->id,
+            'municipality_id' => $user->municipality_id,
+            'points' => -abs($points),
+            'type' => $type,
+            'reason' => $reason,
+            'idempotency_key' => $idempotencyKey,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
      * Administrative correction. Recorded as a new signed entry with a reason.
      */
     public function adjust(User $user, int $points, string $reason, User $createdBy, ?int $municipalityId = null): EcoPointTransaction
@@ -235,7 +253,7 @@ class PointLedger
             // request already wrote the same key.
             return DB::transaction(fn () => EcoPointTransaction::query()->create([
                 ...$attributes,
-                'reason' => Str::limit($attributes['reason'], 250, ''),
+                'reason' => Str::limit((string) $attributes['reason'], 250, ''),
             ]));
         } catch (UniqueConstraintViolationException) {
             return null;

@@ -18,6 +18,7 @@ import { EventCard } from '../events/EventCard'
 import { ChallengeCard } from '../gamification/ChallengeCard'
 import { GalleryCard } from '../gallery/GalleryCard'
 import { PointsPanel } from '../gamification/PointsPanel'
+import { PetDashboardCard } from '../pets/PetDashboardCard'
 import { useRewardMoments } from '../gamification/useRewardMoments'
 import { ReportListItem } from '../reports/ReportListItem'
 import { coverageLabel } from '../../lib/map'
@@ -226,6 +227,8 @@ export function CommunityDashboard() {
               {counts?.in_review > 0 ? 'Reports in review: no reward until verified.' : 'Points are credited once MENRO verifies a report.'}
             </PointsPanel>
           )}
+
+          <PetDashboardCard />
 
           {features.gamification && myBarangay && (
             <Card

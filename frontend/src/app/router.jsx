@@ -39,6 +39,7 @@ const GalleryModerationPage = page(() => import('../features/menro/GalleryModera
 const BarangaysPage = page(() => import('../features/barangays/BarangaysPage'), 'BarangaysPage')
 const BarangayPage = page(() => import('../features/barangays/BarangayPage'), 'BarangayPage')
 const ProfilePage = page(() => import('../features/gamification/ProfilePage'), 'ProfilePage')
+const PetPage = page(() => import('../features/pets/PetPage'), 'PetPage')
 const NotificationsPage = page(() => import('../features/notifications/NotificationsPage'), 'NotificationsPage')
 const AccountPage = page(() => import('../features/auth/AccountPage'), 'AccountPage')
 const VerifyEmailPage = page(() => import('../features/auth/VerifyEmailPage'), 'VerifyEmailPage')
@@ -170,6 +171,7 @@ const routes = [
                   { path: 'barangays', element: <BarangaysPage /> },
                   { path: 'barangays/:id', element: <BarangayPage /> },
                   { path: 'profile', element: <ProfilePage /> },
+                  { path: 'pet', element: <PetPage /> },
                   { path: 'notifications', element: <NotificationsPage /> },
                 ],
               },

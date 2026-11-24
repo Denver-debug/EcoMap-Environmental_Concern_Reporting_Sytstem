@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { CelebrationDialog, ConfettiCanvas } from '../components/ui/Celebration'
+import { announcePetEvent } from '../lib/pets'
 import { CelebrationContext } from './contexts'
 
 /**
@@ -18,9 +19,14 @@ export function CelebrationProvider({ children }) {
     counter.current += 1
     const id = counter.current
     setQueue((current) => [...current, { ...celebration, id }])
+    // The eco pet companion cheers along.
+    announcePetEvent('cheer')
   }, [])
 
-  const burst = useCallback(() => setBurstKey((key) => key + 1), [])
+  const burst = useCallback(() => {
+    setBurstKey((key) => key + 1)
+    announcePetEvent('cheer')
+  }, [])
 
   const close = useCallback((celebration) => {
     setQueue((current) => current.filter((item) => item.id !== celebration.id))

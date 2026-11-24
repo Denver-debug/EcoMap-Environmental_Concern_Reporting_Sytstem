@@ -124,6 +124,7 @@ erDiagram
 | `eco_point_transactions` | Immutable ledger: signed points, type, source report, challenge, eco event, gallery post, or reward redemption, reason, creator for adjustments | **`idempotency_key` unique**; indexes on `(user_id, created_at)` and `(municipality_id, created_at)` |
 | `badges` | Badge catalog with criteria type and threshold | `name`, `slug` unique |
 | `user_badges` | Earned badges, optionally linked to a challenge | unique `(user_id, badge_id)` |
+| `pets` | A user's eco pet: name, species, coat, `stage`, `growth`, `fullness` and `happiness` as of `stats_at`, equipped `hat` and `neck`, `owned_outfits` (JSON, paid outfits bought), today's plays, `show_companion` | **`user_id` unique** (one pet per account), cascade on user delete |
 
 ### Challenges
 
@@ -212,6 +213,12 @@ Reversible (`php artisan migrate:rollback`). `barangay_scope` is virtual rather 
 | Migration | Change | Existing data |
 |---|---|---|
 | `2026_11_21_130000_create_rewards_tables` | New `rewards` and `reward_redemptions`; nullable `eco_point_transactions.reward_redemption_id` | None needed; existing ledger entries keep a null redemption |
+
+## Migrations added for eco pets
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_24_100000_create_pets_table` | New `pets` table. Spending is recorded in `eco_point_transactions` with the new types `pet_food` and `pet_outfit` (no schema change) | None needed |
 
 ## Delete behaviour
 

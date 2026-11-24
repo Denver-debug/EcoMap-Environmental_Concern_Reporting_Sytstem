@@ -12,17 +12,19 @@ enum PointTransactionType: string
     case Adjustment = 'adjustment';
     case RewardRedeemed = 'reward_redeemed';
     case RewardRefunded = 'reward_refunded';
+    case PetFood = 'pet_food';
+    case PetOutfit = 'pet_outfit';
 
     /**
-     * Spending on rewards and refunds of that spending. They move the
-     * balance but are not points earned, so levels, badges, and
-     * leaderboards leave them out.
+     * Spending (rewards and the eco pet) and refunds of reward spending.
+     * They move the balance but are not points earned, so levels, badges,
+     * and leaderboards leave them out.
      *
      * @return list<self>
      */
     public static function spending(): array
     {
-        return [self::RewardRedeemed, self::RewardRefunded];
+        return [self::RewardRedeemed, self::RewardRefunded, self::PetFood, self::PetOutfit];
     }
 
     public function label(): string
@@ -36,6 +38,8 @@ enum PointTransactionType: string
             self::Adjustment => 'Administrative adjustment',
             self::RewardRedeemed => 'Reward redeemed',
             self::RewardRefunded => 'Reward refund',
+            self::PetFood => 'Pet food',
+            self::PetOutfit => 'Pet outfit',
         };
     }
 }
