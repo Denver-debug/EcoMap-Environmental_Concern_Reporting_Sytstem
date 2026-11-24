@@ -24,6 +24,7 @@ use LogicException;
  * @property int|null $challenge_id
  * @property int|null $eco_event_id
  * @property int|null $gallery_post_id
+ * @property int|null $reward_redemption_id
  * @property string $reason
  * @property string $idempotency_key
  * @property int|null $created_by_id
@@ -33,11 +34,12 @@ use LogicException;
  * @property-read Challenge|null $challenge
  * @property-read EcoEvent|null $ecoEvent
  * @property-read GalleryPost|null $galleryPost
+ * @property-read RewardRedemption|null $rewardRedemption
  * @property-read User|null $createdBy
  */
 #[Fillable([
     'user_id', 'municipality_id', 'points', 'type', 'environmental_concern_id', 'challenge_id', 'eco_event_id',
-    'gallery_post_id', 'reason', 'idempotency_key', 'created_by_id', 'created_at',
+    'gallery_post_id', 'reward_redemption_id', 'reason', 'idempotency_key', 'created_by_id', 'created_at',
 ])]
 class EcoPointTransaction extends Model
 {
@@ -102,7 +104,28 @@ class EcoPointTransaction extends Model
     }
 
     /**
-     * Every entry except spending: what leaderboards rank.
+     * @return BelongsTo<RewardRedemption, $this>
+     */
+    public function rewardRedemption(): BelongsTo
+    {
+        return $this->belongsTo(RewardRedemption::class);
+    }
+
+    /**
+     * Points earned: credits other than reward refunds. Spending never
+     * takes them back, so levels and badges only grow.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function earned(Builder $query): void
+    {
+        $query->where('points', '>', 0)->where('type', '!=', PointTransactionType::RewardRefunded);
+    }
+
+    /**
+     * Every entry except spending (rewards, the eco pet) and reward refunds:
+     * what leaderboards rank.
      *
      * @param  Builder<self>  $query
      */

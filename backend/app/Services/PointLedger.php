@@ -8,6 +8,7 @@ use App\Models\EcoPointTransaction;
 use App\Models\EnvironmentalConcern;
 use App\Models\GalleryPost;
 use App\Models\PointRule;
+use App\Models\RewardRedemption;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -152,7 +153,44 @@ class PointLedger
     }
 
     /**
-     * Debit EcoPoints the user spends (on their pet). The caller checks the
+     * Debit a reward's cost when a resident redeems it. The caller checks
+     * the balance under a lock on the user.
+     */
+    public function spendOnReward(RewardRedemption $redemption): ?EcoPointTransaction
+    {
+        return $this->record([
+            'user_id' => $redemption->user_id,
+            'municipality_id' => $redemption->municipality_id,
+            'points' => -$redemption->points,
+            'type' => PointTransactionType::RewardRedeemed,
+            'reward_redemption_id' => $redemption->id,
+            'reason' => 'Redeemed · '.$redemption->reward->title,
+            'idempotency_key' => sprintf('redemption:%d:spend', $redemption->id),
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Give back what a cancelled redemption cost. A refund is not points
+     * earned, so it never raises a level or a leaderboard rank.
+     */
+    public function refundReward(RewardRedemption $redemption, ?User $createdBy = null): ?EcoPointTransaction
+    {
+        return $this->record([
+            'user_id' => $redemption->user_id,
+            'municipality_id' => $redemption->municipality_id,
+            'points' => $redemption->points,
+            'type' => PointTransactionType::RewardRefunded,
+            'reward_redemption_id' => $redemption->id,
+            'reason' => 'Refund · '.$redemption->reward->title,
+            'idempotency_key' => sprintf('redemption:%d:refund', $redemption->id),
+            'created_by_id' => $createdBy?->id,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Debit EcoPoints the user spends on their pet. The caller checks the
      * balance while holding a lock on the user. Returns null when the
      * amount is zero or the key was already used.
      */

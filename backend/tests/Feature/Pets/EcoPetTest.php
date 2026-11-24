@@ -132,6 +132,25 @@ describe('feeding', function () {
         expect(app(PointLedger::class)->balance($this->resident))->toBe(90);
     });
 
+    it('does not count a reward refund towards the eco level that unlocks food', function () {
+        earnPetPoints($this->resident, 90);
+        EcoPointTransaction::query()->create([
+            'user_id' => $this->resident->id,
+            'municipality_id' => $this->municipality->id,
+            'points' => 40,
+            'type' => PointTransactionType::RewardRefunded,
+            'reason' => 'Refund · Seedling pack',
+            'idempotency_key' => 'test:refund',
+            'created_at' => now(),
+        ]);
+        Pet::factory()->ownedBy($this->resident)->create(['fullness' => 10]);
+
+        // 130 in the balance, but only 90 earned: still level 1.
+        $this->actingAs($this->resident)->postJson(route('api.pet.feed'), ['food' => 'veggie_bowl'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['food' => 'Reach eco level 2 to unlock the garden veggie bowl.']);
+    });
+
     it('rejects food the balance cannot cover', function () {
         earnPetPoints($this->resident, 3);
         $pet = Pet::factory()->ownedBy($this->resident)->create(['fullness' => 10]);

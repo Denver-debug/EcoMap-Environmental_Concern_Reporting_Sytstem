@@ -31,7 +31,7 @@ class PetCare
      */
     public function ownerLevel(User $user): array
     {
-        return EcoLevel::for((int) EcoPointTransaction::query()->whereBelongsTo($user)->where('points', '>', 0)->sum('points'));
+        return EcoLevel::for((int) EcoPointTransaction::query()->whereBelongsTo($user)->earned()->sum('points'));
     }
 
     /**

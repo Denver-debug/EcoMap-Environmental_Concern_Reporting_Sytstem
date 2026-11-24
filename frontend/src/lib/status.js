@@ -37,6 +37,8 @@ const STATUS_TONES = {
   pending: 'attention',
   approved: 'success',
   removed: 'neutral',
+  // Reward redemptions
+  claimed: 'success',
 }
 
 export function statusTone(value) {

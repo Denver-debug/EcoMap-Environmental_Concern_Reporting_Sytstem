@@ -299,7 +299,7 @@ class AnalyticsService
             'points_issued' => (int) EcoPointTransaction::query()
                 ->where('municipality_id', $municipalityId)
                 ->whereBetween('created_at', [$from, $to])
-                ->where('points', '>', 0)
+                ->earned()
                 ->sum('points'),
         ];
     }

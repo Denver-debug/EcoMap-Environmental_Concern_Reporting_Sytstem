@@ -10,18 +10,21 @@ enum PointTransactionType: string
     case EventAttendance = 'event_attendance';
     case CleanupApproved = 'cleanup_approved';
     case Adjustment = 'adjustment';
+    case RewardRedeemed = 'reward_redeemed';
+    case RewardRefunded = 'reward_refunded';
     case PetFood = 'pet_food';
     case PetOutfit = 'pet_outfit';
 
     /**
-     * EcoPoints spent on the resident's eco pet. They lower the balance but
-     * are not points earned, so leaderboards leave them out.
+     * Spending (rewards and the eco pet) and refunds of reward spending.
+     * They move the balance but are not points earned, so levels, badges,
+     * and leaderboards leave them out.
      *
      * @return list<self>
      */
     public static function spending(): array
     {
-        return [self::PetFood, self::PetOutfit];
+        return [self::RewardRedeemed, self::RewardRefunded, self::PetFood, self::PetOutfit];
     }
 
     public function label(): string
@@ -33,6 +36,8 @@ enum PointTransactionType: string
             self::EventAttendance => 'Event attendance',
             self::CleanupApproved => 'Approved clean-up',
             self::Adjustment => 'Administrative adjustment',
+            self::RewardRedeemed => 'Reward redeemed',
+            self::RewardRefunded => 'Reward refund',
             self::PetFood => 'Pet food',
             self::PetOutfit => 'Pet outfit',
         };

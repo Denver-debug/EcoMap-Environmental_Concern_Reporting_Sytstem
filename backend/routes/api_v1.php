@@ -37,6 +37,8 @@ use App\Http\Controllers\Api\V1\Manage\ChallengeController as ManageChallengeCon
 use App\Http\Controllers\Api\V1\Manage\EcoEventActivityController;
 use App\Http\Controllers\Api\V1\Manage\EcoEventController as ManageEcoEventController;
 use App\Http\Controllers\Api\V1\Manage\GalleryController as ManageGalleryController;
+use App\Http\Controllers\Api\V1\Manage\RewardController as ManageRewardController;
+use App\Http\Controllers\Api\V1\Manage\RewardRedemptionController;
 use App\Http\Controllers\Api\V1\MapController;
 use App\Http\Controllers\Api\V1\Menro\AnalyticsController;
 use App\Http\Controllers\Api\V1\Menro\ConcernAssignmentController;
@@ -60,6 +62,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReportFollowUpController;
+use App\Http\Controllers\Api\V1\RewardController;
 use App\Http\Controllers\Api\V1\RiskGridController;
 use App\Http\Controllers\Api\V1\SessionDeviceController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -177,6 +180,12 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::get('/gamification/transactions', [GamificationController::class, 'transactions'])->name('api.gamification.transactions');
         Route::get('/badges', [GamificationController::class, 'badges'])->name('api.badges.index');
         Route::get('/leaderboard', [GamificationController::class, 'leaderboard'])->name('api.leaderboard');
+
+        // Rewards: spending EcoPoints on items MENRO hands over in person.
+        Route::get('/rewards', [RewardController::class, 'index'])->name('api.rewards.index');
+        Route::post('/rewards/{reward}/redemptions', [RewardController::class, 'redeem'])->middleware(['verified', 'throttle:workflow'])->name('api.rewards.redeem');
+        Route::get('/reward-redemptions', [RewardController::class, 'redemptions'])->name('api.reward-redemptions.index');
+        Route::post('/reward-redemptions/{redemption}/cancellation', [RewardController::class, 'cancel'])->middleware('throttle:workflow')->name('api.reward-redemptions.cancel');
 
         // Barangay pages: eco score, trophies, and recent clean-ups.
         Route::get('/barangays', [BarangayController::class, 'index'])->name('api.barangays.index');
@@ -318,6 +327,15 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         Route::post('/events/{event}/transitions', [EcoEventActivityController::class, 'transition'])->name('events.transitions.store');
         Route::get('/events/{event}/registrations', [EcoEventActivityController::class, 'registrations'])->name('events.registrations');
         Route::post('/events/{event}/check-ins', [EcoEventActivityController::class, 'checkIn'])->middleware('throttle:workflow')->name('events.check-ins.store');
+
+        // Rewards. MENRO staff hand rewards over; administrators run the catalog.
+        Route::get('/rewards', [ManageRewardController::class, 'index'])->name('rewards.index');
+        Route::post('/rewards', [ManageRewardController::class, 'store'])->name('rewards.store');
+        Route::get('/rewards/{reward}', [ManageRewardController::class, 'show'])->name('rewards.show');
+        Route::put('/rewards/{reward}', [ManageRewardController::class, 'replace'])->name('rewards.update');
+        Route::get('/reward-redemptions', [RewardRedemptionController::class, 'index'])->name('reward-redemptions.index');
+        Route::post('/reward-redemptions/claims', [RewardRedemptionController::class, 'claim'])->middleware('throttle:workflow')->name('reward-redemptions.claims.store');
+        Route::post('/reward-redemptions/{redemption}/cancellation', [RewardRedemptionController::class, 'cancel'])->middleware('throttle:workflow')->name('reward-redemptions.cancel');
 
         // Gallery review. MENRO staff see the queue; administrators decide.
         Route::get('/gallery', [ManageGalleryController::class, 'index'])->name('gallery.index');

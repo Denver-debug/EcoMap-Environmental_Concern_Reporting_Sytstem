@@ -63,6 +63,11 @@ erDiagram
     eco_events ||--o{ eco_event_registrations : registrants
     users ||--o{ eco_event_registrations : registers
 
+    municipalities ||--o{ rewards : offers
+    rewards ||--o{ reward_redemptions : redeemed
+    users ||--o{ reward_redemptions : redeems
+    reward_redemptions |o--o{ eco_point_transactions : "spend and refund"
+
     users |o--o{ activity_logs : "actor"
     municipalities |o--o{ activity_logs : "scope"
     users |o--o{ system_settings : "last changed by"
@@ -116,7 +121,7 @@ erDiagram
 | Table | Purpose | Key constraints |
 |---|---|---|
 | `point_rules` | Points per event; `municipality_id` NULL means the platform default | unique `(municipality_scope, event)` via a generated column |
-| `eco_point_transactions` | Immutable ledger: signed points, type, source report, challenge, or eco event, reason, creator for adjustments | **`idempotency_key` unique**; indexes on `(user_id, created_at)` and `(municipality_id, created_at)` |
+| `eco_point_transactions` | Immutable ledger: signed points, type, source report, challenge, eco event, gallery post, or reward redemption, reason, creator for adjustments | **`idempotency_key` unique**; indexes on `(user_id, created_at)` and `(municipality_id, created_at)` |
 | `badges` | Badge catalog with criteria type and threshold | `name`, `slug` unique |
 | `user_badges` | Earned badges, optionally linked to a challenge | unique `(user_id, badge_id)` |
 | `pets` | A user's eco pet: name, species, coat, `stage`, `growth`, `fullness` and `happiness` as of `stats_at`, equipped `hat` and `neck`, `owned_outfits` (JSON, paid outfits bought), today's plays, `show_companion` | **`user_id` unique** (one pet per account), cascade on user delete |
@@ -137,6 +142,15 @@ erDiagram
 |---|---|---|
 | `eco_events` | Clean-ups, tree planting, and other activities: municipality, optional barangay, type, place name and optional pin, schedule, capacity, points per attendee, what to bring. Also status (`draft`, `published`, `cancelled`), cancellation reason, `reminded_at`, creator and last editor, `is_demo` | composite FK `(barangay_id, municipality_id)` → `barangays(id, municipality_id)`; indexes on `(municipality_id, status, starts_at)` and `(status, starts_at)` |
 | `eco_event_registrations` | A resident's place: ticket code, barangay at registration, check-in time, who checked them in, and how (`ticket` or `roster`) | **unique `(eco_event_id, user_id)`**; **`ticket_code` unique**; indexes on `(eco_event_id, checked_in_at)` and `(user_id, checked_in_at)` |
+
+### Rewards
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `rewards` | Non-monetary rewards a MENRO office offers: kind, cost in EcoPoints, minimum eco level, optional total stock and per-resident limit, claim instructions, active flag, optional end date, creator and last editor | index on `(municipality_id, is_active, cost)` |
+| `reward_redemptions` | A resident's redemption: cost at the time, claim code, status (`pending`, `claimed`, `cancelled`), who handed it over or cancelled it and when, cancellation reason | **`claim_code` unique**; indexes on `(reward_id, status)`, `(user_id, status)`, and `(municipality_id, status, created_at)` |
+
+Redeeming writes a `reward_redeemed` ledger entry of minus the cost (key `redemption:{id}:spend`); cancelling writes a `reward_refunded` entry of plus the cost (`redemption:{id}:refund`). Both carry `reward_redemption_id`. Pending and claimed redemptions hold a unit of stock.
 
 ## Migrations added for maps, settings, and appearance
 
@@ -194,6 +208,12 @@ Reversible (`php artisan migrate:rollback`). `barangay_scope` is virtual rather 
 - **gallery_media:** one photo or video per row, `role` before, after, or photo; private disk paths are never exposed.
 - **challenge_winners:** podium places: a winning entry (with its author, and its barangay in barangay contests) or a leading barangay of a barangay challenge. Unique per challenge and post, and per challenge and barangay.
 
+## Migrations added for rewards
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_21_130000_create_rewards_tables` | New `rewards` and `reward_redemptions`; nullable `eco_point_transactions.reward_redemption_id` | None needed; existing ledger entries keep a null redemption |
+
 ## Migrations added for eco pets
 
 | Migration | Change | Existing data |
@@ -229,7 +249,7 @@ EcoPoints balances are **not** stored; they are always `SUM(points)` over the le
 
 ## Demonstration data
 
-`DemoSeeder` flags every record it creates with `is_demo`: users (including three barangay accounts), reports, challenges (including clean-up and attendance missions, an open photo contest, and a finished barangay contest with its winners), gallery posts with generated placeholder photos labelled as samples, eco events (a finished mangrove planting with attendance, two upcoming events with registrations, and a draft), and the fictional *Demo Town* municipality. Reference data carries no flag:
+`DemoSeeder` flags every record it creates with `is_demo`: users (including three barangay accounts), reports, challenges (including clean-up and attendance missions, an open photo contest, and a finished barangay contest with its winners), gallery posts with generated placeholder photos labelled as samples, eco events (a finished mangrove planting with attendance, two upcoming events with registrations, and a draft), and the fictional *Demo Town* municipality. It also adds a four-item rewards catalog for Gloria (rewards have no `is_demo` flag); Ana redeems what her balance and level allow, and Joel hands the first one over. Reference data carries no flag:
 - Oriental Mindoro, its 2nd District, and Gloria's barangays (PSGC names).
 - The other district municipalities, marked as not onboarded.
 - Categories, badges, and point rules.

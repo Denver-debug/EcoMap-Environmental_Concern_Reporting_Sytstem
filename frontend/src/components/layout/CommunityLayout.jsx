@@ -34,6 +34,7 @@ const DESKTOP_NAV = [
   { to: '/app/events', label: 'Events', events: true, tour: 'events' },
   { to: '/app/reports', label: 'My reports', tour: 'my-reports' },
   { to: '/app/missions', label: 'Missions', missions: true, tour: 'missions' },
+  { to: '/app/rewards', label: 'Rewards', rewards: true },
   { to: '/app/gallery', label: 'Gallery', gallery: true, tour: 'gallery' },
   { to: '/app/profile', label: 'Profile' },
 ]
@@ -49,7 +50,7 @@ export function CommunityLayout() {
   // Missions holds challenges, the leaderboard, and badges; hidden when all are off.
   const showMissions = features.challenges || features.gamification
   const nav = NAV.filter((item) => (!item.missions || showMissions) && (!item.gallery || features.gallery) && (!item.profile || !features.gallery))
-  const desktopNav = DESKTOP_NAV.filter((item) => (!item.missions || showMissions) && (!item.events || features.events) && (!item.gallery || features.gallery))
+  const desktopNav = DESKTOP_NAV.filter((item) => (!item.missions || showMissions) && (!item.events || features.events) && (!item.rewards || features.gamification) && (!item.gallery || features.gallery))
   const walkthrough = useWalkthrough('community')
   // The eco pet lives on EcoPoints, so it needs both switches.
   const menuLinks = [...(features.gamification && features.pets ? [{ to: '/app/pet', label: 'My eco pet', icon: PawPrint }] : []), ...areaLinks(user, 'community')]
