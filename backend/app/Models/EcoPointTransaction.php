@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\PointTransactionType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -97,6 +99,17 @@ class EcoPointTransaction extends Model
     public function galleryPost(): BelongsTo
     {
         return $this->belongsTo(GalleryPost::class);
+    }
+
+    /**
+     * Every entry except spending: what leaderboards rank.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function excludingSpending(Builder $query): void
+    {
+        $query->whereNotIn('type', PointTransactionType::spending());
     }
 
     /**

@@ -56,3 +56,14 @@ export const riskGridQuery = (path, params, options = {}) => ({
   placeholderData: keepPreviousData,
   ...options,
 })
+
+/**
+ * The eco pet with the owner's balance, level, and the pet catalog. Stats
+ * fall over time, so it refreshes every few minutes while a page shows it.
+ */
+export const petQuery = () => ({
+  queryKey: ['pet'],
+  queryFn: () => api.get('/pet').then((response) => response.data),
+  staleTime: 30_000,
+  refetchInterval: 5 * 60_000,
+})

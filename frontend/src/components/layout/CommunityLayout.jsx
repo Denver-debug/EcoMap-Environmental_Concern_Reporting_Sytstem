@@ -1,10 +1,11 @@
 import clsx from 'clsx'
-import { CirclePlus, House, Images, Map as MapIcon, Plus, Sparkles, UserRound } from 'lucide-react'
+import { CirclePlus, House, Images, Map as MapIcon, PawPrint, Plus, Sparkles, UserRound } from 'lucide-react'
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
 import { useWalkthrough } from '../../hooks/useWalkthrough'
+import { PetCompanion } from '../../features/pets/PetCompanion'
 import { Logo } from '../ui/brand'
 import { PageLoader } from '../ui/feedback'
 import { AnnouncementBanner } from './AnnouncementBanner'
@@ -50,6 +51,8 @@ export function CommunityLayout() {
   const nav = NAV.filter((item) => (!item.missions || showMissions) && (!item.gallery || features.gallery) && (!item.profile || !features.gallery))
   const desktopNav = DESKTOP_NAV.filter((item) => (!item.missions || showMissions) && (!item.events || features.events) && (!item.gallery || features.gallery))
   const walkthrough = useWalkthrough('community')
+  // The eco pet lives on EcoPoints, so it needs both switches.
+  const menuLinks = [...(features.gamification && features.pets ? [{ to: '/app/pet', label: 'My eco pet', icon: PawPrint }] : []), ...areaLinks(user, 'community')]
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -94,7 +97,7 @@ export function CommunityLayout() {
             </Link>
             <AppearanceMenu />
             <NotificationBell to="/app/notifications" />
-            <UserMenu links={areaLinks(user, 'community')} showDetails={false} onStartTour={walkthrough.start} />
+            <UserMenu links={menuLinks} showDetails={false} onStartTour={walkthrough.start} />
           </div>
         </div>
       </header>
@@ -160,6 +163,8 @@ export function CommunityLayout() {
           ))}
         </ul>
       </nav>
+
+      <PetCompanion />
 
       {walkthrough.open && <Walkthrough steps={walkthroughSteps('community', { branding })} onClose={walkthrough.close} />}
     </div>

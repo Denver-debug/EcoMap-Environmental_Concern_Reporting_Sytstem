@@ -149,7 +149,20 @@ Reassignment ends the open assignment and starts a new one; the full history is 
   - **An approved clean-up post earns the clean-up rule** (`cleanup_approved`, default +10), for at most `ecomap.gallery.daily_rewarded_cleanups` (3) posts per person per day. MENRO's own posts and contest entries never earn it; contest winners earn the contest's reward instead.
 - **Badges.** `BadgeEvaluator` awards badges from server-side metrics: verified reports, resolved reports, points earned, challenges completed, eco events attended, approved clean-ups, and photo contest wins. A unique index ensures each badge is earned once. "Manual" badges are awarded only as challenge rewards. Gallery posts show the author's three most recent badges.
 - **Eco levels.** Seedling → Sprout → Sapling → Young Tree → Forest Guardian → Eco Legend, from EcoPoints *earned* (positive entries), so a correction never takes a level away (`Support\EcoLevel`).
+- **Spending.** EcoPoints can be spent on the eco pet (below). Spending entries (`pet_food`, `pet_outfit`; `PointTransactionType::spending()`) are negative, so they lower the balance but never the eco level (positive entries only), and leaderboards leave them out (`excludingSpending()`).
 - **Leaderboards.** Leaderboards show public display names only (first name and last initial). Barangays are ranked by **eco score**: one point for each verified report located in the barangay, each approved clean-up posted there, and each eco event check-in by one of its residents.
+
+## Eco pet
+
+A dog or cat each user adopts and raises with EcoPoints, to give residents a long-term goal.
+
+- **Catalog in code.** `Support\PetCatalog` holds the species, coats, five life stages, foods, and outfits, each gated by the owner's eco level; the API sends it with every response so the app never hard-codes it.
+- **One writer.** `PetCare` makes every change. Spending locks the owner's row and the pet's row in one transaction, checks the balance, and writes a negative ledger entry through `PointLedger::spend()`; an outfit's key (`pet:{id}:outfit:{key}`) makes paying for it twice impossible.
+- **Stats decay lazily.** Fullness and happiness are stored with `stats_at` and read through `currentFullness()` / `currentHappiness()`, so no scheduler is needed. Food is refused when the pet is full, which also paces growth to a few meals a day. Play is free, five times a day in the owner's local time.
+- **Evolving** is a deliberate action once the owner's level and the pet's growth reach the next stage, so it can be celebrated.
+- **3D.** The pet is drawn with three.js from simple toon-shaded shapes (`features/pets/petScene.js`, no model files). three.js loads only when a pet is shown; drawing pauses off screen and in hidden tabs, honours reduced motion, and falls back to an SVG portrait without WebGL.
+- **Companion.** `PetCompanion` follows the user across the community pages with page-specific encouragement and needs (`lib/pets.js`), cheers along with every celebration, and can be tucked away or turned off.
+- Switched off with `features.pets` or `features.gamification`; pets are kept.
 
 ## Dynamic challenges
 
@@ -280,7 +293,7 @@ frontend/src/
 │   └── charts/      BarList, TrendChart (palette validated for colour-vision deficiency)
 ├── features/        landing (public page at / for signed-out visitors), auth, community,
 │                    reports, map, gamification, notifications, menro, analytics,
-│                    challenges, admin
+│                    challenges, pets (3D eco pet and companion), admin
 ├── hooks/           useAuth, useSettings, useAppearance, useGeolocation, useWatchPosition,
 │                    useReverseGeocode, useViewportBbox, ...
 └── lib/             API client, formatting, status vocabulary, shared queries, geo maths,

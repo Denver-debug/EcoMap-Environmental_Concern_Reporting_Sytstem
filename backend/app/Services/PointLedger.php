@@ -127,34 +127,46 @@ class PointLedger
         ?CarbonInterface $at = null,
         ?int $galleryPostId = null,
     ): ?EcoPointTransaction {
-        if ($points === 0 || EcoPointTransaction::query()->where('idempotency_key', $idempotencyKey)->exists()) {
-            return null;
-        }
+        $transaction = $this->record([
+            'user_id' => $user->id,
+            'municipality_id' => $municipalityId,
+            'points' => $points,
+            'type' => $type,
+            'environmental_concern_id' => $concernId,
+            'challenge_id' => $challengeId,
+            'eco_event_id' => $ecoEventId,
+            'gallery_post_id' => $galleryPostId,
+            'reason' => $reason,
+            'idempotency_key' => $idempotencyKey,
+            'created_by_id' => $createdBy?->id,
+            'created_at' => $at ?? now(),
+        ]);
 
-        try {
-            // A savepoint keeps an outer transaction usable if a concurrent
-            // request already wrote the same key.
-            $transaction = DB::transaction(fn () => EcoPointTransaction::query()->create([
-                'user_id' => $user->id,
-                'municipality_id' => $municipalityId,
-                'points' => $points,
-                'type' => $type,
-                'environmental_concern_id' => $concernId,
-                'challenge_id' => $challengeId,
-                'eco_event_id' => $ecoEventId,
-                'gallery_post_id' => $galleryPostId,
-                'reason' => Str::limit($reason, 250, ''),
-                'idempotency_key' => $idempotencyKey,
-                'created_by_id' => $createdBy?->id,
-                'created_at' => $at ?? now(),
-            ]));
-        } catch (UniqueConstraintViolationException) {
+        if ($transaction === null) {
             return null;
         }
 
         $this->badges->evaluate($user, at: $at);
 
         return $transaction;
+    }
+
+    /**
+     * Debit EcoPoints the user spends (on their pet). The caller checks the
+     * balance while holding a lock on the user. Returns null when the
+     * amount is zero or the key was already used.
+     */
+    public function spend(User $user, int $points, PointTransactionType $type, string $reason, string $idempotencyKey): ?EcoPointTransaction
+    {
+        return $this->record([
+            'user_id' => $user->id,
+            'municipality_id' => $user->municipality_id,
+            'points' => -abs($points),
+            'type' => $type,
+            'reason' => $reason,
+            'idempotency_key' => $idempotencyKey,
+            'created_at' => now(),
+        ]);
     }
 
     /**
@@ -184,6 +196,30 @@ class PointLedger
         }
 
         return $transaction;
+    }
+
+    /**
+     * Insert one entry once. Returns null when the amount is zero or the
+     * key was already used.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function record(array $attributes): ?EcoPointTransaction
+    {
+        if ($attributes['points'] === 0 || EcoPointTransaction::query()->where('idempotency_key', $attributes['idempotency_key'])->exists()) {
+            return null;
+        }
+
+        try {
+            // A savepoint keeps an outer transaction usable if a concurrent
+            // request already wrote the same key.
+            return DB::transaction(fn () => EcoPointTransaction::query()->create([
+                ...$attributes,
+                'reason' => Str::limit((string) $attributes['reason'], 250, ''),
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            return null;
+        }
     }
 
     public function balance(User $user): int

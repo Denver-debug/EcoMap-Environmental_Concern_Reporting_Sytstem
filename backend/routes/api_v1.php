@@ -55,6 +55,7 @@ use App\Http\Controllers\Api\V1\Menro\ResidentController;
 use App\Http\Controllers\Api\V1\Menro\StaffController;
 use App\Http\Controllers\Api\V1\MunicipalityController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PetController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -180,6 +181,17 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         // Barangay pages: eco score, trophies, and recent clean-ups.
         Route::get('/barangays', [BarangayController::class, 'index'])->name('api.barangays.index');
         Route::get('/barangays/{barangay}', [BarangayController::class, 'show'])->name('api.barangays.show');
+
+        // Eco pet: grows with the resident's eco level; food and outfits cost EcoPoints.
+        Route::middleware('feature:pets')->group(function () {
+            Route::get('/pet', [PetController::class, 'show'])->name('api.pet.show');
+            Route::post('/pet', [PetController::class, 'store'])->middleware('throttle:workflow')->name('api.pet.store');
+            Route::patch('/pet', [PetController::class, 'update'])->middleware('throttle:workflow')->name('api.pet.update');
+            Route::post('/pet/feed', [PetController::class, 'feed'])->middleware('throttle:workflow')->name('api.pet.feed');
+            Route::post('/pet/play', [PetController::class, 'play'])->middleware('throttle:workflow')->name('api.pet.play');
+            Route::post('/pet/evolve', [PetController::class, 'evolve'])->middleware('throttle:workflow')->name('api.pet.evolve');
+            Route::post('/pet/outfits', [PetController::class, 'unlockOutfit'])->middleware('throttle:workflow')->name('api.pet.outfits.store');
+        });
     });
 
     // Gallery: photos and videos of cleaned places, and photo contest entries.

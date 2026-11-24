@@ -119,6 +119,7 @@ erDiagram
 | `eco_point_transactions` | Immutable ledger: signed points, type, source report, challenge, or eco event, reason, creator for adjustments | **`idempotency_key` unique**; indexes on `(user_id, created_at)` and `(municipality_id, created_at)` |
 | `badges` | Badge catalog with criteria type and threshold | `name`, `slug` unique |
 | `user_badges` | Earned badges, optionally linked to a challenge | unique `(user_id, badge_id)` |
+| `pets` | A user's eco pet: name, species, coat, `stage`, `growth`, `fullness` and `happiness` as of `stats_at`, equipped `hat` and `neck`, `owned_outfits` (JSON, paid outfits bought), today's plays, `show_companion` | **`user_id` unique** (one pet per account), cascade on user delete |
 
 ### Challenges
 
@@ -192,6 +193,12 @@ Reversible (`php artisan migrate:rollback`). `barangay_scope` is virtual rather 
 - **gallery_posts:** `kind` (clean_up, contest_entry), `author_type` (resident, barangay, menro), `status` (pending, approved, rejected, removed), review fields, `featured_at`, `contest_rank`; composite foreign key `(barangay_id, municipality_id)` like reports.
 - **gallery_media:** one photo or video per row, `role` before, after, or photo; private disk paths are never exposed.
 - **challenge_winners:** podium places: a winning entry (with its author, and its barangay in barangay contests) or a leading barangay of a barangay challenge. Unique per challenge and post, and per challenge and barangay.
+
+## Migrations added for eco pets
+
+| Migration | Change | Existing data |
+|---|---|---|
+| `2026_11_24_100000_create_pets_table` | New `pets` table. Spending is recorded in `eco_point_transactions` with the new types `pet_food` and `pet_outfit` (no schema change) | None needed |
 
 ## Delete behaviour
 
